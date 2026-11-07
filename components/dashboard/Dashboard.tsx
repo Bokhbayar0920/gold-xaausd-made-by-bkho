@@ -154,6 +154,7 @@ export default function Dashboard() {
           lots={lots}
           onLotsChange={setLots}
           results={results}
+          preferred={plan.direction === "long" ? "buy" : "sell"}
           className="order-2 lg:order-3 lg:col-span-12"
         />
 

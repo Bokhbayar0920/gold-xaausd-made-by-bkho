@@ -25,7 +25,19 @@ const nextConfig: NextConfig = {
   // A package-lock.json further up the tree would otherwise be picked as the root (local builds).
   turbopack: { root: path.join(__dirname) },
   async headers() {
-    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+    return [
+      { source: "/:path*", headers: SECURITY_HEADERS },
+      {
+        // The service worker (public/sw.js). Never HTTP-cached, so an updated worker
+        // reaches phones on their next visit, and it may only load code from this site.
+        source: "/sw.js",
+        headers: [
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Security-Policy", value: "default-src 'self'; script-src 'self'" },
+        ],
+      },
+    ];
   },
 };
 

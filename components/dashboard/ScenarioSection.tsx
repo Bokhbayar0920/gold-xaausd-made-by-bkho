@@ -1,5 +1,7 @@
 "use client";
 
+import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+import { useState } from "react";
 import { useI18n } from "@/components/i18n/LanguageProvider";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { Panel } from "@/components/ui/Panel";
@@ -23,12 +25,15 @@ interface ScenarioSectionProps {
   onLotsChange: (lots: LotSize) => void;
   /** Null for signed-out visitors: the server doesn't send the levels these are built from. */
   results: ScenarioResults | null;
+  /** The signal's side: the card shown first on phones, where only one fits. */
+  preferred: "buy" | "sell";
   className?: string;
 }
 
 /** Risk assessment: both sides of a trade opened at the live price, side by side. */
-export function ScenarioSection({ lots, onLotsChange, results, className }: ScenarioSectionProps) {
+export function ScenarioSection({ lots, onLotsChange, results, preferred, className }: ScenarioSectionProps) {
   const { t } = useI18n();
+  const [side, setSide] = useState<"buy" | "sell">(preferred);
   const s = t.scenario;
   const oz = Math.round(lots * OZ_PER_LOT * 100) / 100;
 
@@ -53,7 +58,7 @@ export function ScenarioSection({ lots, onLotsChange, results, className }: Scen
                 aria-checked={lots === l}
                 onClick={() => onLotsChange(l)}
                 className={cn(
-                  "num rounded px-2.5 py-1 text-xs transition-colors",
+                  "num rounded px-2.5 py-2 text-xs transition-colors sm:py-1",
                   lots === l ? "bg-line-strong text-fg" : "text-fg-3 hover:text-fg-2",
                 )}
               >
@@ -69,10 +74,51 @@ export function ScenarioSection({ lots, onLotsChange, results, className }: Scen
         {s.intro} {s.perDollar(lots.toFixed(2), `$${oz}`)}
       </p>
       {results ? (
-        <div className="mt-1 grid divide-y divide-line md:grid-cols-2 md:divide-x md:divide-y-0">
-          <ScenarioCard side="buy" now={results.buyNow} alternative={results.buyAlternative} oz={oz} />
-          <ScenarioCard side="sell" now={results.sellNow} alternative={results.sellAlternative} oz={oz} />
-        </div>
+        <>
+          {/* Phones: a switch instead of two full cards stacked */}
+          <div
+            role="radiogroup"
+            aria-label={s.sidePicker}
+            className="mx-4 mt-4 grid grid-cols-2 gap-1 rounded-lg bg-raised p-1 sm:mx-5 md:hidden"
+          >
+            {(["buy", "sell"] as const).map((k) => {
+              const Arrow = k === "buy" ? ArrowUpRight : ArrowDownRight;
+              const active = side === k;
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setSide(k)}
+                  className={cn(
+                    "flex min-h-11 items-center justify-center gap-1.5 rounded-md text-sm font-semibold transition-colors",
+                    active ? "bg-line-strong text-fg" : "text-fg-3",
+                  )}
+                >
+                  <Arrow aria-hidden className={cn("size-4", k === "buy" ? "text-bull" : "text-bear")} />
+                  {s.ifNow(k === "buy")}
+                </button>
+              );
+            })}
+          </div>
+          <div className="mt-1 grid divide-y divide-line md:grid-cols-2 md:divide-x md:divide-y-0">
+            <ScenarioCard
+              side="buy"
+              now={results.buyNow}
+              alternative={results.buyAlternative}
+              oz={oz}
+              className={cn(side !== "buy" && "max-md:hidden")}
+            />
+            <ScenarioCard
+              side="sell"
+              now={results.sellNow}
+              alternative={results.sellAlternative}
+              oz={oz}
+              className={cn(side !== "sell" && "max-md:hidden")}
+            />
+          </div>
+        </>
       ) : (
         <LockedOverlay className="mt-1 px-4 pb-5 sm:px-5" message={t.locked.scenarios}>
           <ScenarioPlaceholder titles={[s.ifNow(true), s.ifNow(false)]} metrics={[s.maxProfit, s.maxLoss, s.winProbability]} />

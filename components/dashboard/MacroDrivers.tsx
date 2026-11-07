@@ -91,6 +91,7 @@ export function MacroDrivers({ drivers, className }: { drivers: DisplayDriver[];
     <Panel
       id="macro"
       title={t.macro.title}
+      collapsible
       meta={
         <>
           <span>{t.macro.liveCount(liveCount, drivers.length)}</span>

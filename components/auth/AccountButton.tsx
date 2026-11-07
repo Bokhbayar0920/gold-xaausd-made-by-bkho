@@ -14,26 +14,29 @@ export function AccountButton() {
 
   if (status === "signed-in") {
     return (
-      <div className="flex items-center gap-2 text-xs text-fg-2">
-        <UserRound aria-hidden className="size-3.5 text-fg-3" />
-        <span className="max-w-40 truncate" title={email ?? undefined}>
+      <div className="flex items-center gap-1 text-xs text-fg-2 sm:gap-2">
+        {/* Phones: icons only (the labels stay readable to screen readers) */}
+        <UserRound aria-hidden className="hidden size-3.5 text-fg-3 sm:block" />
+        <span className="hidden max-w-40 truncate sm:inline" title={email ?? undefined}>
           {email}
         </span>
         <button
           type="button"
           onClick={openBrokerSettings}
-          className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-fg-3 hover:text-fg"
+          title={t.account.broker}
+          className="inline-flex items-center gap-1 rounded p-2.5 text-fg-3 hover:text-fg sm:px-1.5 sm:py-1"
         >
-          <Landmark aria-hidden className="size-3.5" />
-          {t.account.broker}
+          <Landmark aria-hidden className="size-4 sm:size-3.5" />
+          <span className="sr-only sm:not-sr-only">{t.account.broker}</span>
         </button>
         <button
           type="button"
           onClick={() => signOut()}
-          className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-fg-3 hover:text-fg"
+          title={email ? `${t.account.signOut} (${email})` : t.account.signOut}
+          className="inline-flex items-center gap-1 rounded p-2.5 text-fg-3 hover:text-fg sm:px-1.5 sm:py-1"
         >
-          <LogOut aria-hidden className="size-3.5" />
-          {t.account.signOut}
+          <LogOut aria-hidden className="size-4 sm:size-3.5" />
+          <span className="sr-only sm:not-sr-only">{t.account.signOut}</span>
         </button>
       </div>
     );

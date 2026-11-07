@@ -3,6 +3,7 @@
 import { ArrowDownRight, ArrowUpRight, ChevronRight, ShieldX, TrendingUp } from "lucide-react";
 import { useI18n } from "@/components/i18n/LanguageProvider";
 import { InfoTip } from "@/components/ui/InfoTip";
+import { MobileCollapse } from "@/components/ui/MobileCollapse";
 import { cn } from "@/lib/cn";
 import { fmtLevel, fmtPrice, fmtR, fmtUsd } from "@/lib/format";
 import type { ScenarioResult } from "@/lib/risk";
@@ -183,7 +184,7 @@ export function ScenarioCard({ side, now, alternative, oz, className }: Scenario
       )}
 
       {/* The better-priced version of the same idea */}
-      <div className="mt-auto pt-6">
+      <MobileCollapse label={s.compareToggle} className="mt-auto pt-6">
         <table className="w-full rounded-md text-sm">
           <caption className="pb-2 text-left text-xs text-fg-2">
             {s.compareCaption} <span className="text-fg">{s.betterEntry(isBuy)}</span> {s.at}{" "}
@@ -230,7 +231,7 @@ export function ScenarioCard({ side, now, alternative, oz, className }: Scenario
             </tr>
           </tbody>
         </table>
-      </div>
+      </MobileCollapse>
     </article>
   );
 }

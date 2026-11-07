@@ -92,7 +92,8 @@ export function InfoTip({ term, children, className }: InfoTipProps) {
           setOpen(true);
         }}
         className={cn(
-          "inline-grid size-4 shrink-0 place-items-center rounded-full align-middle text-fg-3 transition-colors hover:text-fg focus-visible:text-fg",
+          // The icon is 14px; the ::after box widens the touch target to about 36px.
+          "relative inline-grid size-4 shrink-0 place-items-center rounded-full align-middle text-fg-3 transition-colors after:absolute after:-inset-2.5 hover:text-fg focus-visible:text-fg",
           className,
         )}
       >

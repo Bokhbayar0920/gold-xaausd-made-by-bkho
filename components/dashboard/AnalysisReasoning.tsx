@@ -101,6 +101,7 @@ export function AnalysisReasoning({
     <Panel
       id="reasoning"
       title={r.title}
+      collapsible
       className={className}
       meta={
         <span className="inline-flex items-center gap-1.5">

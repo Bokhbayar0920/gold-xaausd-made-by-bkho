@@ -90,7 +90,7 @@ export function TickerBar({ market, quote, day, feed, priceFromHistory = false }
   return (
     <header className="col-span-full flex flex-wrap items-center gap-x-8 gap-y-4 bg-frame px-4 py-3.5 sm:px-5">
       {/* Brand: gold's periodic-table tile. The only place gold is used. */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 max-md:-order-2">
         <div
           aria-hidden
           className="grid size-9 place-items-center rounded-[5px] border border-gold/60 bg-gold/10 leading-none text-gold"
@@ -161,7 +161,8 @@ export function TickerBar({ market, quote, day, feed, priceFromHistory = false }
       </div>
 
       {/* Language and account: far end of the first row */}
-      <div className="ml-auto flex items-center gap-3">
+      {/* On phones this moves up beside the brand, so the first row is brand + controls. */}
+      <div className="ml-auto flex items-center gap-1.5 max-md:-order-1 sm:gap-3">
         <LanguageToggle />
         <AccountButton />
       </div>

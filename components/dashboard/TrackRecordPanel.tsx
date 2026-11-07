@@ -141,6 +141,7 @@ export function TrackRecordPanel({ state, className }: { state: TrackRecordState
     <Panel
       id="track-record"
       title={t.title}
+      collapsible
       meta={state.status === "ready" ? <span>{t.count(state.data.stats.total)}</span> : undefined}
       className={className}
     >

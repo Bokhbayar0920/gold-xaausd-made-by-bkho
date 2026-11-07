@@ -49,6 +49,12 @@ body {
   font-family: var(--font-sans);
   font-feature-settings: "ss01", "cv11";
   -webkit-font-smoothing: antialiased;
+  /* Installed on iPhone, the page runs edge to edge (viewport-fit=cover, translucent
+     status bar): keep content clear of the notch, the status bar and the home bar.
+     All zero in a normal browser tab. */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  /* No grey flash on tap (iOS); the buttons have their own pressed states. */
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Numbers that align in columns use tabular figures; hero figures don't. */

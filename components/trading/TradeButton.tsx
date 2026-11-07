@@ -162,7 +162,7 @@ function TradeDialog({
       aria-labelledby={titleId}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && !busy && ref.current?.close()}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-line bg-panel p-0 text-fg backdrop:bg-canvas/80 backdrop:backdrop-blur-sm"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto overscroll-contain rounded-xl border border-line bg-panel p-0 text-fg backdrop:bg-canvas/80 backdrop:backdrop-blur-sm"
     >
       <div className="p-6">
         <div className="flex items-start justify-between gap-4">
@@ -209,7 +209,7 @@ function TradeDialog({
                 max={maxLots}
                 value={lots}
                 onChange={(e) => setLots(e.target.value)}
-                className="num mt-1 w-full rounded-md border border-line bg-canvas px-3 py-2 text-sm text-fg outline-none focus:border-focus"
+                className="num mt-1 w-full rounded-md border border-line bg-canvas px-3 py-2 text-base text-fg outline-none focus:border-focus sm:text-sm"
               />
             </div>
             <button

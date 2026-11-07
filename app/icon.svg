@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#0c1016"/>
+  <rect x="97.28" y="97.28" width="317.44" height="317.44" rx="44.4416"
+        fill="#d9b45a" fill-opacity="0.12" stroke="#d9b45a" stroke-opacity="0.75" stroke-width="11.1104"/>
+  <text x="256" y="192.512" text-anchor="middle" fill="#d9b45a" fill-opacity="0.85"
+        font-family="Arial, Helvetica, sans-serif" font-size="53.964800000000004">79</text>
+  <text x="256" y="344.8832" text-anchor="middle" fill="#d9b45a"
+        font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="146.0224">Au</text>
+</svg>

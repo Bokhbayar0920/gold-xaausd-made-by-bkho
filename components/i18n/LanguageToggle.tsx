@@ -10,7 +10,7 @@ export function LanguageToggle({ className }: { className?: string }) {
   const { lang, setLang, t } = useI18n();
   return (
     <div className={cn("flex items-center gap-1.5", className)}>
-      <Languages aria-hidden className="size-3.5 text-fg-3" />
+      <Languages aria-hidden className="hidden size-3.5 text-fg-3 sm:block" />
       <div role="radiogroup" aria-label={t.language} className="flex rounded-md bg-raised p-0.5">
         {LANGS.map((l) => (
           <button
@@ -22,7 +22,7 @@ export function LanguageToggle({ className }: { className?: string }) {
             lang={l}
             onClick={() => setLang(l)}
             className={cn(
-              "rounded px-2 py-0.5 text-2xs font-semibold tracking-wide uppercase transition-colors",
+              "rounded px-2.5 py-1.5 text-2xs font-semibold tracking-wide uppercase transition-colors sm:px-2 sm:py-0.5",
               lang === l ? "bg-line-strong text-fg" : "text-fg-3 hover:text-fg-2",
             )}
           >

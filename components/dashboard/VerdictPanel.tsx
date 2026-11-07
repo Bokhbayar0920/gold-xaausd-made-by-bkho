@@ -244,7 +244,7 @@ function PlanLevels({ plan, price, t }: { plan: TradePlan; price: number; t: Dic
           <tr className="text-left text-2xs text-fg-3">
             <th scope="col" className="pb-2 font-normal">{v.level}</th>
             <th scope="col" className="pb-2 text-right font-normal">{v.price}</th>
-            <th scope="col" className="pb-2 text-right font-normal">{v.fromMarket}</th>
+            <th scope="col" className="hidden pb-2 text-right font-normal sm:table-cell">{v.fromMarket}</th>
           </tr>
         </thead>
         <tbody>
@@ -253,14 +253,14 @@ function PlanLevels({ plan, price, t }: { plan: TradePlan; price: number; t: Dic
             return (
               <tr key={r.key} className={cn("border-t border-line", r.live && "bg-raised")}>
                 <th scope="row" className="py-2.5 pl-0 text-left font-normal">
-                  <span className={cn("flex items-center gap-2", r.live ? "pl-2 font-medium text-fg" : "text-fg-2")}>
+                  <span className={cn("flex items-center gap-2 whitespace-nowrap", r.live ? "pl-2 font-medium text-fg" : "text-fg-2")}>
                     <r.Icon aria-hidden className={cn("size-3.5 shrink-0", r.tone)} />
                     {r.label}
                     {r.tip}
                   </span>
                 </th>
-                <td className="num py-2.5 text-right text-fg">{r.display}</td>
-                <td className={cn("num py-2.5 text-right text-xs text-fg-3", r.live && "pr-2")}>
+                <td className={cn("num py-2.5 text-right text-fg", r.live && "pr-2 sm:pr-0")}>{r.display}</td>
+                <td className={cn("num hidden py-2.5 text-right text-xs text-fg-3 sm:table-cell", r.live && "pr-2")}>
                   {r.live ? v.live : `${fmtSigned(diff)} (${fmtPct((diff / price) * 100)})`}
                 </td>
               </tr>

@@ -33,6 +33,7 @@ export function TechnicalEvidence({ signals, className }: { signals: TechnicalSi
     <Panel
       id="technicals"
       title={t.technical.title}
+      collapsible
       meta={<span>{t.technical.count(signals.length)}</span>}
       className={className}
     >

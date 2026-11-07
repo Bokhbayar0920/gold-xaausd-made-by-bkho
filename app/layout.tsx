@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Archivo, IBM_Plex_Mono } from "next/font/google";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { LanguageProvider } from "@/components/i18n/LanguageProvider";
+import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
 import { TradingProvider } from "@/components/trading/TradingProvider";
 import "./globals.css";
 
@@ -22,13 +23,20 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
+  applicationName: "Gold Desk",
   title: "Gold Desk | XAU/USD signal and risk analysis",
   description:
     "XAU/USD trade signal with buy-now and sell-now risk scenarios, technical evidence and macro drivers.",
+  // Installed on iPhone ("Add to Home Screen"): full screen, dark status bar over the app.
+  appleWebApp: { capable: true, title: "Gold Desk", statusBarStyle: "black-translucent" },
+  // iOS would otherwise turn prices like 4,074.90 into tappable phone numbers.
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
   themeColor: "#0c1016",
+  // Use the whole screen on notched phones; globals.css pads the body by the safe-area insets.
+  viewportFit: "cover",
 };
 
 /**
@@ -75,6 +83,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <TradingProvider>{children}</TradingProvider>
           </AuthProvider>
         </LanguageProvider>
+        <ServiceWorkerRegister />
       </body>
     </html>
   );

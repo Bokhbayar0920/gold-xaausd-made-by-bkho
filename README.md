@@ -16,6 +16,14 @@ npm run typecheck   # full check; TypeScript 7's incremental cache can report fa
 
 The site deploys to Vercel with no special configuration. The MT5 bridge stays on your PC and is reached through a tunnel. See **[DEPLOY.md](DEPLOY.md)** for the step-by-step guide.
 
+## Installable app (PWA)
+
+The site installs to a phone's home screen (Android: browser menu → **Install app**; iPhone Safari: **Share → Add to Home Screen**).
+
+- **Manifest:** `app/manifest.ts` (served at `/manifest.webmanifest`). Icons are in `public/icons/` and `app/apple-icon.png`, plus the favicon `app/icon.svg`. Regenerate them with `npm run icons` (`scripts/generate-icons.mjs`), or replace the files with your own artwork at the same names and sizes.
+- **Service worker:** `public/sw.js`, hand-written with no plugin, registered in production only (`components/pwa/ServiceWorkerRegister.tsx`). It caches hashed static files and icons. It never caches pages, `/api/*`, other sites or any non-GET request, so prices, signals and trades are always live. Offline, it shows `public/offline.html`. Bump `VERSION` in `sw.js` to clear old caches.
+- **Phones:** the evidence panels start collapsed (`Panel collapsible`), the what-if section shows one side at a time, and the layout respects the iPhone notch and home bar.
+
 ## Where things live
 
 | Path | What it does |
