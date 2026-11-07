@@ -1,0 +1,68 @@
+/** Request and response shapes of /api/broker and /api/trade. */
+import type { OrderType, PlannedOrder } from "./trading/order-plan";
+
+/** GET /api/broker: state of the local MT5 bridge and terminal. */
+export interface BrokerStatusResponse {
+  /** False when the server has no MT5_BRIDGE_TOKEN: trading is switched off. */
+  configured: boolean;
+  /** Whether this signed-in user is on TRADING_ALLOWED_EMAILS. */
+  allowed: boolean;
+  /** Bridge reachable and the terminal logged in. */
+  connected: boolean;
+  /** Connected and the terminal accepts orders (Algo Trading on, account allowed). */
+  ready: boolean;
+  /** Plain-language state for the UI. */
+  message: string;
+  symbol: string;
+  /** min(server cap, bridge cap) per order. */
+  maxLots: number;
+  /** Only for allowed users. */
+  account?: {
+    login: number;
+    server: string;
+    currency: string;
+    balance: number;
+    equity: number;
+    marginFree: number;
+    mode: "demo" | "contest" | "real" | "unknown";
+  };
+}
+
+export interface TradeRequest {
+  mode: "preview" | "confirm";
+  orderType: OrderType;
+  lots: number;
+  /** Same values the dashboard uses for the signal, so the levels match. */
+  shift: number | null;
+  spot: number | null;
+  /** Required for confirm: one key per confirmation, so a retry can't double-trade. */
+  idempotencyKey?: string;
+  /** Required for confirm: the order the user reviewed. */
+  previewed?: PlannedOrder;
+}
+
+export interface TradePreviewResponse {
+  mode: "preview";
+  symbol: string;
+  order: PlannedOrder;
+  quote: { bid: number; ask: number };
+  signal: { verdict: string; score: number; conviction: number };
+  /** MT5's own order_check: margin the order needs and free margin after it. */
+  check: { margin: number; marginFreeAfter: number; comment: string };
+  accountMode: "demo" | "contest" | "real" | "unknown";
+}
+
+export interface TradeConfirmResponse {
+  mode: "confirm";
+  tradeId: string;
+  status: "placed" | "rejected" | "failed" | "submitting";
+  message: string;
+  orderId?: string;
+  /** True when this key was already used: the earlier result is returned, nothing new is sent. */
+  duplicate?: boolean;
+}
+
+export interface TradeErrorResponse {
+  error: string;
+  code: string;
+}

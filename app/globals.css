@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens.
+ * Color is semantic only: bull = long/bullish, bear = short/bearish,
+ * risk = caution. Everything else is a neutral slate step. Gold appears
+ * only in the brand mark so it never competes with the amber risk color.
+ */
+@theme {
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", monospace;
+
+  /* Surfaces, darkest to lightest */
+  --color-canvas: #0c1016;
+  --color-frame: #10141b;
+  --color-panel: #161b24;
+  --color-raised: #1d2330;
+  --color-line: #262e3d;
+  --color-line-strong: #364052;
+
+  /* Ink */
+  --color-fg: #e7eaf0;
+  --color-fg-2: #a3acbd;
+  --color-fg-3: #6b7488;
+
+  /* Semantic */
+  --color-bull: #2be38a;
+  --color-bull-ink: #0a2a1a;
+  --color-bear: #ff4f64;
+  --color-bear-ink: #2e0a10;
+  --color-risk: #ffb020;
+  --color-serious: #ff8a3d;
+  --color-gold: #d9b45a;
+  --color-focus: #8fb4ff;
+  /* Calm guidance (beginner tips). Never used for direction or risk. */
+  --color-info: #8fb4ff;
+
+  /* Type scale (classic typographic scale, px) */
+  --text-2xs: 0.6875rem; /* 11 */
+  --text-2xs--line-height: 1rem;
+}
+
+html {
+  background: var(--color-canvas);
+  color-scheme: dark;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Numbers that align in columns use tabular figures; hero figures don't. */
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums slashed-zero;
+  letter-spacing: -0.01em;
+}
+
+/* One shared, visible focus treatment for every interactive element. */
+:where(button, a, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Price tick flash: answers a data change, so it's the one ambient motion. */
+@keyframes tick-up {
+  from { color: var(--color-bull); }
+  to { color: var(--color-fg); }
+}
+@keyframes tick-down {
+  from { color: var(--color-bear); }
+  to { color: var(--color-fg); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tick-up { animation: tick-up 900ms ease-out; }
+  .tick-down { animation: tick-down 900ms ease-out; }
+}

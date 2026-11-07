@@ -1,0 +1,334 @@
+"use client";
+
+import { ArrowDownRight, ArrowUpRight, CircleCheck, CircleX, LoaderCircle, TriangleAlert, X, Zap } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { useI18n } from "@/components/i18n/LanguageProvider";
+import { cn } from "@/lib/cn";
+import { fmtPrice, fmtUsd } from "@/lib/format";
+import type { TradeConfirmResponse, TradePreviewResponse, TradeRequest } from "@/lib/trading-api";
+import type { OrderType } from "@/lib/trading/order-plan";
+import type { TradePlan } from "@/lib/types";
+import { useTrading } from "./TradingProvider";
+
+interface TradeButtonProps {
+  plan: TradePlan;
+  /** Default size: the position size selected on the dashboard. */
+  lots: number;
+  /** The same shift and live spot the dashboard uses for the signal. */
+  getSignalParams: () => { shift: number | null; spot: number | null };
+}
+
+/**
+ * "Trade now" for the active signal. Opens a review step showing the exact
+ * order the server will send; nothing is placed until the user confirms.
+ */
+export function TradeButton({ plan, lots, getSignalParams }: TradeButtonProps) {
+  const { broker, openBrokerSettings } = useTrading();
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+
+  const data = broker.status === "ready" ? broker.data : null;
+  // The bridge trades the owner's MT5 account: everyone else doesn't see the button at all.
+  if (broker.status === "signed-out" || (data && !data.allowed)) return null;
+  const hold = plan.recommendation === "hold";
+  const isBuy = plan.direction === "long";
+
+  // For the owner the button is always visible, so it never silently disappears: when it
+  // can't be used, it's disabled and says why.
+  let note: string | null = null;
+  let onClick = () => setOpen(true);
+  if (hold) note = t.trade.holdNote;
+  else if (broker.status === "loading") note = t.trade.checking;
+  else if (broker.status === "error") note = broker.error;
+  else if (data && !data.ready) {
+    note = data.message;
+    onClick = openBrokerSettings;
+  }
+  const disabled = hold || broker.status !== "ready" || !data?.configured;
+
+  return (
+    <div className="mt-5">
+      <button
+        type="button"
+        onClick={onClick}
+        disabled={disabled}
+        className={cn(
+          "flex w-full items-center justify-center gap-2 rounded-md py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+          hold
+            ? "bg-raised text-fg-2"
+            : isBuy
+              ? "bg-bull text-bull-ink hover:bg-bull/90"
+              : "bg-bear text-white hover:bg-bear/90",
+        )}
+      >
+        <Zap aria-hidden className="size-4" />
+        {hold ? t.trade.holdButton : t.trade.button(isBuy)}
+      </button>
+      {note && <p className="mt-2 text-xs text-fg-3">{note}</p>}
+      {open && !hold && data?.ready && (
+        <TradeDialog
+          plan={plan}
+          defaultLots={Math.min(lots, data.maxLots)}
+          maxLots={data.maxLots}
+          symbol={data.symbol}
+          getSignalParams={getSignalParams}
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+type Step =
+  | { kind: "setup" }
+  | { kind: "review"; preview: TradePreviewResponse; key: string }
+  | { kind: "result"; result: TradeConfirmResponse };
+
+function TradeDialog({
+  plan,
+  defaultLots,
+  maxLots,
+  symbol,
+  getSignalParams,
+  onClose,
+}: {
+  plan: TradePlan;
+  defaultLots: number;
+  maxLots: number;
+  symbol: string;
+  getSignalParams: () => { shift: number | null; spot: number | null };
+  onClose: () => void;
+}) {
+  const { call } = useTrading();
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const [orderType, setOrderType] = useState<OrderType>("limit");
+  const [lots, setLots] = useState(String(defaultLots));
+  const [step, setStep] = useState<Step>({ kind: "setup" });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<{ message: string; code: string } | null>(null);
+  // Synchronous guard: two clicks a few ms apart both run before React re-renders the disabled button.
+  const inFlight = useRef(false);
+
+  useEffect(() => {
+    const d = ref.current;
+    if (d && !d.open) d.showModal();
+  }, []);
+
+  const request = (mode: TradeRequest["mode"], extra: Partial<TradeRequest> = {}): TradeRequest => ({
+    mode,
+    orderType,
+    lots: Number(lots),
+    ...getSignalParams(),
+    ...extra,
+  });
+
+  const review = async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    setError(null);
+    const res = await call<TradePreviewResponse>("/api/trade", { method: "POST", body: JSON.stringify(request("preview")) });
+    inFlight.current = false;
+    setBusy(false);
+    if ("data" in res) setStep({ kind: "review", preview: res.data, key: crypto.randomUUID() });
+    else setError({ message: res.error, code: res.code });
+  };
+
+  const confirm = async (preview: TradePreviewResponse, key: string) => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    setError(null);
+    const res = await call<TradeConfirmResponse>("/api/trade", {
+      method: "POST",
+      body: JSON.stringify(request("confirm", { idempotencyKey: key, previewed: preview.order })),
+    });
+    inFlight.current = false;
+    setBusy(false);
+    if ("data" in res) setStep({ kind: "result", result: res.data });
+    else {
+      setError({ message: res.error, code: res.code });
+      if (res.code === "LEVELS_CHANGED") setStep({ kind: "setup" });
+    }
+  };
+
+  const isBuy = plan.direction === "long";
+  const Dir = isBuy ? ArrowUpRight : ArrowDownRight;
+
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      onClose={onClose}
+      onClick={(e) => e.target === ref.current && !busy && ref.current?.close()}
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-line bg-panel p-0 text-fg backdrop:bg-canvas/80 backdrop:backdrop-blur-sm"
+    >
+      <div className="p-6">
+        <div className="flex items-start justify-between gap-4">
+          <h2 id={titleId} className="flex items-center gap-2 text-base font-semibold">
+            <Dir aria-hidden className={cn("size-5", isBuy ? "text-bull" : "text-bear")} />
+            {isBuy ? "Buy" : "Sell"} {symbol}
+          </h2>
+          <button type="button" onClick={() => ref.current?.close()} disabled={busy} aria-label="Close" className="-m-1 rounded p-1 text-fg-3 hover:text-fg">
+            <X aria-hidden className="size-4" />
+          </button>
+        </div>
+
+        {step.kind === "setup" && (
+          <div className="mt-4 space-y-4">
+            <fieldset>
+              <legend className="text-xs text-fg-2">Order type</legend>
+              <div className="mt-1 grid grid-cols-2 gap-2">
+                {(["limit", "market"] as const).map((t) => (
+                  <label
+                    key={t}
+                    className={cn(
+                      "cursor-pointer rounded-md border p-3 text-sm",
+                      orderType === t ? "border-fg-2 bg-raised" : "border-line hover:border-line-strong",
+                    )}
+                  >
+                    <input type="radio" name="order-type" value={t} checked={orderType === t} onChange={() => setOrderType(t)} className="sr-only" />
+                    <span className="font-medium text-fg">{t === "limit" ? "Limit at entry" : "Market now"}</span>
+                    <span className="mt-0.5 block text-xs text-fg-3">
+                      {t === "limit" ? "Waits for the entry zone, as the signal plans" : "Only while price is inside the entry zone"}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <div>
+              <label htmlFor={`${titleId}-lots`} className="text-xs text-fg-2">
+                Size in lots <span className="text-fg-3">(your limit: {maxLots})</span>
+              </label>
+              <input
+                id={`${titleId}-lots`}
+                type="number"
+                step="0.01"
+                min="0.01"
+                max={maxLots}
+                value={lots}
+                onChange={(e) => setLots(e.target.value)}
+                className="num mt-1 w-full rounded-md border border-line bg-canvas px-3 py-2 text-sm text-fg outline-none focus:border-focus"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={review}
+              disabled={busy}
+              className="flex w-full items-center justify-center gap-2 rounded-md bg-fg py-2 text-sm font-semibold text-canvas hover:bg-fg/90 disabled:opacity-70"
+            >
+              {busy && <LoaderCircle aria-hidden className="size-4 motion-safe:animate-spin" />}
+              {busy ? "Checking with your broker…" : "Review order"}
+            </button>
+          </div>
+        )}
+
+        {step.kind === "review" && (
+          <div className="mt-4">
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+              <dt className="text-fg-3">Order</dt>
+              <dd className="text-right text-fg">
+                {step.preview.order.orderType === "limit" ? `${isBuy ? "Buy" : "Sell"} limit` : `${isBuy ? "Buy" : "Sell"} at market`}
+              </dd>
+              <dt className="text-fg-3">Size</dt>
+              <dd className="num text-right text-fg">{step.preview.order.volume} lot</dd>
+              <dt className="text-fg-3">{step.preview.order.openPrice === null ? "Price now" : "Entry"}</dt>
+              <dd className="num text-right text-fg">{fmtPrice(step.preview.order.referencePrice)}</dd>
+              <dt className="text-fg-3">Stop loss</dt>
+              <dd className="num text-right text-bear">{fmtPrice(step.preview.order.stopLoss)}</dd>
+              <dt className="text-fg-3">Take profit (TP1)</dt>
+              <dd className="num text-right text-bull">{fmtPrice(step.preview.order.takeProfit)}</dd>
+              <dt className="text-fg-3">Loss if stopped</dt>
+              <dd className="num text-right text-bear">−{fmtUsd(step.preview.order.riskAmount)}</dd>
+              <dt className="text-fg-3">Gain at target</dt>
+              <dd className="num text-right text-bull">+{fmtUsd(step.preview.order.rewardAmount)}</dd>
+              <dt className="text-fg-3">Margin (MT5 check)</dt>
+              <dd className="num text-right text-fg-2">
+                {fmtUsd(step.preview.check.margin)} <span className="text-fg-3">of {fmtUsd(step.preview.check.marginFreeAfter + step.preview.check.margin)} free</span>
+              </dd>
+              <dt className="text-fg-3">Account</dt>
+              <dd className={cn("text-right text-xs font-semibold uppercase", step.preview.accountMode === "real" ? "text-bear" : "text-fg-2")}>
+                {step.preview.accountMode}
+              </dd>
+              {step.preview.order.expiresAt && (
+                <>
+                  <dt className="text-fg-3">Cancels if not filled by</dt>
+                  <dd className="num text-right text-fg-2">
+                    {new Date(step.preview.order.expiresAt).toLocaleString("en-US", { weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" })} UTC
+                  </dd>
+                </>
+              )}
+            </dl>
+            <p className="mt-4 flex gap-2 rounded-md bg-risk/10 p-3 text-xs leading-relaxed text-fg-2">
+              <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-risk" />
+              This places an order on the MT5 account logged in on this machine
+              {step.preview.accountMode === "real" ? ", with real money" : ""}. Levels are adjusted to your broker&apos;s price (
+              {step.preview.order.offset >= 0 ? "+" : "−"}
+              {Math.abs(step.preview.order.offset).toFixed(2)}). Amounts assume a USD account.
+            </p>
+            <div className="mt-4 flex gap-2">
+              <button type="button" disabled={busy} onClick={() => setStep({ kind: "setup" })} className="rounded-md border border-line-strong px-4 py-2 text-sm text-fg-2 hover:text-fg">
+                Back
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => confirm(step.preview, step.key)}
+                className={cn(
+                  "flex flex-1 items-center justify-center gap-2 rounded-md py-2 text-sm font-semibold disabled:opacity-70",
+                  isBuy ? "bg-bull text-bull-ink hover:bg-bull/90" : "bg-bear text-white hover:bg-bear/90",
+                )}
+              >
+                {busy && <LoaderCircle aria-hidden className="size-4 motion-safe:animate-spin" />}
+                {busy ? "Placing order…" : `Place ${isBuy ? "buy" : "sell"} order`}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {step.kind === "result" && <TradeResult result={step.result} onDone={() => ref.current?.close()} />}
+
+        {error && (
+          <div role="alert" className="mt-4 text-sm text-bear">
+            <p className="flex gap-2">
+              <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+              {error.message}
+            </p>
+            {error.code === "USE_MARKET" && step.kind === "setup" && (
+              <button type="button" onClick={() => { setOrderType("market"); setError(null); }} className="mt-2 text-xs text-fg-2 underline-offset-2 hover:text-fg hover:underline">
+                Switch to a market order
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </dialog>
+  );
+}
+
+function TradeResult({ result, onDone }: { result: TradeConfirmResponse; onDone: () => void }) {
+  const placed = result.status === "placed";
+  const unknown = result.status === "failed" || result.status === "submitting";
+  const Icon = placed ? CircleCheck : unknown ? TriangleAlert : CircleX;
+  const heading = placed ? "Order placed." : unknown ? "Result unknown." : "Order rejected.";
+  // Skip the broker's message when it only repeats the heading.
+  const detail = result.message && result.message.trim() !== heading ? ` ${result.message}` : "";
+  return (
+    <div className="mt-4 text-sm">
+      <p className={cn("flex gap-2", placed ? "text-bull" : unknown ? "text-risk" : "text-bear")}>
+        <Icon aria-hidden className="mt-0.5 size-4 shrink-0" />
+        <span>
+          {heading}
+          {detail}
+        </span>
+      </p>
+      {result.orderId && <p className="num mt-2 text-xs text-fg-3">MT5 order #{result.orderId}</p>}
+      {result.duplicate && <p className="mt-2 text-xs text-fg-3">This confirmation was already processed; nothing new was sent.</p>}
+      {unknown && <p className="mt-2 text-xs text-fg-2">Open your MT5 terminal and check before placing another order.</p>}
+      <button type="button" onClick={onDone} className="mt-4 w-full rounded-md border border-line-strong py-2 text-sm text-fg hover:bg-raised">
+        Done
+      </button>
+    </div>
+  );
+}

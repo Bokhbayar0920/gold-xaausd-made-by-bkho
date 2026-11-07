@@ -1,0 +1,25 @@
+# Dependencies and build output
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# Secrets: every .env file except the template
+.env*
+!.env.example
+*.pem
+
+# Vercel CLI link
+.vercel/
+
+# Python bridge
+python_bridge/__pycache__/
+python_bridge/.server_offset
+.venv/
+venv/
+
+# OS and editor clutter
+.DS_Store
+Thumbs.db
+npm-debug.log*

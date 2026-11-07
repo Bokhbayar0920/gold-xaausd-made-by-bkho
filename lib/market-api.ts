@@ -1,0 +1,150 @@
+/**
+ * Response shapes of our own API routes (app/api/*). Shared by the route
+ * handlers that build them and the hooks that read them.
+ */
+import type { DisplayDriver } from "./macro";
+import type {
+  Candle,
+  MarketSnapshot,
+  Reasoning,
+  ScenarioSet,
+  TechnicalSignal,
+  TradePlan,
+} from "./types";
+
+/** One scored input to the signal. */
+export interface SignalComponent {
+  id: "d1Trend" | "h1Trend" | "macd" | "rsi" | "dxy" | "us10y";
+  label: string;
+  group: "technical" | "fundamental";
+  /** −1 (bearish for gold) to +1 (bullish). */
+  score: number;
+  weight: number;
+  /** False when the data is missing; the input is then left out of the score. */
+  available: boolean;
+  /** Short reading, e.g. "Below 4,214". */
+  reading: string;
+  /** One-sentence, data-driven explanation used in the narrative. */
+  sentence: string;
+  /**
+   * Versions without price levels, for signed-out previews. Set where the
+   * full text quotes a level the plan can be anchored on (moving averages).
+   */
+  publicReading?: string;
+  publicSentence?: string;
+}
+
+/** Everything the engine computes. Signed-in users receive it as-is (minus `preview`). */
+export interface FullSignal {
+  access: "full";
+  generatedAt: string;
+  dataAsOf: { candles: string; macro: string | null };
+  /** "spot" when the futures history was shifted onto the live spot price. */
+  priceBasis: { kind: "spot" | "futures"; shift: number };
+  /** Reference price the signal was computed at (last H1 close, after shift). */
+  price: number;
+  score: {
+    total: number;
+    technical: number | null;
+    fundamental: number | null;
+    components: SignalComponent[];
+    thresholds: { lean: number; strong: number };
+  };
+  market: MarketSnapshot;
+  plan: TradePlan;
+  scenarios: ScenarioSet;
+  technicals: TechnicalSignal[];
+  fundamentals: DisplayDriver[];
+  reasoning: Reasoning;
+  /** Level-free text for the preview. Stripped before a full signal is sent. */
+  preview?: {
+    headline: string;
+    rationale: string;
+    brief: TradePlan["brief"];
+    summary: string;
+    sections: { title: string; body: string }[];
+    flipConditions: string[];
+    /** Ticker trend line without the 50-day EMA's price (a target candidate). */
+    trendSummary: string;
+  };
+}
+
+/**
+ * What signed-out visitors receive: the call, score and evidence, with
+ * every exact level removed on the server (not just hidden in the UI).
+ */
+export interface PreviewSignal extends Omit<FullSignal, "access" | "plan" | "scenarios" | "preview"> {
+  access: "preview";
+  plan: Omit<TradePlan, "entryZone" | "takeProfit" | "stopLoss" | "holdHours">;
+}
+
+/** GET /api/signal?shift=<spot − futures>&spot=<live price>, with an optional Bearer token. */
+export type SignalResponse = FullSignal | PreviewSignal;
+
+export interface ApiError {
+  error: string;
+}
+
+/** GET /api/candles */
+export interface CandlesResponse {
+  ticker: string; // "GC=F"
+  name: string; // "Gold Dec 26"
+  source: "Yahoo Finance";
+  interval: "1h";
+  /** Latest Yahoo quote for the ticker (futures, ~10 min delayed). */
+  lastPrice: number;
+  asOf: string; // ISO
+  candles: Candle[];
+}
+
+/** One macro series: latest value and change against the prior session's close. */
+export interface DailyQuote {
+  ticker: string;
+  name: string;
+  value: number;
+  previousClose: number;
+  change: number;
+  changePct: number;
+  asOf: string; // ISO
+}
+
+export type MacroKey = "dxy" | "us10y";
+
+/** GET /api/macro */
+export interface MacroResponse {
+  fetchedAt: string;
+  indicators: Record<MacroKey, DailyQuote | null>;
+  /** Per-series failures, so one bad ticker doesn't blank the panel. */
+  errors: Partial<Record<MacroKey, string>>;
+}
+
+/** One past signal in GET /api/history. `levels` only for signed-in users. */
+export interface HistoryEntry {
+  id: string;
+  createdAt: string;
+  verdict: "strong_buy" | "buy" | "sell" | "strong_sell";
+  direction: "long" | "short";
+  conviction: number;
+  outcome: "pending" | "active" | "win" | "loss" | "expired";
+  resolvedAt: string | null;
+  rMultiple: number | null;
+  levels?: { entryLow: number; entryHigh: number; entry: number; tp1: number; tp2: number; sl: number; exit: number | null };
+}
+
+/** GET /api/history */
+export interface HistoryResponse {
+  access: "full" | "preview";
+  /** Instrument the recorded prices are in (futures; outcomes are scored on the same series). */
+  priceBasis: string;
+  stats: {
+    total: number;
+    wins: number;
+    losses: number;
+    open: number;
+    expired: number;
+    winRate: number | null;
+    avgR: number | null;
+    totalR: number;
+  };
+  signals: HistoryEntry[];
+}

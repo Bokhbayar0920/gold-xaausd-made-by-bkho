@@ -1,0 +1,89 @@
+# Deploying Gold Desk
+
+Two parts, hosted in two places:
+
+| Part | Where it runs | Why |
+|---|---|---|
+| Website and API (`app/`, `lib/`, …) | **Vercel** (free Hobby plan is enough) | Standard Next.js. Vercel detects it; no `vercel.json` needed. |
+| MT5 bridge (`python_bridge/`) | **Your Windows PC**, next to MetaTrader 5 | The `MetaTrader5` Python package only talks to a terminal on the same machine. It can't run on Vercel. |
+
+Vercel reaches the bridge through a tunnel (ngrok, free) that gives your PC a fixed `https://` address. If the PC is off, the site still works as a signal dashboard; only the Trade button stops.
+
+## Why there's no `vercel.json`
+
+Vercel builds Next.js with zero config: `npm run build` (`next build`), Node 24 (`engines` in `package.json`), API routes as serverless functions. Security headers are set in `next.config.ts`. `.vercelignore` keeps `python_bridge/` and `supabase/` out of the upload. Nothing needs custom routing, rewrites or function settings, so the file would be empty.
+
+## 1. Put the code on GitHub
+
+Create an empty repository at <https://github.com/new>: name it e.g. `gold-desk`, set it to **Private**, and don't add a README or `.gitignore`. Then, in the project folder:
+
+```powershell
+git init
+git add .
+git status                      # check: no .env.local, no python_bridge/.env
+git commit -m "Gold Desk: initial commit"
+git branch -M main
+git remote add origin https://github.com/<your-username>/gold-desk.git
+git push -u origin main
+```
+
+`.gitignore` excludes every `.env*` file except `.env.example`, so your keys stay on your PC.
+
+## 2. Connect it to Vercel
+
+1. Sign in at <https://vercel.com> with your GitHub account.
+2. **Add New… → Project**, then **Import** your `gold-desk` repository (if it isn't listed, use "Adjust GitHub App Permissions" to give Vercel access).
+3. Leave the build settings as detected: Framework **Next.js**, Root Directory `./`.
+4. Open **Environment Variables** on the same screen and add them (next section). Then **Deploy**.
+
+Every later `git push` to `main` redeploys automatically.
+
+## 3. Environment variables in Vercel
+
+On the import screen, or later under **Project → Settings → Environment Variables**. Copy the values from your `.env.local`. `.env.example` explains each one.
+
+**Dashboard (tick Production, Preview and Development):**
+
+| Name | Notes |
+|---|---|
+| `NEXT_PUBLIC_FINNHUB_API_KEY` | Public by design (used in the browser) |
+| `NEXT_PUBLIC_SUPABASE_URL` | |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public "anon" key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Secret: tick **Sensitive** |
+
+**Trading (tick Production only, so preview deployments can never trade):**
+
+| Name | Value |
+|---|---|
+| `MT5_BRIDGE_URL` | Your tunnel address, e.g. `https://your-name.ngrok-free.app` (not `127.0.0.1`) |
+| `MT5_BRIDGE_TOKEN` | Same as `BRIDGE_TOKEN` in `python_bridge/.env`. Tick **Sensitive** |
+| `TRADING_ALLOWED_EMAILS` | Your sign-in email |
+| `MT5_SYMBOL`, `MAX_ORDER_LOTS` | Optional (defaults `XAUUSD`, `1`) |
+
+Changing a variable takes effect on the next deployment: **Deployments → ⋯ → Redeploy**.
+
+## 4. Tell Supabase about the new address
+
+Supabase → **Authentication → URL Configuration**:
+
+- **Site URL:** `https://<your-project>.vercel.app`
+- **Redirect URLs:** add `https://<your-project>.vercel.app/**` and keep `http://localhost:3000/**` for local development.
+
+Without this, the confirmation link in sign-up emails points to the wrong place.
+
+## 5. Start the bridge and tunnel on your PC
+
+One-time setup and daily use are in `python_bridge/README.md` → "Using it from Vercel". In short: install ngrok, put `NGROK_URL` in `python_bridge/.env`, open MT5, double-click `python_bridge/start-bridge.bat`.
+
+## 6. Check it
+
+- Open `https://<your-project>.vercel.app`: the price ticks and a verdict appears.
+- Sign in: the levels and the risk panel appear.
+- **Broker** (header) shows "Connected" with your demo account, and the Trade button is available when the verdict is Buy or Sell.
+- If Broker says it can't reach the bridge: check the PC is awake, both windows from `start-bridge.bat` are open, and `MT5_BRIDGE_URL` in Vercel matches `NGROK_URL` exactly.
+
+## Notes
+
+- **Yahoo Finance** may occasionally rate-limit Vercel's servers. Candles and macro data are cached at Vercel's edge (1–5 minutes) to keep requests low. If it happens, the dashboard shows the error and retries.
+- **Real money:** the bridge refuses real accounts until `ALLOW_REAL_ACCOUNT=true` in `python_bridge/.env`. Keep testing on demo first.
+- **Rotate a leaked secret:** generate a new `BRIDGE_TOKEN`, put it in `python_bridge/.env` and in Vercel (`MT5_BRIDGE_TOKEN`), restart the bridge, and redeploy.
