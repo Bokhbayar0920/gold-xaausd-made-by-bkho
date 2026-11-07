@@ -2,3 +2,4 @@
 # (see python_bridge/README.md); uploading it would only slow deployments.
 python_bridge/
 supabase/
+relay/

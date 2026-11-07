@@ -1,0 +1,4 @@
+# Copy to relay/.dev.vars for `npm run dev` (local only; deployed secrets use `wrangler secret put`).
+FINNHUB_API_KEY=
+# Optional, for testing against a fake Finnhub server, e.g. ws://127.0.0.1:8787
+# FINNHUB_WS_URL=

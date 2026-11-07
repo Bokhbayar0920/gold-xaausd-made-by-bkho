@@ -78,6 +78,11 @@ The site installs to a phone's home screen (Android: browser menu → **Install 
 
 ## Market data
 
+**Live price:** browsers connect to the price relay (`relay/`, a Cloudflare Worker + Durable Object). It holds the single Finnhub WebSocket that the free plan allows, and broadcasts trades to every visitor. A new visitor gets 30 minutes of history at once. Without `NEXT_PUBLIC_PRICE_RELAY_URL`, browsers fall back to connecting to Finnhub directly. `hooks/useLivePrice.ts`:
+- Reconnects with jittered backoff.
+- Shows the "reconnecting" warning only after 5 s of disconnection.
+- Releases the connection in tabs hidden for a minute.
+
 | Data | Source | Where it runs | Key |
 |---|---|---|---|
 | Live price | Finnhub WebSocket, `OANDA:XAU_USD` (spot) | Browser | `NEXT_PUBLIC_FINNHUB_API_KEY` (free tier works) |

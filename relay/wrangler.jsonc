@@ -1,0 +1,20 @@
+// Gold Desk price relay: holds the one Finnhub WebSocket and broadcasts trades to every visitor.
+// Deploy: see README.md in this folder.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gold-desk-relay",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "durable_objects": {
+    "bindings": [{ "name": "PRICE_HUB", "class_name": "PriceHub" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PriceHub"] }],
+  "vars": {
+    // Sites allowed to connect (browsers send an Origin header). Comma-separated; "*" matches
+    // any characters, e.g. "https://gold-desk-*.vercel.app" for your preview deployments.
+    "ALLOWED_ORIGINS": "http://localhost:3000",
+    "SYMBOL": "OANDA:XAU_USD"
+  },
+  // FINNHUB_API_KEY is a secret: `npx wrangler secret put FINNHUB_API_KEY` (never put it here).
+  "observability": { "enabled": true }
+}

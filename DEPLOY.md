@@ -4,6 +4,7 @@ Two parts, hosted in two places:
 
 | Part | Where it runs | Why |
 |---|---|---|
+| Price relay (`relay/`) | **Cloudflare Workers** (free plan) | Holds the one Finnhub connection the free plan allows and broadcasts to every visitor. Vercel functions are short-lived, so they can't. |
 | Website and API (`app/`, `lib/`, …) | **Vercel** (free Hobby plan is enough) | Standard Next.js. Vercel detects it; no `vercel.json` needed. |
 | MT5 bridge (`python_bridge/`) | **Your Windows PC**, next to MetaTrader 5 | The `MetaTrader5` Python package only talks to a terminal on the same machine. It can't run on Vercel. |
 
@@ -46,7 +47,8 @@ On the import screen, or later under **Project → Settings → Environment Vari
 
 | Name | Notes |
 |---|---|
-| `NEXT_PUBLIC_FINNHUB_API_KEY` | Public by design (used in the browser) |
+| `NEXT_PUBLIC_PRICE_RELAY_URL` | `wss://gold-desk-relay.<you>.workers.dev/stream` (see `relay/README.md`) |
+| `NEXT_PUBLIC_FINNHUB_API_KEY` | Only without the relay. Once the relay runs, delete it (the key would otherwise be in the browser code) |
 | `NEXT_PUBLIC_SUPABASE_URL` | |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public "anon" key |
 | `SUPABASE_SERVICE_ROLE_KEY` | Secret: tick **Sensitive** |

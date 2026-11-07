@@ -13,6 +13,11 @@ next-env.d.ts
 # Vercel CLI link
 .vercel/
 
+# Cloudflare relay: local secrets and wrangler state
+.dev.vars*
+!.dev.vars.example
+.wrangler/
+
 # Python bridge
 python_bridge/__pycache__/
 python_bridge/.server_offset

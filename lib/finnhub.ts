@@ -12,6 +12,21 @@
 // Referenced literally so Next.js can inline it into the client bundle.
 export const FINNHUB_API_KEY = process.env.NEXT_PUBLIC_FINNHUB_API_KEY ?? "";
 
+/**
+ * The Gold Desk price relay (relay/), e.g. wss://gold-desk-relay.<account>.workers.dev/stream.
+ * When set, browsers connect here instead of to Finnhub: the relay holds the single Finnhub
+ * connection the free plan allows, and the API key stays on the server. When empty, browsers
+ * fall back to connecting to Finnhub directly with NEXT_PUBLIC_FINNHUB_API_KEY.
+ */
+export const PRICE_RELAY_URL = process.env.NEXT_PUBLIC_PRICE_RELAY_URL ?? "";
+
+/** Messages the relay sends (see relay/src/index.ts). Trades are [UNIX ms, price]. */
+export type RelayMessage =
+  | { type: "snapshot"; trades: [number, number][] }
+  | { type: "trades"; trades: [number, number][] }
+  | { type: "status"; upstream: "connecting" | "connected" | "down" | "error"; message?: string }
+  | { type: "hb"; at: number };
+
 /** Spot gold as quoted by OANDA. Listed by GET /forex/symbol?exchange=oanda. */
 export const GOLD_SYMBOL = "OANDA:XAU_USD";
 
