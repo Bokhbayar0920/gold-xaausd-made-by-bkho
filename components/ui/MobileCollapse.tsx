@@ -13,11 +13,14 @@ export function MobileCollapse({
   label,
   children,
   className,
+  toggleClassName,
 }: {
   /** Toggle text on small screens, e.g. "Compare with the better entry". */
   label: string;
   children: React.ReactNode;
   className?: string;
+  /** Extra classes for the toggle button (e.g. padding to line up with a card's content). */
+  toggleClassName?: string;
 }) {
   const desktop = useIsDesktop();
   const [open, setOpen] = useState(false);
@@ -31,7 +34,7 @@ export function MobileCollapse({
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((o) => !o)}
-        className="flex min-h-11 w-full items-center gap-1 text-left text-xs text-fg-2 hover:text-fg"
+        className={cn("flex min-h-11 w-full items-center gap-1 text-left text-xs text-fg-2 hover:text-fg", toggleClassName)}
       >
         <ChevronRight
           aria-hidden

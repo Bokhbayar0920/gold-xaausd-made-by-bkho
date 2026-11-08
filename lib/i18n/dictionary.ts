@@ -9,7 +9,19 @@
  * call" sections) is written by the server in English and isn't covered.
  */
 import { fmtLevel, fmtSigned, fmtUsd } from "@/lib/format";
-import type { MacroDriver, PlanPoint, PlanStage, Recommendation, RiskLevel, TrendKind } from "@/lib/types";
+import type { PlanStatus } from "@/lib/risk";
+import type { TradingMode } from "@/lib/signal/modes";
+import type {
+  FundamentalAnalysis,
+  FundamentalPoint,
+  MacroDriver,
+  PlanPoint,
+  PlanStage,
+  Recommendation,
+  RiskLevel,
+  TrendKind,
+  ZoneSource,
+} from "@/lib/types";
 
 export type Lang = "en" | "mn";
 export const LANGS: Lang[] = ["en", "mn"];
@@ -37,15 +49,45 @@ type Term =
   | "maxProfit"
   | "maxLoss"
   | "positionSize"
-  | "riskScore";
+  | "riskScore"
+  | "confluence";
+
+/** Everything the combined "why this zone" explanation is built from. */
+export interface ZoneRationaleInput {
+  status: PlanStatus;
+  long: boolean;
+  /** Dollars to the zone while waiting. */
+  distance: number | null;
+  sources: ZoneSource[];
+  fundamental: FundamentalAnalysis;
+  rrZone: number;
+  rrNow: number | null;
+}
 
 const ratio = (n: number) => `${n.toFixed(1)}:1`;
+const signed = (n: number, digits: number) => `${n >= 0 ? "+" : "−"}${Math.abs(n).toFixed(digits)}`;
+/** Daily levels show the date; intraday ones the date and UTC time. */
+const sourceDate = (s: ZoneSource, locale: string) =>
+  s.tf === "D1"
+    ? new Date((s.time ?? 0) * 1000).toLocaleDateString(locale, { month: "short", day: "numeric", timeZone: "UTC" })
+    : `${shortDate(s.time ?? 0, locale)} UTC`;
+const shortDate = (unix: number, locale: string) =>
+  new Date(unix * 1000).toLocaleString(locale, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" });
 const usd = (n: number) => fmtUsd(Math.abs(n));
 const L = (n: number) => fmtLevel(n);
 
-/** Hours as "~22h" / "~1.5 days" style text. */
-const hoursText = (h: number, hour: string, day: string) =>
-  h < 36 ? `~${Math.max(1, Math.round(h))}${hour}` : `~${Math.round((h / 24) * 2) / 2}${day}`;
+/** Hours as "~40m" / "~22h" / "~1.5 days" style text. */
+const holdText = (h: number, u: { m: string; h: string; d: string }) =>
+  h < 1
+    ? `~${Math.max(5, Math.round((h * 60) / 5) * 5)}${u.m}`
+    : h < 36
+      ? `~${Math.round(h)}${u.h}`
+      : `~${Math.round((h / 24) * 2) / 2}${u.d}`;
+
+const MODE_NAME: Record<Lang, Record<TradingMode, string>> = {
+  en: { scalp: "Scalp", day: "Day trade", swing: "Swing" },
+  mn: { scalp: "Скальп", day: "Өдрийн арилжаа", swing: "Свинг" },
+};
 
 const en = {
   langName: "English",
@@ -102,7 +144,8 @@ const en = {
   verdict: {
     title: "Verdict",
     updated: (time: string) => `Updated ${time}`,
-    timeframe: (holdHours?: number) => `H1 swing${holdHours !== undefined ? `, resolves in ${hoursText(holdHours, "h", " days")}` : ""}`,
+    timeframe: (mode: TradingMode, tf: string, holdHours?: number) =>
+      `${MODE_NAME.en[mode]} (${tf})${holdHours !== undefined ? `, resolves in ${holdText(holdHours, { m: "m", h: "h", d: " days" })}` : ""}`,
     conviction: "Conviction",
     scaleLabel: "Recommendation scale",
     headline: (stage: PlanStage, rec: Recommendation, long: boolean) => {
@@ -343,6 +386,257 @@ const en = {
     checking: "Checking the MT5 connection…",
   },
 
+  mode: {
+    label: "Trading mode",
+    name: MODE_NAME.en,
+    blurb: {
+      scalp: "Minutes to an hour or two · M5/M15 levels · tight stops",
+      day: "Closed within the day · M30/H1, session and daily levels",
+      swing: "Days to weeks · H4/D1 structure and long-term EMAs",
+    } satisfies Record<TradingMode, string>,
+    tip: {
+      scalp: "Scalping: very short trades. Levels from 5- and 15-minute candles, small stops, targets from 1.5:1, and only news in the next 4 hours counts.",
+      day: "Day trading: in and out the same day. Levels from 30-minute and hourly candles plus session and daily highs/lows, targets from 2:1, news within 24 hours.",
+      swing: "Swing trading: hold for days to weeks. Levels from 4-hour and daily structure and the 50/200-day EMAs, wider stops, targets from 2.5:1, the 20-day dollar and yield trend.",
+    } satisfies Record<TradingMode, string>,
+    explain: "Changes where the zone sits, how far the stop is and which news counts. The Buy/Sell verdict is the same for all three.",
+    updating: "Updating levels…",
+    degraded: (tf: string) => `Using ${tf} levels: this mode's shorter timeframe isn't available right now.`,
+  },
+
+  zone: {
+    title: "Target entry zone",
+    order: (long: boolean): string => (long ? "Buy limit inside this zone" : "Sell limit inside this zone"),
+    watchOrder: (long: boolean): string => (long ? "Zone to watch for a buy" : "Zone to watch for a sell"),
+    locked: "Sign in to see the exact zone",
+    status: {
+      watching: () => "Watching: no trade yet",
+      waiting: (d: string) => `Waiting · ${d} away`,
+      "in-zone": () => "Price is in the zone",
+      "past-zone": () => "Zone broken: don't chase",
+      invalidated: () => "Stop hit: setup cancelled",
+      "target-hit": () => "Target 1 reached first: expired",
+    } as Record<PlanStatus, (distance: string) => string>,
+    why: "Why this zone",
+    agents: { technical: "Technical", fundamental: "Fundamental", risk: "Risk" },
+    confluence: "Confluence",
+    source: (s: ZoneSource, long: boolean): string => {
+      const when = s.time !== undefined ? ` (${sourceDate(s, "en-US")})` : "";
+      const side = long ? "low" : "high";
+      const tf = s.tf ? `${s.tf} ` : "";
+      switch (s.kind) {
+        case "swing":
+          return `${tf}swing ${side}${when}`;
+        case "order-block":
+          return `${tf}${long ? "bullish" : "bearish"} order block${when}`;
+        case "liquidity-sweep":
+          return `${tf}liquidity sweep${when}`;
+        case "ema":
+          return s.tf === "D1" ? `${s.period}-day EMA` : `${s.period}-period ${s.tf ?? ""} EMA`;
+        case "day-level":
+          return `${s.day === "previous" ? "Yesterday's" : "Today's"} ${side}`;
+        case "session-level":
+          return `${{ asia: "Asian", london: "London", "new-york": "New York" }[s.session ?? "asia"]} session ${side}`;
+        case "fallback":
+          return "No structure nearby: half the reachable distance from price";
+      }
+    },
+    sourceHint: {
+      swing: "A recent turning point where price reversed on this chart timeframe.",
+      "order-block": "The last opposite candle before a strong move. Large orders often defend it when price returns.",
+      "liquidity-sweep": "Price briefly broke a prior low (or high) to trigger stops, then closed back: the other side stepped in.",
+      ema: "A moving average that often acts as dynamic support or resistance; the 200-day EMA is the market's long-term line.",
+      "day-level": "The day's extreme. Day traders watch these closely, so orders cluster around them.",
+      "session-level": "Where the Asian, London or New York session topped or bottomed. Liquidity pools around these.",
+      fallback: "No level was close enough, so the zone sits halfway to the farthest reachable distance.",
+    },
+    stance: { supports: "Macro supports", mixed: "Macro mixed", against: "Macro against: be careful" },
+    macroIgnored: "Not used for scalps",
+    macroIgnoredNote: "Scalps ignore the day's dollar and yield moves: within a few minutes they barely matter. Only releases in the next 4 hours count.",
+    noEvents: (hours: number) => `No scheduled US release in the next ${hours} hours.`,
+    fundamental: (p: FundamentalPoint, eventName: (n: string) => string): string => {
+      switch (p.kind) {
+        case "event-ahead":
+          return `${eventName(p.name)} in ${p.hoursAway}h (${shortDate(Date.parse(p.time) / 1000, "en-US")} UTC) can move gold ${p.move}, often straight through nearby levels. Waiting for the zone avoids entering just before that spike.`;
+        case "event-released":
+          return `${eventName(p.name)} just came out: expect ${p.move} swings while the market digests it.`;
+        case "dollar": {
+          const span = p.window === "20d" ? "over 20 days" : "today";
+          return p.effect === "flat"
+            ? `The dollar is roughly flat ${span} (${signed(p.changePct, 2)}%).`
+            : `The dollar is ${signed(p.changePct, 2)}% ${span}: a ${p.effect} for this trade.`;
+        }
+        case "yields": {
+          const span = p.window === "20d" ? "over 20 days" : "today";
+          return p.effect === "flat"
+            ? `The 10-year yield is roughly flat ${span} (${signed(p.changeBp, 1)} bp).`
+            : `The 10-year yield is ${signed(p.changeBp, 1)} bp ${span}: a ${p.effect} for this trade.`;
+        }
+        case "macro-unavailable":
+          return "Macro data is unavailable, so this rests on the chart alone.";
+      }
+    },
+    risk: {
+      fromZone: (rr1: number, rr2: number) => `From the zone: ${ratio(rr1)} to target 1, ${ratio(rr2)} to target 2.`,
+      now: (rr: number | null) => (rr === null ? "Entering at today's price no longer works: price is past the zone." : `Entering at today's price instead: ${ratio(rr)}.`),
+      rule: (min: number) => `The stop sits beyond the zone, outside normal noise; targets are the next levels at least ${min}:1 away.`,
+    },
+    rationale: (z: ZoneRationaleInput, eventName: (n: string) => string): string => {
+      const count = z.sources.filter((s) => s.kind !== "fallback").length;
+      const levels = count === 0 ? "no strong level is nearby" : count === 1 ? "one level backs it" : `${count} levels line up there`;
+      const event = z.fundamental.points.find((p) => p.kind === "event-ahead");
+      const eventPart = event && event.kind === "event-ahead" ? ` ${eventName(event.name)} in ${event.hoursAway}h could drive price into it.` : "";
+      const macro =
+        z.fundamental.stance === "against"
+          ? " The dollar and yields work against this trade, so take it only in the zone, with a smaller size."
+          : z.fundamental.stance === "supports"
+            ? " The dollar and yields support the direction."
+            : "";
+      switch (z.status) {
+        case "watching":
+          return `No trade yet: the evidence is split. If ${z.long ? "buyers" : "sellers"} take over, this is the zone to watch: ${levels}.${eventPart}`;
+        case "waiting":
+          return `Wait for the zone: ${levels}.${eventPart}${macro} Entering there pays ${ratio(z.rrZone)}${z.rrNow !== null ? `, versus ${ratio(z.rrNow)} at today's price` : ""}.`;
+        case "in-zone":
+          return `Price is inside the zone now: ${levels}.${macro} An entry here pays about ${ratio(z.rrZone)}.`;
+        case "past-zone":
+        case "invalidated":
+          return "Price has broken through the zone, so this setup is off until a new zone forms. Don't chase the move.";
+        case "target-hit":
+          return "Price reached target 1 without coming back to the zone. The setup expired; wait for the next one.";
+      }
+    },
+  },
+
+  sizing: {
+    label: "Position sizing",
+    balance: "Account balance ($)",
+    risk: "Risk per trade (%)",
+    tip: "Position sizing picks the lot size so that, if the stop fills at its price, you lose about your chosen share of the account at most. Gaps and fast news can slip a stop further.",
+    hint: (amount: string) => `Risks ${amount} per trade`,
+    needBalance: "Enter your balance to get a lot size",
+    balanceError: "Enter an amount from $1 to $1,000,000,000, e.g. 10,000 or 2500.50",
+    riskError: (min: string, max: string) => `Use ${min}–${max}%`,
+    recommended: "Recommended size",
+    minimum: "Smallest possible size",
+    capped: "Held at the 100-lot cap.",
+    lot: (n: string) => `${n} lot`,
+    detail: (amount: string, pct: string, balance: string, stop: string) =>
+      `Risks ${amount} (${pct}% of ${balance}) if the stop is hit · stop ${stop} from the zone's middle`,
+    highRisk: (amount: string, pct: string, limit: string) =>
+      `High risk: even the minimum 0.01 lot risks ${amount} (${pct}% of your balance), more than your ${limit}% limit.`,
+    noSizing: "Enter your account balance above to get a lot size.",
+    signedOut: "Sign in to get a lot size for your account.",
+  },
+
+  gauge: {
+    title: "Market direction",
+    label: (dir: "bullish" | "bearish" | "neutral", pct: number): string =>
+      dir === "bullish" ? `Bullish ${pct}%` : dir === "bearish" ? `Bearish ${pct}%` : "Neutral · mixed signals",
+    sub: (dir: "bullish" | "bearish" | "neutral"): string =>
+      dir === "neutral"
+        ? "The weighted evidence is close to evenly split."
+        : `Strength of the ${dir === "bullish" ? "bullish" : "bearish"} lean: 50% = no lean, 100% = every input fully ${dir === "bullish" ? "bullish" : "bearish"}. A score, not the odds of a move.`,
+    tip: "A fixed point system: the technical agent gives up to 60 points (trend, momentum, order blocks and sweeps, long-term EMAs) and the fundamental agent up to 40 (dollar and 10-year yield). A US release within 48 hours shrinks the score by up to 30%. The % shows how strong the lean is (50 + points ÷ 2), not the chance of a price move.",
+    technical: (pts: string, max: number) => `Technical ${pts} / ${max}`,
+    fundamental: (pts: string, max: number) => `Fundamental ${pts} / ${max}`,
+    calendar: (pct: number, name: string, hours: number | null) =>
+      `News discount −${pct}% (${name}${hours === null ? "" : hours <= 0 ? " just released" : ` in ${hours} h`})`,
+    beforeDiscount: (pts: string) => `${pts} points before the news discount`,
+    points: (pts: string) => `${pts} points`,
+    scale: { bear: "Bearish 100%", neutral: "Neutral", bull: "Bullish 100%" },
+    aria: (label: string, pts: string) => `Direction score: ${label} (${pts} points out of ±100)`,
+  },
+
+  techPanel: {
+    rowName: {
+      d1Trend: "Daily trend",
+      h1Trend: "Hourly trend",
+      macd: "MACD momentum",
+      rsi: "RSI momentum",
+      structure: "Order blocks & sweeps",
+      emaLong: "Long-term EMAs",
+    } as Record<string, string>,
+    noData: "No data",
+    details: "Details (English)",
+    obBelow: (n: number) => `H1 order blocks below: ${n}`,
+    sweepsBelow: (n: number) => `Liquidity sweeps below: ${n}`,
+    obAbove: (n: number) => `H1 order blocks above: ${n}`,
+    sweepsAbove: (n: number) => `Liquidity sweeps above: ${n}`,
+    active: "active",
+    noStructure: "No active order blocks or sweeps near price",
+    ema: (side: "above" | "below", period: number) => `${side === "above" ? "Above" : "Below"} ${period}-day EMA`,
+    structureTip: "Unmitigated hourly order blocks and liquidity sweeps within a day's range. Below price they are demand that can hold a dip (bullish); above, supply that can cap a rally (bearish).",
+    emaTip: "Price against the 100- and 200-day moving averages: the market's long-term trend lines.",
+    atr: (v: string) => `Daily range (ATR): ${v}`,
+  },
+
+  macroPanel: {
+    effect: { bullish: "Bullish for gold", bearish: "Bearish for gold", neutral: "Neutral for gold" },
+    timeline: "Release timeline · next 7 days",
+    empty: "No scheduled US releases in the next 7 days.",
+    in: (d: string) => `in ${d}`,
+    released: "released",
+    discounting: "Discounting the score now",
+    details: "Details (English)",
+  },
+
+  admin: {
+    navLink: "Admin Dashboard",
+    title: "Admin dashboard",
+    back: "Back to dashboard",
+    signedInAs: (email: string) => `Signed in as ${email}`,
+    checking: "Checking access…",
+    summary: {
+      total: "Users",
+      premium: "Premium",
+      free: "Free",
+      onPage: "on this page",
+      registered: (n: number) => `${n} registered in total`,
+    },
+    users: {
+      title: "User management",
+      caption: "Registered users, their plan and actions",
+      search: "Search by email",
+      searchLabel: "Search users by email",
+      columns: {
+        email: "Email",
+        registered: "Registered (UTC)",
+        status: "Status",
+        confirmed: "Confirmed",
+        lastSignIn: "Last sign-in (UTC)",
+        actions: "Actions",
+      },
+      never: "Never",
+      confirmedYes: "Email confirmed",
+      confirmedNo: "Email not confirmed",
+      adminBadge: "Admin",
+      free: "Free",
+      premium: "Premium",
+      empty: "No registered users yet.",
+      noMatch: (q: string) => `No users on this page match “${q}”.`,
+      loadError: "Couldn't load users.",
+      retry: "Retry",
+      prev: "Previous",
+      next: "Next",
+      page: (n: number) => `Page ${n}`,
+      planSet: (when: string, by: string | null) => `Set ${when}${by ? ` by ${by}` : ""}`,
+    },
+    actions: {
+      grant: "Grant Premium",
+      revoke: "Revoke Premium",
+      confirmGrant: (email: string) => `Grant Premium to ${email}?`,
+      confirmRevoke: (email: string) => `Revoke Premium from ${email}?`,
+      confirmNote: "The change applies at their next sign-in or token refresh (within an hour).",
+      confirm: "Confirm",
+      cancel: "Cancel",
+      working: "Saving…",
+      granted: (email: string) => `${email} is now Premium.`,
+      revoked: (email: string) => `${email} is back on Free.`,
+      failed: (msg: string) => `Couldn't update the plan: ${msg}`,
+    },
+  },
+
   advisor: {
     title: "Beginner Tip",
     region: "Advice for beginners",
@@ -353,7 +647,7 @@ const en = {
 
   tip: {
     label: (term: string) => `What is ${term}?`,
-    conviction: "How strongly the inputs agree, from 0 (evenly split) to 100 (every input points the same way).",
+    conviction: "The size of the direction score: |points| out of 100. 0 = no lean, 100 = every input fully on one side.",
     timeframe: "A trade planned on 1-hour candles, usually held from a few hours to a few days.",
     stopLoss: "The price where the trade closes automatically to cap your loss if the market moves against you.",
     entryZone: "The price range where opening the trade gives the planned stop and targets their best reward for the risk.",
@@ -370,6 +664,7 @@ const en = {
     maxLoss: "What you lose if price reaches the stop loss, at the selected position size.",
     positionSize: "1 lot is 100 ounces of gold; a bigger size means a bigger profit or loss for every $1 move.",
     riskScore: "0–100 summary of how likely this trade is to lose and how badly, built from the factors listed below.",
+    confluence: "How many independent levels (swings, order blocks, liquidity sweeps) line up inside the zone. More agreement means a sturdier zone.",
   } satisfies Record<Term | "label", string | ((term: string) => string)>,
 };
 
@@ -379,6 +674,7 @@ export type Dict = typeof en;
 const EVENT_MN: Record<string, string> = {
   "US nonfarm payrolls": "АНУ-ын хөдөө аж ахуйн бус ажлын байр (NFP)",
   "Fed rate decision": "ХНС-ийн бодлогын хүүгийн шийдвэр",
+  "US CPI inflation": "АНУ-ын инфляцийн тайлан (CPI)",
 };
 const eventName = {
   en: (name: string) => name,
@@ -488,8 +784,8 @@ const mn: Dict = {
   verdict: {
     title: "Шийдвэр",
     updated: (time: string) => `Шинэчилсэн ${time}`,
-    timeframe: (holdHours?: number) =>
-      `H1 свинг${holdHours !== undefined ? `, ${hoursText(holdHours, " цагт", " хоногт")} шийдэгдэнэ` : ""}`,
+    timeframe: (mode: TradingMode, tf: string, holdHours?: number) =>
+      `${MODE_NAME.mn[mode]} (${tf})${holdHours !== undefined ? `, ${holdText(holdHours, { m: " минутад", h: " цагт", d: " хоногт" })} шийдэгдэнэ` : ""}`,
     conviction: "Итгэл үнэмшил",
     scaleLabel: "Зөвлөмжийн шатлал",
     headline: (stage, rec, long) => {
@@ -731,6 +1027,258 @@ const mn: Dict = {
     checking: "MT5 холболтыг шалгаж байна…",
   },
 
+  mode: {
+    label: "Арилжааны горим",
+    name: MODE_NAME.mn,
+    blurb: {
+      scalp: "Хэдэн минутаас 1–2 цаг · M5/M15 түвшин · ойрхон зогсоолт",
+      day: "Тухайн өдөртөө хаана · M30/H1, сешн ба өдрийн түвшин",
+      swing: "Хэдэн өдрөөс долоо хоног · H4/D1 бүтэц, урт хугацааны EMA",
+    },
+    tip: {
+      scalp: "Скальп: маш богино арилжаа. 5 ба 15 минутын лааны түвшин, бага зогсоолт, 1.5:1-ээс эхлэх зорилт, зөвхөн дараагийн 4 цагийн мэдээ тооцогдоно.",
+      day: "Өдрийн арилжаа: тухайн өдөртөө орж гарна. 30 минут ба цагийн лаа, сешн ба өдрийн дээд/доод цэг, 2:1-ээс эхлэх зорилт, 24 цагийн доторх мэдээ.",
+      swing: "Свинг: хэдэн өдрөөс долоо хоног барина. 4 цаг ба өдрийн бүтэц, 50/200 өдрийн EMA, өргөн зогсоолт, 2.5:1-ээс эхлэх зорилт, доллар ба өгөөжийн 20 хоногийн чиг хандлага.",
+    },
+    explain: "Бүсийн байршил, зогсоолтын зай болон аль мэдээг тооцохыг өөрчилнө. Авах/Зарах шийдвэр гурвуулаа ижил.",
+    updating: "Түвшнийг шинэчилж байна…",
+    degraded: (tf: string) => `${tf} түвшин ашиглаж байна: энэ горимын богино хугацааны өгөгдөл одоогоор алга.`,
+  },
+
+  zone: {
+    title: "Зорилтот орох бүс",
+    order: (long: boolean) => (long ? "Энэ бүсэд авах лимит захиалга" : "Энэ бүсэд зарах лимит захиалга"),
+    watchOrder: (long: boolean) => (long ? "Авах боломжийг ажиглах бүс" : "Зарах боломжийг ажиглах бүс"),
+    locked: "Яг бүсийг харахын тулд нэвтэрнэ үү",
+    status: {
+      watching: () => "Ажиглаж байна: арилжаа алга",
+      waiting: (d: string) => `Хүлээж байна · ${d} зайтай`,
+      "in-zone": () => "Үнэ бүсэд байна",
+      "past-zone": () => "Бүс эвдэрсэн: хөөж орох хэрэггүй",
+      invalidated: () => "Алдагдал зогсоох хүрсэн: цуцлагдсан",
+      "target-hit": () => "Эхлээд ашиг авах 1 хүрсэн: дууссан",
+    },
+    why: "Яагаад энэ бүс",
+    agents: { technical: "Техник", fundamental: "Суурь", risk: "Эрсдэл" },
+    confluence: "Давхцал",
+    source: (s, long) => {
+      const when = s.time !== undefined ? ` (${sourceDate(s, "mn-MN")})` : "";
+      const side = long ? "доод" : "дээд";
+      const tf = s.tf ? `${s.tf} ` : "";
+      switch (s.kind) {
+        case "swing":
+          return `${tf}свинг ${side} цэг${when}`;
+        case "order-block":
+          return `${tf}${long ? "өсөлтийн" : "уналтын"} ордер блок${when}`;
+        case "liquidity-sweep":
+          return `${tf}ликвидити свийп${when}`;
+        case "ema":
+          return s.tf === "D1" ? `${s.period} өдрийн EMA` : `${s.period} үеийн ${s.tf ?? ""} EMA`;
+        case "day-level":
+          return `${s.day === "previous" ? "Өчигдрийн" : "Өнөөдрийн"} ${side} цэг`;
+        case "session-level":
+          return `${{ asia: "Ази", london: "Лондон", "new-york": "Нью-Йорк" }[s.session ?? "asia"]} сешний ${side} цэг`;
+        case "fallback":
+          return "Ойрхон түвшин алга: хүрч болох зайн хагаст";
+      }
+    },
+    sourceHint: {
+      swing: "Энэ хугацааны график дээр үнэ саяхан эргэсэн цэг.",
+      "order-block": "Хүчтэй хөдөлгөөний өмнөх сүүлийн эсрэг лаа. Үнэ буцаж ирэхэд том захиалгууд ихэвчлэн энд хамгаалдаг.",
+      "liquidity-sweep": "Үнэ өмнөх доод (эсвэл дээд) цэгийг түр нэвтэлж, зогсоох захиалгуудыг идэвхжүүлээд буцаж хаагдсан: эсрэг тал орж ирсэн.",
+      ema: "Хөдлөх дэмжлэг эсвэл эсэргүүцэл болдог хөдөлгөөнт дундаж; 200 өдрийн EMA бол зах зээлийн урт хугацааны шугам.",
+      "day-level": "Өдрийн хамгийн дээд эсвэл доод цэг. Өдрийн арилжаачид анхааралтай ажигладаг тул захиалгууд энд бөөгнөрдөг.",
+      "session-level": "Ази, Лондон эсвэл Нью-Йорк сешний оргил эсвэл ёроол. Хөрвөх чадвар эдгээрийн орчим цуглардаг.",
+      fallback: "Хангалттай ойр түвшин олдсонгүй, тиймээс бүсийг хүрч болох хамгийн хол зайн хагаст тавьсан.",
+    },
+    stance: { supports: "Макро дэмжиж байна", mixed: "Макро холимог", against: "Макро эсрэг: болгоомжтой" },
+    macroIgnored: "Скальпд ашиглахгүй",
+    macroIgnoredNote: "Скальп арилжаа өдрийн доллар ба өгөөжийн хөдөлгөөнийг тооцохгүй: хэдэн минутын дотор нөлөө нь бага. Зөвхөн дараагийн 4 цагийн мэдээ чухал.",
+    noEvents: (hours: number) => `Дараагийн ${hours} цагт АНУ-ын товлосон мэдээ алга.`,
+    fundamental: (p, eventName) => {
+      const effect = (e: "tailwind" | "headwind") => (e === "tailwind" ? "энэ арилжаанд түлхэц болно" : "энэ арилжаанд саад болно");
+      switch (p.kind) {
+        case "event-ahead":
+          return `${eventName(p.name)} ${p.hoursAway} цагийн дараа (${shortDate(Date.parse(p.time) / 1000, "mn-MN")} UTC) гарах бөгөөд алтыг ${p.move} хөдөлгөж, ойрын түвшнүүдийг амархан нэвтэлж болно. Бүсийг хүлээвэл огцом хөдөлгөөний яг өмнө орохоос сэргийлнэ.`;
+        case "event-released":
+          return `${eventName(p.name)} саяхан гарсан: зах зээл шингээх хооронд ${p.move} хэлбэлзэл хүлээгдэнэ.`;
+        case "dollar": {
+          const span = p.window === "20d" ? "сүүлийн 20 хоногт" : "өнөөдөр";
+          return p.effect === "flat"
+            ? `Доллар ${span} бараг өөрчлөгдөөгүй (${signed(p.changePct, 2)}%).`
+            : `Доллар ${span} ${signed(p.changePct, 2)}%: ${effect(p.effect)}.`;
+        }
+        case "yields": {
+          const span = p.window === "20d" ? "сүүлийн 20 хоногт" : "өнөөдөр";
+          return p.effect === "flat"
+            ? `10 жилийн өгөөж ${span} бараг өөрчлөгдөөгүй (${signed(p.changeBp, 1)} bp).`
+            : `10 жилийн өгөөж ${span} ${signed(p.changeBp, 1)} bp: ${effect(p.effect)}.`;
+        }
+        case "macro-unavailable":
+          return "Макро өгөгдөл алга тул зөвхөн графикт тулгуурласан.";
+      }
+    },
+    risk: {
+      fromZone: (rr1: number, rr2: number) => `Бүсээс орвол: ашиг авах 1 хүртэл ${ratio(rr1)}, ашиг авах 2 хүртэл ${ratio(rr2)}.`,
+      now: (rr: number | null) =>
+        rr === null ? "Одоогийн үнээр орох боломжгүй: үнэ бүсийг давсан." : `Үүний оронд одоогийн үнээр орвол: ${ratio(rr)}.`,
+      rule: (min: number) => `Алдагдал зогсоох нь бүсээс цааш, ердийн хэлбэлзлээс гадна байрлана; зорилтууд нь дор хаяж ${min}:1 зайтай дараагийн түвшнүүд.`,
+    },
+    rationale: (z, eventName) => {
+      const count = z.sources.filter((s) => s.kind !== "fallback").length;
+      const levels = count === 0 ? "ойрхон хүчтэй түвшин алга" : count === 1 ? "нэг түвшин үүнийг дэмжинэ" : `${count} түвшин энд давхцаж байна`;
+      const event = z.fundamental.points.find((p) => p.kind === "event-ahead");
+      const eventPart = event && event.kind === "event-ahead" ? ` ${eventName(event.name)} ${event.hoursAway} цагийн дараа гарах нь үнийг энэ бүс рүү түлхэж болзошгүй.` : "";
+      const macro =
+        z.fundamental.stance === "against"
+          ? " Доллар ба өгөөж энэ арилжааны эсрэг байгаа тул зөвхөн бүсэд, бага хэмжээгээр орно уу."
+          : z.fundamental.stance === "supports"
+            ? " Доллар ба өгөөж энэ чиглэлийг дэмжиж байна."
+            : "";
+      switch (z.status) {
+        case "watching":
+          return `Одоогоор арилжаа алга: нотолгоо хуваагдсан. Хэрэв ${z.long ? "худалдан авагчид" : "худалдагчид"} давамгайлбал энэ бүсийг ажиглана: ${levels}.${eventPart}`;
+        case "waiting":
+          return `Бүсийг хүлээнэ үү: ${levels}.${eventPart}${macro} Тэнд орвол ${ratio(z.rrZone)}${z.rrNow !== null ? `, харин одоогийн үнээр ${ratio(z.rrNow)}` : ""}.`;
+        case "in-zone":
+          return `Үнэ одоо бүсэд байна: ${levels}.${macro} Энд орвол ойролцоогоор ${ratio(z.rrZone)}.`;
+        case "past-zone":
+        case "invalidated":
+          return "Үнэ бүсийг нэвтэлсэн тул шинэ бүс үүсэх хүртэл энэ боломж хүчингүй. Хөдөлгөөнийг хөөж орох хэрэггүй.";
+        case "target-hit":
+          return "Үнэ бүс рүү буцалгүйгээр ашиг авах 1-д хүрсэн. Боломж дууссан; дараагийнхыг хүлээнэ үү.";
+      }
+    },
+  },
+
+  sizing: {
+    label: "Позицийн хэмжээ",
+    balance: "Дансны үлдэгдэл ($)",
+    risk: "Нэг арилжааны эрсдэл (%)",
+    tip: "Алдагдал зогсоох нь тавьсан үнээрээ биелбэл дансны таны сонгосон хувиас ихгүй алдагдал хүлээхээр лотын хэмжээг тооцно. Үнийн огцом үсрэлт, мэдээний үед алдагдал зогсоох илүү хол биелж болно.",
+    hint: (amount: string) => `Нэг арилжаанд ${amount}-г эрсдэлд оруулна`,
+    needBalance: "Лотын хэмжээг авахын тулд үлдэгдлээ оруулна уу",
+    balanceError: "$1-ээс $1,000,000,000 хүртэлх дүн оруулна уу, жишээ нь 10,000 эсвэл 2500.50",
+    riskError: (min: string, max: string) => `${min}–${max}% хооронд оруулна уу`,
+    recommended: "Санал болгох хэмжээ",
+    minimum: "Хамгийн бага боломжит хэмжээ",
+    capped: "100 лотын дээд хязгаарт тогтоосон.",
+    lot: (n: string) => `${n} лот`,
+    detail: (amount: string, pct: string, balance: string, stop: string) =>
+      `Алдагдал зогсоох түвшинд хүрвэл ${amount} алдана (${balance}-ийн ${pct}%) · бүсийн голоос алдагдал зогсоох хүртэл ${stop}`,
+    highRisk: (amount: string, pct: string, limit: string) =>
+      `Өндөр эрсдэл: хамгийн бага 0.01 лот ч ${amount}-г (үлдэгдлийн ${pct}%) эрсдэлд оруулах бөгөөд энэ нь таны ${limit}%-ийн хязгаараас их.`,
+    noSizing: "Лотын хэмжээг авахын тулд дээр дансны үлдэгдлээ оруулна уу.",
+    signedOut: "Дансандаа тохирох лотын хэмжээг авахын тулд нэвтэрнэ үү.",
+  },
+
+  gauge: {
+    title: "Зах зээлийн чиглэл",
+    label: (dir, pct) => (dir === "bullish" ? `Өсөх тал ${pct}%` : dir === "bearish" ? `Буурах тал ${pct}%` : "Саармаг · холимог дохио"),
+    sub: (dir) =>
+      dir === "neutral"
+        ? "Жигнэсэн нотолгоо бараг тэнцүү хуваагдсан."
+        : `${dir === "bullish" ? "Өсөх" : "Буурах"} тал руу хазайлтын хүч: 50% = хазайлтгүй, 100% = бүх үзүүлэлт бүрэн нэг талд. Энэ нь оноо бөгөөд үнэ хөдлөх магадлал биш.`,
+    tip: "Тогтмол онооны систем: техникийн агент 60 хүртэл оноо (тренд, моментум, ордер блок ба свийп, урт хугацааны EMA), суурь агент 40 хүртэл оноо (доллар ба 10 жилийн өгөөж) өгнө. 48 цагийн дотор АНУ-ын мэдээ гарах бол оноо 30% хүртэл буурна. Хувь нь хазайлтын хүчийг (50 + оноо ÷ 2) харуулах бөгөөд үнэ хөдлөх магадлал биш.",
+    technical: (pts, max) => `Техник ${pts} / ${max}`,
+    fundamental: (pts, max) => `Суурь ${pts} / ${max}`,
+    calendar: (pct, name, hours) =>
+      `Мэдээний хасалт −${pct}% (${name}${hours === null ? "" : hours <= 0 ? " саяхан гарсан" : ` ${hours} цагийн дараа`})`,
+    beforeDiscount: (pts) => `Мэдээний хасалтын өмнө ${pts} оноо`,
+    points: (pts) => `${pts} оноо`,
+    scale: { bear: "Буурах тал 100%", neutral: "Саармаг", bull: "Өсөх тал 100%" },
+    aria: (label, pts) => `Чиглэлийн оноо: ${label} (±100-аас ${pts} оноо)`,
+  },
+
+  techPanel: {
+    rowName: {
+      d1Trend: "Өдрийн тренд",
+      h1Trend: "Цагийн тренд",
+      macd: "MACD моментум",
+      rsi: "RSI моментум",
+      structure: "Ордер блок ба свийп",
+      emaLong: "Урт хугацааны EMA",
+    },
+    noData: "Өгөгдөлгүй",
+    details: "Дэлгэрэнгүй (англиар)",
+    obBelow: (n) => `Доор H1 ордер блок: ${n}`,
+    sweepsBelow: (n) => `Доор ликвидити свийп: ${n}`,
+    obAbove: (n) => `Дээр H1 ордер блок: ${n}`,
+    sweepsAbove: (n) => `Дээр ликвидити свийп: ${n}`,
+    active: "идэвхтэй",
+    noStructure: "Үнийн ойролцоо идэвхтэй ордер блок, свийп алга",
+    ema: (side, period) => `${period} өдрийн EMA-аас ${side === "above" ? "дээгүүр" : "доогуур"}`,
+    structureTip: "Нэг өдрийн хэлбэлзлийн дотор байгаа, эвдэгдээгүй цагийн ордер блок ба ликвидити свийпүүд. Үнээс доор бол уналтыг тогтоох эрэлт (өсөх), дээр бол өсөлтийг хязгаарлах нийлүүлэлт (буурах).",
+    emaTip: "Үнийг 100 ба 200 өдрийн хөдөлгөөнт дундажтай харьцуулна: зах зээлийн урт хугацааны чиг хандлагын шугам.",
+    atr: (v) => `Өдрийн хэлбэлзэл (ATR): ${v}`,
+  },
+
+  macroPanel: {
+    effect: { bullish: "Алтанд өсөх нөлөөтэй", bearish: "Алтанд буурах нөлөөтэй", neutral: "Алтанд нөлөөгүй" },
+    timeline: "Мэдээний хуваарь · дараагийн 7 хоног",
+    empty: "Дараагийн 7 хоногт АНУ-ын товлосон мэдээ алга.",
+    in: (d) => `${d} дараа`,
+    released: "гарсан",
+    discounting: "Одоо оноог бууруулж байна",
+    details: "Дэлгэрэнгүй (англиар)",
+  },
+
+  admin: {
+    navLink: "Админ самбар",
+    title: "Админ самбар",
+    back: "Хяналтын самбар руу буцах",
+    signedInAs: (email: string) => `${email} нэвтэрсэн`,
+    checking: "Эрхийг шалгаж байна…",
+    summary: {
+      total: "Хэрэглэгч",
+      premium: "Премиум",
+      free: "Үнэгүй",
+      onPage: "энэ хуудсанд",
+      registered: (n: number) => `Нийт ${n} бүртгэлтэй`,
+    },
+    users: {
+      title: "Хэрэглэгчийн удирдлага",
+      caption: "Бүртгэлтэй хэрэглэгчид, тэдний төлөв ба үйлдлүүд",
+      search: "Имэйлээр хайх",
+      searchLabel: "Хэрэглэгчийг имэйлээр хайх",
+      columns: {
+        email: "Имэйл",
+        registered: "Бүртгүүлсэн огноо (UTC)",
+        status: "Төлөв",
+        confirmed: "Баталгаажсан",
+        lastSignIn: "Сүүлд нэвтэрсэн (UTC)",
+        actions: "Үйлдэл",
+      },
+      never: "Нэвтрээгүй",
+      confirmedYes: "Имэйл баталгаажсан",
+      confirmedNo: "Имэйл баталгаажаагүй",
+      adminBadge: "Админ",
+      free: "Үнэгүй",
+      premium: "Премиум",
+      empty: "Бүртгэлтэй хэрэглэгч одоогоор алга.",
+      noMatch: (q: string) => `Энэ хуудсанд “${q}”-д тохирох хэрэглэгч алга.`,
+      loadError: "Хэрэглэгчдийг ачаалж чадсангүй.",
+      retry: "Дахин оролдох",
+      prev: "Өмнөх",
+      next: "Дараах",
+      page: (n: number) => `${n}-р хуудас`,
+      planSet: (when: string, by: string | null) => `${when}${by ? `, ${by}` : ""} тохируулсан`,
+    },
+    actions: {
+      grant: "Премиум олгох",
+      revoke: "Премиум цуцлах",
+      confirmGrant: (email: string) => `${email}-д Премиум олгох уу?`,
+      confirmRevoke: (email: string) => `${email}-ийн Премиумыг цуцлах уу?`,
+      confirmNote: "Өөрчлөлт тухайн хэрэглэгчийн дараагийн нэвтрэлт эсвэл токен шинэчлэлтээр (нэг цагийн дотор) хэрэгжинэ.",
+      confirm: "Батлах",
+      cancel: "Болих",
+      working: "Хадгалж байна…",
+      granted: (email: string) => `${email} одоо Премиум боллоо.`,
+      revoked: (email: string) => `${email} Үнэгүй төлөвт буцлаа.`,
+      failed: (msg: string) => `Төлөвийг өөрчилж чадсангүй: ${msg}`,
+    },
+  },
+
   advisor: {
     title: "Зөвлөгөө",
     region: "Анхлан суралцагчдад зориулсан зөвлөгөө",
@@ -741,7 +1289,7 @@ const mn: Dict = {
 
   tip: {
     label: (term: string) => `${term} гэж юу вэ?`,
-    conviction: "Үзүүлэлтүүд хэр нэг чиглэлд байгааг 0 (тэнцүү хуваагдсан)-аас 100 (бүгд нэг чиглэлд) хүртэл хэмжинэ.",
+    conviction: "Чиглэлийн онооны хэмжээ: 100-аас |оноо|. 0 = хазайлтгүй, 100 = бүх үзүүлэлт бүрэн нэг талд.",
     timeframe: "1 цагийн лаан дээр төлөвлөсөн арилжаа бөгөөд ихэвчлэн хэдэн цагаас хэдэн хоног хүртэл барина.",
     stopLoss: "Зах зээл эсрэг хөдөлбөл алдагдлыг хязгаарлахын тулд арилжаа автоматаар хаагдах үнэ.",
     entryZone: "Арилжаанд орох хамгийн тохиромжтой үнийн муж: энд орвол эрсдэлтэй харьцуулахад ашиг хамгийн сайн байна.",
@@ -758,6 +1306,7 @@ const mn: Dict = {
     maxLoss: "Сонгосон хэмжээгээр үнэ алдагдал зогсоох түвшинд хүрвэл хүлээх алдагдал.",
     positionSize: "1 лот = 100 унц алт; хэмжээ том байх тусам $1 хөдөлгөөн бүрт ашиг, алдагдал томорно.",
     riskScore: "Энэ арилжаа алдагдалтай байх магадлал ба хэмжээг 0–100 оноогоор нэгтгэсэн үзүүлэлт (доор задлав).",
+    confluence: "Бүс дотор хэдэн бие даасан түвшин (свинг, ордер блок, ликвидити свийп) давхцаж байгааг харуулна. Олон давхцал = илүү бат бүс."
   },
 };
 

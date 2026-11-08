@@ -7,7 +7,7 @@
  */
 import type { DailyQuote, MacroKey } from "../market-api";
 import type { Candle } from "../types";
-import { fetchChart, toDailyCandles, toDailyQuote, toHourlyCandles } from "../yahoo";
+import { fetchChart, toCandles, toDailyCandles, toDailyQuote, toHourlyCandles } from "../yahoo";
 
 /** COMEX gold futures, front month. Yahoo has no spot series (XAUUSD=X is delisted). */
 export const GOLD_TICKER = "GC=F";
@@ -40,10 +40,29 @@ export async function getGoldHourly(): Promise<GoldHourly> {
   };
 }
 
-/** About six months of D1 gold candles, enough for a settled 50-day EMA. */
+/** A year of D1 gold candles: a settled 50-day EMA and a 200-day EMA for swing mode. */
 export async function getGoldDaily(): Promise<Candle[]> {
-  const chart = await fetchChart(GOLD_TICKER, { interval: "1d", range: "6mo" }, DAILY_REVALIDATE);
+  const chart = await fetchChart(GOLD_TICKER, { interval: "1d", range: "1y" }, DAILY_REVALIDATE);
   return toDailyCandles(chart);
+}
+
+/** Intraday gold candles for scalp (M5, M15) and day-trade (M30) modes. */
+const INTRADAY = {
+  M5: { interval: "5m", range: "2d", seconds: 300, revalidate: 60 },
+  M15: { interval: "15m", range: "5d", seconds: 900, revalidate: 120 },
+  M30: { interval: "30m", range: "5d", seconds: 1800, revalidate: 120 },
+} as const;
+
+export async function getGoldIntraday(tf: keyof typeof INTRADAY): Promise<Candle[]> {
+  const spec = INTRADAY[tf];
+  const chart = await fetchChart(GOLD_TICKER, { interval: spec.interval, range: spec.range, includePrePost: "false" }, spec.revalidate);
+  return toCandles(chart, spec.seconds);
+}
+
+/** About 60 days of H1, which swing mode aggregates into H4 structure. */
+export async function getGoldHourlyLong(): Promise<Candle[]> {
+  const chart = await fetchChart(GOLD_TICKER, { interval: "1h", range: "60d", includePrePost: "false" }, DAILY_REVALIDATE);
+  return toHourlyCandles(chart);
 }
 
 const MACRO_TICKERS: Record<MacroKey, string> = {
@@ -54,6 +73,8 @@ const MACRO_TICKERS: Record<MacroKey, string> = {
 export interface MacroSnapshot {
   indicators: Record<MacroKey, DailyQuote | null>;
   errors: Partial<Record<MacroKey, string>>;
+  /** 20-trading-day changes, loaded for swing mode only. */
+  trend?: Record<MacroKey, { changePct: number; change: number } | null>;
 }
 
 /** DXY and the 10-year yield. Each series fails on its own. */
@@ -73,4 +94,27 @@ export async function getMacroSnapshot(): Promise<MacroSnapshot> {
     else snapshot.errors[key] = result.reason instanceof Error ? result.reason.message : "Request failed.";
   });
   return snapshot;
+}
+
+/**
+ * 20-trading-day change of the dollar index and the 10-year yield, for swing
+ * mode's macro trend. `change` is in the series' own units (percentage points
+ * for ^TNX). A series that fails is left out.
+ */
+export async function getMacroTrend(): Promise<NonNullable<MacroSnapshot["trend"]>> {
+  const keys = Object.keys(MACRO_TICKERS) as MacroKey[];
+  const settled = await Promise.allSettled(
+    keys.map(async (key) => {
+      const closes = toDailyCandles(await fetchChart(MACRO_TICKERS[key], { interval: "1d", range: "3mo" }, MACRO_REVALIDATE)).map((c) => c.close);
+      if (closes.length < 21) return null;
+      const now = closes[closes.length - 1];
+      const then = closes[closes.length - 21];
+      return { change: now - then, changePct: ((now - then) / then) * 100 };
+    }),
+  );
+  const out: NonNullable<MacroSnapshot["trend"]> = { dxy: null, us10y: null };
+  settled.forEach((r, i) => {
+    if (r.status === "fulfilled") out[keys[i]] = r.value;
+  });
+  return out;
 }

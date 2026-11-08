@@ -9,18 +9,30 @@
  *   2. Score six inputs from −1 (bearish for gold) to +1 (bullish):
  *      daily trend, hourly trend, MACD, RSI, dollar index, 10-year yield.
  *   3. Weighted average -> score -> Strong sell … Strong buy.
- *   4. Build a long and a short setup from swing structure and ATR. The
- *      plan uses whichever side the score leans to.
+ *   4. Three agents build a long and a short setup; the plan uses the side
+ *      the score leans to:
+ *        Technical   (agents/technical.ts)   the entry zone, from swings,
+ *                                            order blocks and liquidity sweeps
+ *        Risk        (agents/risk.ts)        stop and targets from that zone,
+ *                                            at least 2:1 to target 1
+ *        Fundamental (agents/fundamental.ts) whether macro and upcoming
+ *                                            releases support waiting for it
  *   5. Write the evidence and the narrative from the same numbers.
  */
 import { aggregateCandles, shiftCandles } from "../candles";
 import { fmtLevel, fmtSigned } from "../format";
 import { dollarRow, eventRow, yieldRow } from "../macro";
 import type { FullSignal, SignalComponent } from "../market-api";
-import { eventRiskAt } from "../risk";
+import { EVENT_HORIZON_HOURS, eventRiskAt } from "../risk";
 import type { MacroSnapshot } from "../server/market-data";
-import type { Bias, Candle, Direction, Recommendation, ScenarioModel, TechnicalSignal, TrendKind } from "../types";
-import { nextScheduledEvent } from "./calendar";
+import type { Bias, Candle, Direction, Recommendation, RiskAnalysis, ScenarioModel, SizingInput, TechnicalSignal, TrendKind } from "../types";
+import { assessFundamentals } from "./agents/fundamental";
+import { planRisk, type Level } from "./agents/risk";
+import { BAR_SECONDS, findEntryZone, zonePosition, type TechnicalZone } from "./agents/technical";
+import { DEFAULT_MODE, type TradingMode } from "./modes";
+import { buildModeStructure, type ModeStructure } from "./structure";
+import { nextScheduledEvent, upcomingEvents } from "./calendar";
+import { directionScore, emaLongComponent, MAX_CALENDAR_DISCOUNT, SCORE_WEIGHTS, structureComponent } from "./scoring";
 import { atr, closeChangeStdev, ema, last, macd, rsi, swings, type SwingPoint } from "./indicators";
 import { writeNarrative } from "./narrative";
 
@@ -33,8 +45,8 @@ const TREND_LABEL: Record<TrendKind, string> = {
 };
 
 export const SIGNAL_CONFIG = {
-  /** Relative importance of each input. Higher timeframes and macro outweigh oscillators. */
-  weights: { d1Trend: 2, h1Trend: 1.5, macd: 1, rsi: 1, dxy: 1.5, us10y: 1.5 },
+  /** Points per input (see lib/signal/scoring.ts): technical 60, fundamental 40. */
+  weights: SCORE_WEIGHTS,
   /** |input score| below this counts as neutral everywhere: bias tags, wording, evidence lists. */
   neutral: 0.1,
   /** |score| at or above `lean` is a Buy/Sell; at or above `strong`, a Strong one. */
@@ -45,21 +57,22 @@ export const SIGNAL_CONFIG = {
   /** Macro moves that count as a full-strength input. */
   dxyFullPct: 0.5,
   yieldFullBp: 8,
-  /** Level construction, in multiples of the daily ATR. */
-  stopBufferAtr: 0.3,
-  zoneWidthAtr: 0.25,
-  maxEntryDistanceAtr: 1.2,
-  minTargetGapAtr: 0.25,
-  /** Targets in multiples of the risk (R) from the zone's midpoint. */
-  tp1MinR: 1,
-  tp1FallbackR: 1.5,
-  tp2MinR: 2,
-  tp2FallbackR: 2.5,
+  // Entry zone, stop and target settings are per trading mode: MODE_PROFILES in modes.ts.
 } as const;
 
 export interface SignalInput {
+  /** Scalp, day trade or swing (default: day trade). Changes the levels, not the verdict. */
+  mode?: TradingMode;
   /** H1 candles (futures), oldest first, may include the forming bar. */
   hourly: Candle[];
+  /** Lower and longer timeframes for the modes (futures, oldest first). Missing ones degrade gracefully. */
+  m5?: Candle[];
+  m15?: Candle[];
+  m30?: Candle[];
+  /** About 60 days of H1, for swing mode's H4 structure. */
+  hourlyLong?: Candle[];
+  /** The user's balance and risk %: the risk agent adds a lot size. */
+  sizing?: SizingInput | null;
   /** D1 candles (futures), oldest first, may include today's forming bar. */
   daily: Candle[];
   macro: MacroSnapshot;
@@ -75,10 +88,7 @@ export interface SignalInput {
   candlesAsOf: string;
 }
 
-export interface Level {
-  price: number;
-  label: string;
-}
+export type { Level };
 
 export interface Setup {
   direction: Direction;
@@ -90,6 +100,10 @@ export interface Setup {
   tp1: Level;
   tp2: Level;
   noStop: Level;
+  /** The technical agent's zone and what it's built on. */
+  technical: TechnicalZone;
+  /** The risk agent's ratios. */
+  riskAnalysis: RiskAnalysis;
 }
 
 const HOUR = 3600;
@@ -236,111 +250,44 @@ export function weightedScore(components: SignalComponent[]): number | null {
 /* Levels                                                              */
 /* ------------------------------------------------------------------ */
 
-interface Structure {
-  price: number;
-  /** Close of the last completed H1 candle: a stable reference that doesn't move tick by tick. */
-  refClose: number;
-  atrD: number;
-  hourlySwings: { highs: SwingPoint[]; lows: SwingPoint[] };
-  dailySwings: { highs: SwingPoint[]; lows: SwingPoint[] };
-  ema50H?: number;
-  ema50D?: number;
-  weekHigh: number;
-  weekLow: number;
+/** One trade setup: the technical agent picks the zone, the risk agent builds stop and targets from it. */
+export function buildSetup(direction: Direction, st: ModeStructure, price: number, sizing?: SizingInput | null): Setup {
+  const technical = findEntryZone({
+    direction,
+    price,
+    refClose: st.refClose,
+    unit: st.unit,
+    profile: st.profile.technical,
+    entryTf: st.entryTf,
+    entryBars: st.entryBars,
+    entryAtr: st.entryAtr,
+    swings: st.swings,
+    ranges: st.ranges,
+    emas: st.emas,
+  });
+  const risk = planRisk({ direction, price, zone: technical.zone, unit: st.unit, profile: st.profile.risk, levels: st.levels, sizing });
+  return {
+    direction,
+    zone: technical.zone,
+    entry: risk.entry,
+    stop: risk.stop,
+    risk: risk.risk,
+    anchor: technical.anchor,
+    tp1: risk.tp1,
+    tp2: risk.tp2,
+    noStop: risk.noStop,
+    technical,
+    riskAnalysis: risk.analysis,
+  };
 }
 
-/** Drop levels within `gap` of one already kept (input sorted nearest first). */
-function dedupe(levels: Level[], gap: number): Level[] {
-  const out: Level[] = [];
-  for (const l of levels) if (!out.some((o) => Math.abs(o.price - l.price) < gap)) out.push(l);
-  return out;
-}
+const MODE_LABEL: Record<TradingMode, string> = { scalp: "Scalp", day: "Day trade", swing: "Swing" };
 
-/**
- * One trade setup. For a long (a short mirrors it):
- *   entry zone  from the nearest swing low below price, up to 0.25×ATR wide
- *   stop        0.3×ATR below the zone, outside normal noise
- *   target 1    first resistance at least 1R away, else 1.5R
- *   target 2    next resistance at least 2R away, else 2.5R
- */
-export function buildSetup(direction: Direction, st: Structure): Setup {
-  const cfg = SIGNAL_CONFIG;
-  const { price, atrD } = st;
-  const d = direction === "long" ? 1 : -1;
-  const side = direction === "long" ? "low" : "high";
-  const maxDist = cfg.maxEntryDistanceAtr * atrD;
-
-  // 1. Anchor: nearest swing on the entry side, else the 50-hour EMA, else half a day's range.
-  const swingsOnSide = (direction === "long" ? st.hourlySwings.lows : st.hourlySwings.highs)
-    .filter((p) => (price - p.price) * d > 0 && Math.abs(price - p.price) <= maxDist)
-    .sort((a, b) => Math.abs(price - a.price) - Math.abs(price - b.price));
-  let anchor: Level;
-  if (swingsOnSide[0]) anchor = { price: swingsOnSide[0].price, label: `${fmtDay(swingsOnSide[0].time)} swing ${side}` };
-  else if (finite(st.ema50H) && (price - st.ema50H) * d > 0 && Math.abs(price - st.ema50H) <= maxDist)
-    anchor = { price: st.ema50H, label: "50-hour EMA" };
-  else {
-    // Measured from the last closed candle (or price, if it has already moved past it) so it holds still.
-    const ref = direction === "long" ? Math.min(st.refClose, price) : Math.max(st.refClose, price);
-    anchor = { price: ref - d * 0.5 * atrD, label: "half a day's range from price" };
-  }
-
-  // 2. Zone from the anchor toward price, built from structure alone so it only
-  //    moves when a candle closes. Price may already be inside it ("in zone").
-  const width = cfg.zoneWidthAtr * atrD;
-  const near = Math.round(anchor.price + d * width);
-  // Round the structural edge away from price, so a swing a few cents from price stays on the right side.
-  const far = direction === "long" ? Math.floor(anchor.price) : Math.ceil(anchor.price);
-  const zone = direction === "long" ? { low: far, high: near } : { low: near, high: far };
-  const entry = (zone.low + zone.high) / 2;
-
-  // 3. Stop beyond the far edge of the zone.
-  const stop = direction === "long"
-    ? Math.floor(zone.low - cfg.stopBufferAtr * atrD)
-    : Math.ceil(zone.high + cfg.stopBufferAtr * atrD);
-  const risk = Math.abs(entry - stop);
-
-  // 4. Targets: resistance (long) or support (short) beyond price, nearest first.
-  const fromStructure: Level[] = [
-    ...(direction === "long" ? st.hourlySwings.highs : st.hourlySwings.lows).map((p) => ({ price: p.price, label: `${fmtDay(p.time)} swing ${direction === "long" ? "high" : "low"}` })),
-    ...(direction === "long" ? st.dailySwings.highs : st.dailySwings.lows).map((p) => ({ price: p.price, label: `${fmtDay(p.time)} daily swing ${direction === "long" ? "high" : "low"}` })),
-    direction === "long" ? { price: st.weekHigh, label: "7-day high" } : { price: st.weekLow, label: "7-day low" },
-    ...(finite(st.ema50D) ? [{ price: st.ema50D, label: "50-day EMA" }] : []),
-  ];
-  const minGap = cfg.minTargetGapAtr * atrD;
-  const beyond = dedupe(
-    fromStructure
-      .filter((l) => (l.price - price) * d >= minGap)
-      .sort((a, b) => (a.price - b.price) * d),
-    minGap,
-  );
-  const rFrom = (l: Level) => ((l.price - entry) * d) / risk;
-
-  const tp1Structure = beyond.find((l) => rFrom(l) >= cfg.tp1MinR);
-  const tp1Fallback = entry + d * Math.max(cfg.tp1FallbackR * risk, Math.abs(price - entry) + minGap);
-  const tp1: Level = tp1Structure
-    ? { price: Math.round(tp1Structure.price), label: tp1Structure.label }
-    : { price: Math.round(tp1Fallback), label: `${cfg.tp1FallbackR}× the risk (no structure closer)` };
-
-  const tp2Structure = beyond.find((l) => (l.price - tp1.price) * d >= minGap && rFrom(l) >= cfg.tp2MinR);
-  const tp2Fallback = d > 0
-    ? Math.max(entry + cfg.tp2FallbackR * risk, tp1.price + 2 * minGap)
-    : Math.min(entry - cfg.tp2FallbackR * risk, tp1.price - 2 * minGap);
-  const tp2: Level = tp2Structure
-    ? { price: Math.round(tp2Structure.price), label: tp2Structure.label }
-    : { price: Math.round(tp2Fallback), label: `${cfg.tp2FallbackR}× the risk (no structure closer)` };
-
-  // 5. Where price could run with no stop: next structure beyond the stop.
-  const pastStop = [
-    ...(direction === "long" ? st.dailySwings.lows : st.dailySwings.highs).map((p) => ({ price: p.price, label: `${fmtDay(p.time)} daily swing ${side}` })),
-    direction === "long" ? { price: st.weekLow, label: "7-day low" } : { price: st.weekHigh, label: "7-day high" },
-  ]
-    .filter((l) => (stop - l.price) * d > 0)
-    .sort((a, b) => (b.price - a.price) * d);
-  const noStop: Level = pastStop[0]
-    ? { price: Math.round(pastStop[0].price), label: pastStop[0].label }
-    : { price: Math.round(stop - d * atrD), label: "one daily range past the stop" };
-
-  return { direction, zone, entry, stop, risk, anchor: { ...anchor, price: Math.round(anchor.price) }, tp1, tp2, noStop };
+/** "~40m", "~6h", "~2.5 days" */
+function holdText(hours: number): string {
+  if (hours < 1) return `~${Math.max(5, Math.round((hours * 60) / 5) * 5)}m`;
+  if (hours < 36) return `~${Math.round(hours)}h`;
+  return `~${Math.round((hours / 24) * 2) / 2} days`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -374,7 +321,7 @@ export function generateSignal(input: SignalInput): FullSignal {
   const atrDRaw = last(atr(dClosed, 14));
   // Fall back to scaled hourly ATR if daily history is short (~23 trading hours a day).
   const atrD = finite(atrDRaw) ? atrDRaw : finite(atrH1) ? atrH1 * Math.sqrt(23) : price * 0.015;
-  const sigmaH = closeChangeStdev(hClosed);
+  const mode = input.mode ?? DEFAULT_MODE;
 
   // 2–3. Score.
   const components: SignalComponent[] = [
@@ -382,45 +329,63 @@ export function generateSignal(input: SignalInput): FullSignal {
     trendComponent("h1Trend", price, ema20H, ema50H),
     macdComponent(hist),
     rsiComponent(rsiH4),
-    ...macroComponents(input.macro),
   ];
-  const total = weightedScore(components) ?? 0;
-  const technical = weightedScore(components.filter((c) => c.group === "technical"));
-  const fundamental = weightedScore(components.filter((c) => c.group === "fundamental"));
-  const recommendation = recommendationFor(total);
-  const direction: Direction = total >= 0 ? "long" : "short";
+  // Structure (order blocks, sweeps) on H1 and the long-term EMAs: the same in every mode, so the verdict is too.
+  const structureScore = structureComponent(hClosed, price, atrD, finite(atrH1) ? atrH1 : atrD / Math.sqrt(23));
+  const emaLong = emaLongComponent(price, dCloses);
+  components.push(structureScore.component, emaLong.component, ...macroComponents(input.macro));
 
-  // 4. Levels for both sides.
-  const recent = hClosed.length > 0 ? hClosed : hourly;
-  const structure: Structure = {
-    price,
-    refClose: recent[recent.length - 1].close,
-    atrD,
-    hourlySwings: swings(recent, 3),
-    dailySwings: swings(dClosed.slice(-90), 2),
-    ema50H,
-    ema50D,
-    weekHigh: Math.max(...hourly.map((c) => c.high)),
-    weekLow: Math.min(...hourly.map((c) => c.low)),
-  };
-  const long = buildSetup("long", structure);
-  const short = buildSetup("short", structure);
-  const plan = direction === "long" ? long : short;
-
-  // Expected time to hit stop or target with no drift: a·b/σ² hours.
-  const holdHours = finite(sigmaH) && sigmaH > 0 ? (plan.risk * Math.abs(plan.tp1.price - plan.entry)) / sigmaH ** 2 : NaN;
-  const timeframe = !finite(holdHours)
-    ? "H1 swing"
-    : holdHours < 36
-      ? `H1 swing, resolves in ~${Math.max(1, Math.round(holdHours))}h`
-      : `H1 swing, resolves in ~${(Math.round((holdHours / 24) * 2) / 2).toString()} days`;
-
-  // Scheduled risk.
+  // Scheduled risk. A release within 48 hours discounts the score: it makes the evidence less reliable.
   const scheduled = nextScheduledEvent(input.now);
   const nextEvent = scheduled
     ? { ...scheduled, expectedMove: `$${Math.round(0.5 * atrD)}–${Math.round(0.9 * atrD)}` }
     : null;
   const eventInWindow = eventRiskAt(nextEvent, input.now.getTime()) > 0;
+  // The discount follows the heaviest release in the 48-hour window (a Fed decision right
+  // after CPI counts as the Fed), not just the next one.
+  const windowEvents = upcomingEvents(input.now, EVENT_HORIZON_HOURS * 3_600_000);
+  const heaviest = windowEvents.reduce<(typeof windowEvents)[number] | null>((m, e) => (!m || e.riskWeight > m.riskWeight ? e : m), null);
+  const calendarDiscount = MAX_CALENDAR_DISCOUNT * (heaviest?.riskWeight ?? 0);
+
+  const rawTotal = weightedScore(components) ?? 0;
+  const total = rawTotal * (1 - calendarDiscount);
+  const directionView = directionScore(
+    components,
+    rawTotal,
+    { discount: calendarDiscount, event: heaviest ? { name: heaviest.name, time: heaviest.time } : null },
+    cfg.lean,
+  );
+  const technical = weightedScore(components.filter((c) => c.group === "technical"));
+  const fundamental = weightedScore(components.filter((c) => c.group === "fundamental"));
+  const recommendation = recommendationFor(total);
+  const direction: Direction = total >= 0 ? "long" : "short";
+
+  // 4. Levels for both sides, at the trading mode's scale.
+  const recent = hClosed.length > 0 ? hClosed : hourly;
+  const shift = (bars?: Candle[]) => (bars ? shiftCandles(bars, input.shift) : undefined);
+  const ms = buildModeStructure(mode, {
+    nowSec,
+    hourly,
+    daily,
+    m5: shift(input.m5),
+    m15: shift(input.m15),
+    m30: shift(input.m30),
+    hourlyLong: shift(input.hourlyLong),
+    atrD,
+  });
+  const long = buildSetup("long", ms, price, input.sizing);
+  const short = buildSetup("short", ms, price, input.sizing);
+  const plan = direction === "long" ? long : short;
+  const weekHigh = Math.max(...hourly.map((c) => c.high));
+  const weekLow = Math.min(...hourly.map((c) => c.low));
+  const hourlySwings = swings(recent, 3);
+
+  // Expected time to reach stop or target 1 with no drift: a·b/σ² bars of the entry timeframe.
+  const barHours = BAR_SECONDS[ms.entryTf] / 3600;
+  const holdHours =
+    finite(ms.sigma) && ms.sigma > 0 ? ((plan.risk * Math.abs(plan.tp1.price - plan.entry)) / ms.sigma ** 2) * barHours : NaN;
+  const timeframe = `${MODE_LABEL[mode]} (${ms.entryTf})${finite(holdHours) ? `, resolves in ${holdText(holdHours)}` : ""}`;
+
 
   // Scenario models. The edge is the score scaled to at most ±10 odds points, signed by side.
   const edgeLong = cfg.maxEdge * total;
@@ -439,16 +404,16 @@ export function generateSignal(input: SignalInput): FullSignal {
     ? "unclear"
     : d1.score > 0 ? "up" : d1.score < 0 ? "down" : finite(ema50D) && price > ema50D ? "recovering" : "pulling-back";
   const trendLabel = TREND_LABEL[trendKind];
-  const fromLow = ((price - structure.weekLow) / structure.weekLow) * 100;
-  const fromHigh = ((price - structure.weekHigh) / structure.weekHigh) * 100;
+  const fromLow = ((price - weekLow) / weekLow) * 100;
+  const fromHigh = ((price - weekHigh) / weekHigh) * 100;
   const rangePart = fromLow >= -fromHigh
     ? `Up ${fromLow.toFixed(1)}% from the 7-day low`
     : `Down ${Math.abs(fromHigh).toFixed(1)}% from the 7-day high`;
   const emaSide = finite(ema50D) ? `, ${price >= ema50D ? "above" : "below"} the 50-day EMA` : "";
   const emaPart = finite(ema50D) ? `${emaSide} at ${fmtLevel(Math.round(ema50D))}` : "";
 
-  const support = structure.hourlySwings.lows.filter((p) => p.price < price).sort((a, b) => b.price - a.price)[0];
-  const resistance = structure.hourlySwings.highs.filter((p) => p.price > price).sort((a, b) => a.price - b.price)[0];
+  const support = hourlySwings.lows.filter((p) => p.price < price).sort((a, b) => b.price - a.price)[0];
+  const resistance = hourlySwings.highs.filter((p) => p.price > price).sort((a, b) => a.price - b.price)[0];
   const byId = Object.fromEntries(components.map((c) => [c.id, c])) as Record<SignalComponent["id"], SignalComponent>;
   const tech = (c: SignalComponent, name: string, timeframeLabel: string): TechnicalSignal => ({
     id: c.id, name, timeframe: timeframeLabel, value: c.reading, bias: c.available ? biasOf(c.score) : "neutral", detail: c.sentence,
@@ -458,6 +423,8 @@ export function generateSignal(input: SignalInput): FullSignal {
     tech(byId.h1Trend, "EMA 20 / 50", "H1"),
     tech(byId.macd, "MACD (12, 26, 9)", "H1"),
     tech(byId.rsi, "RSI (14)", "H4"),
+    tech(byId.structure, "Order blocks & sweeps", "H1"),
+    tech(byId.emaLong, "100 / 200-day EMA", "D1"),
     {
       id: "sr", name: "Support / resistance", timeframe: "H1",
       value: `${support ? fmtLevel(Math.round(support.price)) : "—"} / ${resistance ? fmtLevel(Math.round(resistance.price)) : "—"}`,
@@ -466,12 +433,26 @@ export function generateSignal(input: SignalInput): FullSignal {
     },
     {
       id: "atr", name: "ATR (14)", timeframe: "D1", value: `$${Math.round(atrD)}`, bias: "neutral",
-      detail: `Gold's average daily range. Stops sit 0.3× this ($${Math.round(cfg.stopBufferAtr * atrD)}) beyond structure so ordinary noise doesn't trigger them.`,
+      detail: `Gold's average daily range. In ${MODE_LABEL[mode].toLowerCase()} mode, stops sit ${ms.profile.risk.stopBuffer}× the ${ms.profile.unitTf === "M15" ? "15-minute" : "daily"} ATR ($${Math.round(ms.profile.risk.stopBuffer * ms.unit * 100) / 100}) beyond structure so ordinary noise doesn't trigger them.`,
     },
   ];
 
+  // The fundamental agent reviews the chosen side's zone and timing.
+  const fundamentalView = assessFundamentals({
+    direction,
+    profile: ms.profile.fundamental,
+    dxy: input.macro.indicators.dxy,
+    us10y: input.macro.indicators.us10y,
+    trend: input.macro.trend,
+    now: input.now,
+    atrD,
+  });
+  const { position, distance } = zonePosition(direction, price, plan.zone);
+
   const narrative = writeNarrative({
     recommendation, direction, total, technical, fundamental, components, price, atrD,
+    unit: ms.unit,
+    stopNote: `${ms.profile.risk.stopBuffer}× the ${ms.profile.unitTf === "M15" ? "15-minute" : "daily"} ATR of $${ms.unit < 20 ? ms.unit.toFixed(2) : Math.round(ms.unit)}`,
     plan, long, short, ema50D, nextEvent, eventInWindow,
     eventReleased: nextEvent !== null && Date.parse(nextEvent.time) <= input.now.getTime(),
     thresholds: { lean: cfg.lean, strong: cfg.strong, neutral: cfg.neutral },
@@ -479,6 +460,7 @@ export function generateSignal(input: SignalInput): FullSignal {
 
   return {
     access: "full",
+    mode,
     generatedAt: input.now.toISOString(),
     dataAsOf: {
       candles: input.candlesAsOf,
@@ -486,7 +468,16 @@ export function generateSignal(input: SignalInput): FullSignal {
     },
     priceBasis: { kind: input.shift !== 0 ? "spot" : "futures", shift: input.shift },
     price,
-    score: { total, technical, fundamental, components, thresholds: { lean: cfg.lean, strong: cfg.strong } },
+    score: {
+      total,
+      technical,
+      fundamental,
+      components,
+      thresholds: { lean: cfg.lean, strong: cfg.strong, neutral: cfg.neutral },
+      direction: directionView,
+      structure: structureScore.tally,
+      emas: emaLong.sides,
+    },
     market: {
       symbol: "XAU/USD",
       asOf: input.now.toISOString(),
@@ -502,6 +493,12 @@ export function generateSignal(input: SignalInput): FullSignal {
         ...(finite(ema50D) ? { ema50: { side: price >= ema50D ? "above" : "below", level: Math.round(ema50D) } } : {}),
       },
       nextEvent,
+      upcomingEvents: upcomingEvents(input.now, 7 * 24 * 3_600_000).map((e) => ({
+        name: e.name,
+        time: e.time,
+        riskWeight: e.riskWeight,
+        expectedMove: `$${Math.round(0.5 * atrD)}–${Math.round(0.9 * atrD)}`,
+      })),
     },
     plan: {
       recommendation,
@@ -509,6 +506,11 @@ export function generateSignal(input: SignalInput): FullSignal {
       headline: narrative.headline,
       rationale: narrative.rationale,
       brief: narrative.brief,
+      analysis: {
+        technical: { entryTf: ms.entryTf, sources: plan.technical.sources, confluence: plan.technical.confluence, position, distance },
+        fundamental: fundamentalView,
+        risk: plan.riskAnalysis,
+      },
       conviction: Math.round(Math.abs(total) * 100),
       timeframe,
       ...(finite(holdHours) ? { holdHours: Math.round(holdHours * 10) / 10 } : {}),

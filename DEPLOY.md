@@ -52,6 +52,7 @@ On the import screen, or later under **Project → Settings → Environment Vari
 | `NEXT_PUBLIC_SUPABASE_URL` | |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public "anon" key |
 | `SUPABASE_SERVICE_ROLE_KEY` | Secret: tick **Sensitive** |
+| `ADMIN_USER_ID` | Optional, recommended: your admin account's user id (see step 4) |
 
 **Trading (tick Production only, so preview deployments can never trade):**
 
@@ -59,7 +60,8 @@ On the import screen, or later under **Project → Settings → Environment Vari
 |---|---|
 | `MT5_BRIDGE_URL` | Your tunnel address, e.g. `https://your-name.ngrok-free.app` (not `127.0.0.1`) |
 | `MT5_BRIDGE_TOKEN` | Same as `BRIDGE_TOKEN` in `python_bridge/.env`. Tick **Sensitive** |
-| `TRADING_ALLOWED_EMAILS` | Your sign-in email |
+| `TRADING_ALLOWED_EMAILS` | Your sign-in email (it must be confirmed) |
+| `TRADING_ALLOWED_USER_IDS` | Optional, recommended: that account's User UID |
 | `MT5_SYMBOL`, `MAX_ORDER_LOTS` | Optional (defaults `XAUUSD`, `1`) |
 
 Changing a variable takes effect on the next deployment: **Deployments → ⋯ → Redeploy**.
@@ -73,6 +75,16 @@ Supabase → **Authentication → URL Configuration**:
 
 Without this, the confirmation link in sign-up emails points to the wrong place.
 
+**Admin account.** `/admin` is open only to `bukhuu873@gmail.com`, and only once that address is confirmed:
+
+1. Supabase → **Authentication → Sign In / Providers → Email**: keep **Confirm email** on. With it off, a sign-up counts as confirmed immediately, so whoever registers the address first would be the admin.
+2. Supabase → **Authentication → Users**: search for `bukhuu873@gmail.com`. If a user already exists and you didn't create it just now, delete it. (Someone who signed up first with your address keeps their password when you later confirm it.)
+3. Sign up on the site with `bukhuu873@gmail.com`, click the confirmation link, then use **Forgot password** to set a new password. That guarantees only you know it.
+4. Copy the account's **User UID** (Authentication → Users) into `ADMIN_USER_ID` in Vercel and redeploy. From then on only that exact account is admin, even if the address were ever re-registered.
+5. Sign in: **Admin Dashboard** appears in the header.
+
+Do the same check for the email in `TRADING_ALLOWED_EMAILS`, and put that account's User UID in `TRADING_ALLOWED_USER_IDS`.
+
 ## 5. Start the bridge and tunnel on your PC
 
 One-time setup and daily use are in `python_bridge/README.md` → "Using it from Vercel". In short: install ngrok, put `NGROK_URL` in `python_bridge/.env`, open MT5, double-click `python_bridge/start-bridge.bat`.
@@ -85,6 +97,8 @@ One-time setup and daily use are in `python_bridge/README.md` → "Using it from
 - If Broker says it can't reach the bridge: check the PC is awake, both windows from `start-bridge.bat` are open, and `MT5_BRIDGE_URL` in Vercel matches `NGROK_URL` exactly.
 
 ## Notes
+
+- **Everyone signs in once more** after this release: sessions moved from browser storage to cookies so the server can check `/admin` before rendering it.
 
 - **Yahoo Finance** may occasionally rate-limit Vercel's servers. Candles and macro data are cached at Vercel's edge (1–5 minutes) to keep requests low. If it happens, the dashboard shows the error and retries.
 - **Real money:** the bridge refuses real accounts until `ALLOW_REAL_ACCOUNT=true` in `python_bridge/.env`. Keep testing on demo first.

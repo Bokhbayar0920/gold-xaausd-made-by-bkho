@@ -14,6 +14,10 @@
  *
  * `shift` puts the futures history onto spot and `spot` is the live price,
  * both measured by the client, so levels and text match the screen.
+ *
+ * X-Account-Balance and X-Risk-Percent (optional headers, not query params, so
+ * the balance stays out of request logs) make the risk agent add a lot size.
+ * Previews drop it: with the risk % it would reveal the stop distance.
  */
 import { after } from "next/server";
 import type { ApiError } from "@/lib/market-api";
@@ -30,12 +34,15 @@ export async function GET(request: Request) {
 
   try {
     const [signal, user] = await Promise.all([
-      computeSignal(new URL(request.url).searchParams),
+      computeSignal(new URL(request.url).searchParams, {
+        balance: request.headers.get("x-account-balance"),
+        riskPercent: request.headers.get("x-risk-percent"),
+      }),
       verifyRequestUser(request),
     ]);
     const body = user ? toFullResponse(signal) : toPreview(signal);
     // Varies by user and by the caller's shift, so never shared-cache it.
-    return Response.json(body, { headers: { "Cache-Control": "private, no-store", Vary: "Authorization" } });
+    return Response.json(body, { headers: { "Cache-Control": "private, no-store", Vary: "Authorization, X-Account-Balance, X-Risk-Percent" } });
   } catch (err) {
     // Market-data errors are written for users; anything else stays in the server log.
     console.error("[signal]", err);
@@ -43,7 +50,7 @@ export async function GET(request: Request) {
     const message = err instanceof YahooError ? err.message : "Couldn't generate the signal right now. Try again in a minute.";
     return Response.json({ error: message } satisfies ApiError, {
       status,
-      headers: { "Cache-Control": "private, no-store", Vary: "Authorization" },
+      headers: { "Cache-Control": "private, no-store", Vary: "Authorization, X-Account-Balance, X-Risk-Percent" },
     });
   }
 }

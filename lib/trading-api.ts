@@ -1,5 +1,6 @@
 /** Request and response shapes of /api/broker and /api/trade. */
 import type { OrderType, PlannedOrder } from "./trading/order-plan";
+import type { TradingMode } from "./signal/modes";
 
 /** GET /api/broker: state of the local MT5 bridge and terminal. */
 export interface BrokerStatusResponse {
@@ -35,6 +36,8 @@ export interface TradeRequest {
   /** Same values the dashboard uses for the signal, so the levels match. */
   shift: number | null;
   spot: number | null;
+  /** The trading mode on screen (scalp, day, swing): its levels are what gets traded. */
+  tradingMode?: TradingMode;
   /** Required for confirm: one key per confirmation, so a retry can't double-trade. */
   idempotencyKey?: string;
   /** Required for confirm: the order the user reviewed. */

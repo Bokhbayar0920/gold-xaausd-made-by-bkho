@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { LockedOverlay } from "@/components/auth/LockedOverlay";
 import { useI18n } from "@/components/i18n/LanguageProvider";
+import { EntryZoneCard } from "./EntryZoneCard";
+import type { TradingMode } from "@/lib/signal/modes";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { Panel } from "@/components/ui/Panel";
 import { cn } from "@/lib/cn";
@@ -80,12 +82,14 @@ interface VerdictPanelProps {
   priceBasis: "spot" | "futures";
   /** Rendered under the levels for signed-in users (the Trade now button). */
   action?: React.ReactNode;
+  /** The trading mode these levels were built for. */
+  mode: TradingMode;
   /** Plain-language advice, shown right under the verdict scale (the Beginner Tip). */
   advisor?: React.ReactNode;
   className?: string;
 }
 
-export function VerdictPanel({ plan, price, asOf, priceBasis, action, advisor, className }: VerdictPanelProps) {
+export function VerdictPanel({ plan, price, asOf, priceBasis, action, advisor, mode, className }: VerdictPanelProps) {
   const { t } = useI18n();
   const v = t.verdict;
   const label = t.rec[plan.recommendation];
@@ -93,6 +97,8 @@ export function VerdictPanel({ plan, price, asOf, priceBasis, action, advisor, c
   // Responses from before `brief` existed fall back to the server's English text.
   const points = plan.brief?.points ?? [];
   const headline = plan.brief ? v.headline(plan.brief.stage, plan.recommendation, long) : plan.headline;
+  const stage = plan.brief?.stage;
+  const showBullets = !plan.analysis || stage === "split" || stage === "preview";
 
   return (
     <Panel
@@ -101,8 +107,8 @@ export function VerdictPanel({ plan, price, asOf, priceBasis, action, advisor, c
       meta={
         <>
           <span className="inline-flex items-center gap-1">
-            {v.timeframe("holdHours" in plan ? plan.holdHours : undefined)}
-            <InfoTip term="H1 swing">{t.tip.timeframe}</InfoTip>
+            {v.timeframe(mode, plan.analysis?.technical.entryTf ?? "H1", "holdHours" in plan ? plan.holdHours : undefined)}
+            <InfoTip term={t.mode.name[mode]}>{t.mode.tip[mode]}</InfoTip>
           </span>
           <span>{v.updated(fmtUtcTime(asOf))}</span>
         </>
@@ -143,10 +149,11 @@ export function VerdictPanel({ plan, price, asOf, priceBasis, action, advisor, c
 
       {advisor && <div className="mt-5">{advisor}</div>}
 
-      {/* The why: one short fact per line instead of a paragraph */}
+      {/* The why. With the agents' analysis, the entry-zone card below explains a Buy or Sell;
+          the bullets stay for Hold (both sides' watch levels) and signed-out previews. */}
       <div className="mt-5 max-w-prose">
         <p className="text-base font-semibold text-fg">{headline}</p>
-        {points.length > 0 ? (
+        {showBullets && points.length > 0 ? (
           <ul className="mt-2 space-y-1.5 text-sm leading-snug text-fg-2">
             {points.map((p, i) => (
               <li key={i} className="flex gap-2.5">
@@ -158,10 +165,12 @@ export function VerdictPanel({ plan, price, asOf, priceBasis, action, advisor, c
               </li>
             ))}
           </ul>
-        ) : (
+        ) : !plan.analysis ? (
           <p className="mt-1 text-sm leading-relaxed text-fg-2">{plan.rationale}</p>
-        )}
+        ) : null}
       </div>
+
+      {plan.analysis && <EntryZoneCard plan={plan} price={price} mode={mode} className="mt-4" />}
 
       {hasLevels(plan) ? (
         <>
@@ -189,6 +198,8 @@ function PlanLevels({ plan, price, t }: { plan: TradePlan; price: number; t: Dic
   const isLong = plan.direction === "long";
   // Distance still to travel before price reaches the zone.
   const toZone = isLong ? price - plan.entryZone.high : plan.entryZone.low - price;
+  // The entry-zone card shows the live status; older responses without it keep this line.
+  const showStatus = !plan.analysis;
 
   // The trade plan as a price ladder, highest first, with the live market slotted in.
   const rows: LadderRow[] = [
@@ -226,17 +237,19 @@ function PlanLevels({ plan, price, t }: { plan: TradePlan; price: number; t: Dic
 
   return (
     <>
-      <p className={cn("mt-4 flex items-center gap-2 text-sm", status.tone)}>
-        <status.Icon aria-hidden className="size-4 shrink-0" />
-        <span>
-          {v.status[statusKey](isLong)}
-          {statusKey === "waiting" && (
-            <span className="text-fg-2">
-              , <span className="num">{toZone.toFixed(2)}</span> {v.toGo}
-            </span>
-          )}
-        </span>
-      </p>
+      {showStatus && (
+        <p className={cn("mt-4 flex items-center gap-2 text-sm", status.tone)}>
+          <status.Icon aria-hidden className="size-4 shrink-0" />
+          <span>
+            {v.status[statusKey](isLong)}
+            {statusKey === "waiting" && (
+              <span className="text-fg-2">
+                , <span className="num">{toZone.toFixed(2)}</span> {v.toGo}
+              </span>
+            )}
+          </span>
+        </p>
+      )}
 
       <table className="mt-5 w-full text-sm">
         <caption className="sr-only">{v.levelsCaption}</caption>

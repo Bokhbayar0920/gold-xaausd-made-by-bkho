@@ -20,11 +20,12 @@ export function toFullResponse(signal: FullSignal): FullSignal {
  *   - the stop buffer in dollars, the expected hold time, and the 50-day
  *     EMA's price in the ticker trend line (it can be a target)
  *   - every section and condition that quotes a level
+ *   - the agents' source ranges, the distance to the zone and the $ risk
  */
 export function toPreview(signal: FullSignal): PreviewSignal {
   const { plan, scenarios: _scenarios, preview, reasoning, score, technicals, market, access: _access, ...rest } = signal;
   // `brief` quotes levels and `holdHours` follows from them: both are replaced or dropped.
-  const { entryZone: _zone, takeProfit: _tp, stopLoss: _sl, brief: _brief, holdHours: _hold, ...publicPlan } = plan;
+  const { entryZone: _zone, takeProfit: _tp, stopLoss: _sl, brief: _brief, holdHours: _hold, analysis, ...publicPlan } = plan;
   const byId = new Map(score.components.map((c) => [c.id as string, c]));
 
   return {
@@ -62,10 +63,25 @@ export function toPreview(signal: FullSignal): PreviewSignal {
       }),
     plan: {
       ...publicPlan,
-      timeframe: "H1 swing",
+      // The mode and timeframe stay; the hold time (derived from the levels) goes.
+      timeframe: `${{ scalp: "Scalp", day: "Day trade", swing: "Swing" }[signal.mode]} (${analysis.technical.entryTf})`,
       headline: preview?.headline ?? publicPlan.headline,
       rationale: preview?.rationale ?? "Sign in to see the entry zone, stop and targets.",
       brief: preview?.brief ?? { stage: "preview", points: [{ kind: "sign-in", hold: plan.recommendation === "hold" }] },
+      // The agents' reasoning stays (what the zone is built on, the macro view, the ratios);
+      // every price and dollar distance goes.
+      analysis: {
+        technical: {
+          entryTf: analysis.technical.entryTf,
+          // Kind, timeframe and when, never the price range.
+          sources: analysis.technical.sources.map(({ low: _low, high: _high, ...rest }) => rest),
+          confluence: analysis.technical.confluence,
+          position: analysis.technical.position,
+        },
+        fundamental: analysis.fundamental,
+        // No riskPerOz and no sizing: a lot size with its risk % reveals the stop distance.
+        risk: { rrZone: analysis.risk.rrZone, rrNow: analysis.risk.rrNow, minRR: analysis.risk.minRR },
+      },
     },
     reasoning: {
       ...reasoning,

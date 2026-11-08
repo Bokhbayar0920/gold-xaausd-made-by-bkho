@@ -18,7 +18,7 @@ import { BridgeError, getBridgeStatus, getQuote, isBridgeConfigured, sendOrder, 
 import { computeSignal } from "@/lib/server/signal-service";
 import { getSupabaseAdmin, verifyRequestUser } from "@/lib/server/supabase-admin";
 import { SERVER_MAX_LOTS, TRADING_SYMBOL, canTrade, isValidLots } from "@/lib/server/trading-config";
-import { FILL_WINDOW_HOURS } from "@/lib/track-record";
+import { DEFAULT_MODE, isTradingMode, MODE_PROFILES } from "@/lib/signal/modes";
 import type {
   TradeConfirmResponse,
   TradeErrorResponse,
@@ -44,7 +44,7 @@ type Admin = NonNullable<ReturnType<typeof getSupabaseAdmin>>;
 export async function POST(request: Request) {
   const user = await verifyRequestUser(request);
   if (!user) return error("SIGN_IN", "Sign in to trade.", 401);
-  if (!canTrade(user)) return error("NOT_ALLOWED", "Trading is limited to the account owner.", 403);
+  if (!(await canTrade(user))) return error("NOT_ALLOWED", "Trading is limited to the account owner.", 403);
   if (!isBridgeConfigured) return error("NOT_CONFIGURED", "Trading isn't set up: MT5_BRIDGE_TOKEN is missing.", 503);
   const admin = getSupabaseAdmin();
   // The trades table is the idempotency guard, so no database means no orders.
@@ -57,6 +57,8 @@ export async function POST(request: Request) {
   if (orderType !== "limit" && orderType !== "market") return error("BAD_REQUEST", "Choose a limit or market order.", 400);
   if (!isValidLots(body?.lots)) return error("INVALID_LOTS", `Order size must be between 0.01 and ${SERVER_MAX_LOTS} lot.`, 400);
   const lots = body.lots;
+  // The same mode as on screen, so the order uses the levels the user saw (and that mode's expiry).
+  const tradingMode = isTradingMode(body?.tradingMode) ? body.tradingMode : DEFAULT_MODE;
   if (mode === "confirm" && (!UUID.test(String(body?.idempotencyKey ?? "")) || !body?.previewed)) {
     return error("BAD_REQUEST", "Review the order before confirming it.", 400);
   }
@@ -72,7 +74,7 @@ export async function POST(request: Request) {
 
   try {
     const [signal, market] = await Promise.all([
-      computeSignal({ shift: body.shift ?? undefined, spot: body.spot ?? undefined }),
+      computeSignal({ shift: body.shift ?? undefined, spot: body.spot ?? undefined, mode: tradingMode }),
       getQuote(TRADING_SYMBOL),
     ]);
     const { plan } = signal;
@@ -94,7 +96,8 @@ export async function POST(request: Request) {
       maxLots: SERVER_MAX_LOTS,
       spec: market.spec,
       now: new Date(),
-      expiryHours: FILL_WINDOW_HOURS,
+      // Limit orders expire with the mode: 2 h scalp, 12 h day trade, 5 days swing.
+      expiryHours: MODE_PROFILES[tradingMode].risk.orderExpiryHours,
     });
     if (!planned.ok) return error(planned.code, planned.message, 409);
     const order = planned.order;

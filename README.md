@@ -107,6 +107,22 @@ No extra npm packages: the routes call Yahoo's public chart endpoint with `fetch
 
 **Track record.** On `/api/signal` requests the server records the current Buy/Sell (never Hold) in futures terms, using only server-side data, so visitors can't influence it. It keeps one open signal per direction, enforced by the database. `/api/history` replays candles to score each one: a limit-order fill at the entry, then target 1 = win and the stop = loss, with ambiguous candles counted as losses. Signals not filled within 48 h, or still running after 5 days, expire and don't count. Win rate = wins / (wins + losses). Everyone sees the stats; signed-in users also see each signal's prices. Recording currently happens when someone has the dashboard open; for an unattended record, call the recorder from a cron job.
 
+## Admin dashboard (`/admin`)
+
+User management and Premium, for one account only: `bukhuu873@gmail.com` (set in `lib/server/admin-identity.ts`, server-only, so the address never reaches the browser). Setup steps are in `DEPLOY.md` → "Admin account".
+
+- **Who is admin.** `lib/server/admin.ts` decides, re-reading the user from the database with the secret key: exact email (trimmed, case-insensitive), email confirmed, not anonymous, not banned, and the id in `ADMIN_USER_ID` when that's set.
+- **Where it's checked.** `proxy.ts` redirects anyone whose session cookie isn't the admin's to `/` before the page loads. `app/admin/layout.tsx` and `page.tsx` run the full database check on every render. Every `/api/admin/*` request runs it again from the Bearer token and also asks Supabase whether the session is still live, so signing out ends access at once. The header link is shown only when `/api/admin/me` says yes; hiding it is cosmetic.
+- **Premium.** Grant/Revoke writes `plan` (`"premium"` or `"free"`), `plan_updated_at` and `plan_updated_by` into the user's `app_metadata`, which users can't edit. Each change is logged as an `admin.plan` line in the server log. The user's token picks it up at its next refresh (within an hour). Nothing is gated on the plan yet. When features are, read `app_metadata.plan`, never `user_metadata`.
+
+| Path | What it does |
+|---|---|
+| `app/admin/*`, `components/admin/AdminDashboard.tsx` | The page: summary, searchable user table (cards on phones), Grant/Revoke with confirmation |
+| `app/api/admin/me` | Whether the caller is the admin (drives the header link) |
+| `app/api/admin/users` | Registered users, 50 per page |
+| `app/api/admin/users/[id]/plan` | `POST { plan }`: grant or revoke Premium |
+| `lib/admin-api.ts` | Request and response types shared with the client |
+
 ## MT5 trading (local terminal)
 
 Orders go to the MetaTrader 5 terminal running on this machine, through a small Python bridge (`python_bridge/`, see its README). When the site runs on Vercel, it reaches the bridge through a tunnel (see `python_bridge/README.md`, "Using it from Vercel").
@@ -117,7 +133,7 @@ Orders go to the MetaTrader 5 terminal running on this machine, through a small 
 3. In `.env.local`, set `MT5_BRIDGE_TOKEN` (the same value) and `TRADING_ALLOWED_EMAILS` (your sign-in email).
 4. Run `supabase/trading.sql` after `schema.sql`, then restart `npm run dev`.
 
-**Who can trade.** The bridge trades the one account logged in on this machine, so signing in isn't enough. Only emails on `TRADING_ALLOWED_EMAILS` see the **Trade now** button or can call `/api/trade`. An empty list means nobody can.
+**Who can trade.** The bridge trades the one account logged in on this machine, so signing in isn't enough. Only emails on `TRADING_ALLOWED_EMAILS` see the **Trade now** button or can call `/api/trade`. An empty list means nobody can. The server checks the account in the database on every request: the email must be confirmed and the account not banned, and when `TRADING_ALLOWED_USER_IDS` is set, the user id must be listed too.
 
 **What happens on Trade now.**
 1. *Preview:* the server recomputes the signal and reads the live quote and symbol rules from the bridge. It plans one order (`lib/trading/order-plan.ts`):
@@ -132,6 +148,64 @@ Orders go to the MetaTrader 5 terminal running on this machine, through a small 
 **Before real money:** the bridge refuses real accounts until `ALLOW_REAL_ACCOUNT=true` in `python_bridge/.env`. Test on demo first.
 
 ## Signal engine (`/api/signal`)
+
+**Trading modes** (`lib/signal/modes.ts`, `?mode=scalp|day|swing`, default `day`). The dashboard's mode switch changes every level; the Buy/Sell verdict is shared. Each mode is a profile of numbers the three agents read, with distances in a volatility unit: the 15-minute ATR for scalps, the daily ATR otherwise. `lib/signal/structure.ts` prepares each mode's candles.
+
+| | Scalp | Day trade | Swing |
+|---|---|---|---|
+| Technical | M5 order blocks and sweeps; M5 + M15 swings | M30 order blocks and sweeps; H1 swings; today's and yesterday's high/low; Asian, London and New York session highs/lows | H4 order blocks and sweeps (60 days of H1); H4 + D1 swings; 50- and 200-day EMAs |
+| Zone width | 0.06–0.24 × 15-min ATR (≈ $0.50–2) | 0.03–0.12 × daily ATR (≈ $2.50–10) | 0.08–0.30 × daily ATR (≈ $7–26) |
+| Stop beyond zone | 0.25 × 15-min ATR | 0.2 × daily ATR | 0.5 × daily ATR |
+| Target floors | 1.5R / 2.5R | 2R / 3R | 2.5R / 4R |
+| Fundamental | releases within 4 h; macro ignored | releases within 24 h; today's DXY and 10Y | releases within 5 days; 20-day DXY and 10Y trend |
+| Limit order expiry (MT5) | 2 h | 12 h | 5 days |
+
+**Position sizing** (risk agent, `sizePosition` in `lib/signal/agents/risk.ts`). With an account balance and a risk % on the dashboard (saved in the browser), the Risk section recommends a lot size:
+- risk amount = balance × risk % / 100
+- risk per lot = stop distance from the zone's midpoint × 100 oz
+- lots = risk amount ÷ risk per lot, **rounded down** to 0.01, so it never risks more than the chosen %
+
+Below 0.01 lot it shows 0.01 as the **smallest possible size**, with a High risk flag and the real exposure. The trade dialog never pre-fills that size. It also checks the broker's priced order against the budget, because a market fill away from the zone's middle, or a contract that isn't 100 oz, can lose more at the stop. When the loss is over budget, it offers the size that fits. Recommendations are capped at 100 lots. The balance field accepts `10,000`, `10,000.50` and `2500,5` (a decimal comma), and rejects ambiguous input. While a field is invalid, sizing pauses. Inputs travel as `X-Account-Balance` and `X-Risk-Percent` request headers, never in the URL, so they stay out of request logs. The server validates them: $1–1 billion and 0.01–10%. Signed-out previews never include a size, because with the risk % it would reveal the hidden stop distance. The size follows the mode: tighter scalp stops mean more lots.
+
+If a mode's own candles fail to load, it steps up a timeframe and the card says so. Yahoo's gold futures run a few minutes behind, so scalp levels come from slightly delayed M5 candles (the live price is real time). Session levels assume Yahoo's bar times are UTC. The track record follows day-trade mode only.
+
+**Direction score** (`lib/signal/scoring.ts`). The verdict comes from a point score between −100 and +100:
+
+| Group | Input | Points |
+|---|---|---|
+| Technical (60) | Daily trend | 15 |
+| | Hourly trend | 10 |
+| | MACD | 7.5 |
+| | RSI | 7.5 |
+| | H1 order blocks and liquidity sweeps (demand below price against supply above) | 12 |
+| | Price against the 100- and 200-day EMAs | 8 |
+| Fundamental (40) | Dollar index | 20 |
+| | 10-year yield | 20 |
+
+Inputs without data are left out and the rest is rescaled. The engine returns each input's rescaled points (`direction.inputs`); the UI shows those and doesn't recompute them.
+
+The heaviest release within 48 hours discounts the score by 0.3 × its risk weight (CPI 24%, the Fed 27%). Releases have no direction; they make the evidence less reliable. The discount can demote a Buy or Sell to Hold, but never flips it.
+
+Buy or sell at ±15, strong at ±50. The gauge's percent is the **strength of the lean**, 50 + |points| / 2 (50 = no lean, 100 = every input fully on one side). **It is not a calibrated probability** of price moving that way. Calibrating it needs a track record of resolved trades. The score is mode-independent, so every trading mode gives the same verdict.
+
+The structure input is built to measure structure, not repeat the trend:
+- a level swept several times counts once;
+- overlapping levels on one side merge into one zone;
+- each zone is weighted by nearness and freshness (e-folding 48 h);
+- score = tanh((demand − supply) / 2), so one zone moves it by at most ±0.46.
+
+**Entry zone: three agents.** These are deterministic rule modules, not LLMs, so the same data always gives the same levels. The plan is to *wait for* a zone, not to enter at market.
+- **Technical** (`lib/signal/agents/technical.ts`): gathers candidate levels on the trade side:
+  - daily and hourly swings;
+  - unmitigated **order blocks** (the last opposite candle before an impulsive move that broke its range);
+  - recent **liquidity sweeps** (a wick through a prior swing that closed back inside);
+  - the 50-hour EMA.
+
+  It merges candidates into clusters of at most 0.15 × daily ATR and scores each by confluence, discounted by distance. The best cluster is the zone, chosen from the last closed candle so it doesn't move with every tick.
+- **Fundamental** (`agents/fundamental.ts`): judges whether the dollar and the 10-year yield support the direction, and flags US releases due within 72 h (CPI, payrolls, the Fed) as the reason to let price come to the zone. It explains; it doesn't add to the score.
+- **Risk** (`agents/risk.ts`): puts the stop beyond the zone by the mode's buffer. Targets are the next opposing levels at or beyond the mode's R:R floors (or exactly at them), rounded away from the entry. It compares that with entering at the current price.
+
+The plan carries all three reports as `analysis`. The dashboard's entry-zone card (`components/dashboard/EntryZoneCard.tsx`) turns them into one combined explanation, in English or Mongolian. Signed-out previews keep the reasoning but lose every price (`lib/signal/redact.ts`).
 
 Deterministic: the same candles, macro data and time always give the same signal. Every weight and threshold is in `SIGNAL_CONFIG` in `lib/signal/engine.ts`.
 

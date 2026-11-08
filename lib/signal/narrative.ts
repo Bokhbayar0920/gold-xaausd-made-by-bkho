@@ -17,6 +17,10 @@ export interface NarrativeFacts {
   components: SignalComponent[];
   price: number;
   atrD: number;
+  /** The trading mode's volatility unit ($): 15-minute ATR for scalps, daily ATR otherwise. */
+  unit: number;
+  /** How the stop is placed, e.g. "0.2× the daily ATR of $86". */
+  stopNote: string;
   plan: Setup;
   long: Setup;
   short: Setup;
@@ -109,7 +113,7 @@ export function writeNarrative(f: NarrativeFacts): Narrative {
 
   // Distance from price to the near edge of the zone (positive = still waiting).
   const toZone = isLong ? f.price - p.zone.high : p.zone.low - f.price;
-  const atZone = toZone <= 0.1 * f.atrD;
+  const atZone = toZone <= 0.1 * f.unit;
   const riskNow = Math.abs(f.price - p.stop);
   const rewardNow = Math.abs(p.tp1.price - f.price);
   const rrNow = rewardNow / riskNow;
@@ -217,7 +221,7 @@ export function writeNarrative(f: NarrativeFacts): Narrative {
         {
           title: "Why these levels",
           requiresSignIn: true,
-          body: `The entry zone ${zoneText(p)} sits on the ${p.anchor.label} at ${L(p.anchor.price)}. The stop at ${L(p.stop)} is ${usd(Math.abs((isLong ? p.zone.low : p.zone.high) - p.stop))} beyond the zone, 0.3× the daily ATR of ${usd(f.atrD)}, so ordinary noise shouldn't reach it. Target 1 at ${L(p.tp1.price)} is the ${p.tp1.label}; target 2 at ${L(p.tp2.price)} is the ${p.tp2.label}. From the middle of the zone that's ${ratio(rrZone)} and ${ratio(rrZone2)}.`,
+          body: `The entry zone ${zoneText(p)} sits on the ${p.anchor.label} at ${L(p.anchor.price)}. The stop at ${L(p.stop)} is ${usd(Math.abs((isLong ? p.zone.low : p.zone.high) - p.stop))} beyond the zone, ${f.stopNote}, so ordinary noise shouldn't reach it. Target 1 at ${L(p.tp1.price)} is the ${p.tp1.label}; target 2 at ${L(p.tp2.price)} is the ${p.tp2.label}. From the middle of the zone that's ${ratio(rrZone)} and ${ratio(rrZone2)}.`,
         },
       ];
 

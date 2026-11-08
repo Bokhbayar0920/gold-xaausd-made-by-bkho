@@ -3,9 +3,12 @@
  * handlers that build them and the hooks that read them.
  */
 import type { DisplayDriver } from "./macro";
+import type { TradingMode } from "./signal/modes";
 import type {
   Candle,
+  DirectionScore,
   MarketSnapshot,
+  StructureTally,
   Reasoning,
   ScenarioSet,
   TechnicalSignal,
@@ -14,7 +17,7 @@ import type {
 
 /** One scored input to the signal. */
 export interface SignalComponent {
-  id: "d1Trend" | "h1Trend" | "macd" | "rsi" | "dxy" | "us10y";
+  id: "d1Trend" | "h1Trend" | "macd" | "rsi" | "structure" | "emaLong" | "dxy" | "us10y";
   label: string;
   group: "technical" | "fundamental";
   /** −1 (bearish for gold) to +1 (bullish). */
@@ -37,6 +40,8 @@ export interface SignalComponent {
 /** Everything the engine computes. Signed-in users receive it as-is (minus `preview`). */
 export interface FullSignal {
   access: "full";
+  /** The trading mode these levels were built for. */
+  mode: TradingMode;
   generatedAt: string;
   dataAsOf: { candles: string; macro: string | null };
   /** "spot" when the futures history was shifted onto the live spot price. */
@@ -48,7 +53,14 @@ export interface FullSignal {
     technical: number | null;
     fundamental: number | null;
     components: SignalComponent[];
-    thresholds: { lean: number; strong: number };
+    /** Buy/Sell at ±lean, strong at ±strong; an input counts as neutral within ±neutral. */
+    thresholds: { lean: number; strong: number; neutral: number };
+    /** The point score behind the verdict, as shown on the direction gauge. Public (no price levels). */
+    direction: DirectionScore;
+    /** Order blocks and liquidity sweeps behind the "structure" input. Counts only, public. */
+    structure: StructureTally;
+    /** Price against the long-term daily EMAs behind the "emaLong" input. Sides only, public. */
+    emas: { period: number; side: "above" | "below" }[];
   };
   market: MarketSnapshot;
   plan: TradePlan;

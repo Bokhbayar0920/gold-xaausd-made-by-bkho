@@ -4,9 +4,11 @@ import { ArrowDownRight, ArrowUpRight, CircleCheck, CircleX, LoaderCircle, Trian
 import { useEffect, useId, useRef, useState } from "react";
 import { useI18n } from "@/components/i18n/LanguageProvider";
 import { cn } from "@/lib/cn";
+import { fitToBudget } from "@/lib/sizing-input";
 import { fmtPrice, fmtUsd } from "@/lib/format";
 import type { TradeConfirmResponse, TradePreviewResponse, TradeRequest } from "@/lib/trading-api";
 import type { OrderType } from "@/lib/trading/order-plan";
+import type { TradingMode } from "@/lib/signal/modes";
 import type { TradePlan } from "@/lib/types";
 import { useTrading } from "./TradingProvider";
 
@@ -14,15 +16,19 @@ interface TradeButtonProps {
   plan: TradePlan;
   /** Default size: the position size selected on the dashboard. */
   lots: number;
+  /** The risk agent's lot size for the user's balance and risk %; preferred over `lots` when given. */
+  recommendedLots?: number;
+  /** The user's risk budget in $ for this trade (from position sizing), checked against the real order. */
+  riskBudget?: number;
   /** The same shift and live spot the dashboard uses for the signal. */
-  getSignalParams: () => { shift: number | null; spot: number | null };
+  getSignalParams: () => { shift: number | null; spot: number | null; tradingMode: TradingMode };
 }
 
 /**
  * "Trade now" for the active signal. Opens a review step showing the exact
  * order the server will send; nothing is placed until the user confirms.
  */
-export function TradeButton({ plan, lots, getSignalParams }: TradeButtonProps) {
+export function TradeButton({ plan, lots, recommendedLots, riskBudget, getSignalParams }: TradeButtonProps) {
   const { broker, openBrokerSettings } = useTrading();
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
@@ -68,8 +74,9 @@ export function TradeButton({ plan, lots, getSignalParams }: TradeButtonProps) {
       {open && !hold && data?.ready && (
         <TradeDialog
           plan={plan}
-          defaultLots={Math.min(lots, data.maxLots)}
+          defaultLots={Math.min(recommendedLots ?? lots, data.maxLots)}
           maxLots={data.maxLots}
+          riskBudget={riskBudget}
           symbol={data.symbol}
           getSignalParams={getSignalParams}
           onClose={() => setOpen(false)}
@@ -88,6 +95,7 @@ function TradeDialog({
   plan,
   defaultLots,
   maxLots,
+  riskBudget,
   symbol,
   getSignalParams,
   onClose,
@@ -95,8 +103,9 @@ function TradeDialog({
   plan: TradePlan;
   defaultLots: number;
   maxLots: number;
+  riskBudget?: number;
   symbol: string;
-  getSignalParams: () => { shift: number | null; spot: number | null };
+  getSignalParams: () => { shift: number | null; spot: number | null; tradingMode: TradingMode };
   onClose: () => void;
 }) {
   const { call } = useTrading();
@@ -251,6 +260,12 @@ function TradeDialog({
               <dd className={cn("text-right text-xs font-semibold uppercase", step.preview.accountMode === "real" ? "text-bear" : "text-fg-2")}>
                 {step.preview.accountMode}
               </dd>
+              {riskBudget !== undefined && (
+                <>
+                  <dt className="text-fg-3">Your risk budget</dt>
+                  <dd className="num text-right text-fg-2">{fmtUsd(riskBudget)}</dd>
+                </>
+              )}
               {step.preview.order.expiresAt && (
                 <>
                   <dt className="text-fg-3">Cancels if not filled by</dt>
@@ -260,6 +275,15 @@ function TradeDialog({
                 </>
               )}
             </dl>
+            <BudgetCheck
+              order={step.preview.order}
+              budget={riskBudget}
+              maxLots={maxLots}
+              onResize={(n) => {
+                setLots(String(n));
+                setStep({ kind: "setup" });
+              }}
+            />
             <p className="mt-4 flex gap-2 rounded-md bg-risk/10 p-3 text-xs leading-relaxed text-fg-2">
               <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-risk" />
               This places an order on the MT5 account logged in on this machine
@@ -304,6 +328,45 @@ function TradeDialog({
         )}
       </div>
     </dialog>
+  );
+}
+
+/**
+ * The lot size was planned from the zone's middle and a 100 oz contract. The broker's preview
+ * prices the real order: a market fill away from the middle, or a contract that isn't 100 oz,
+ * can lose more than the budget at the stop. Say so, and offer the size that fits.
+ */
+function BudgetCheck({
+  order,
+  budget,
+  maxLots,
+  onResize,
+}: {
+  order: TradePreviewResponse["order"];
+  budget?: number;
+  maxLots: number;
+  onResize: (lots: number) => void;
+}) {
+  if (budget === undefined) return null;
+  const { over, perLot, fit } = fitToBudget(order.riskAmount, order.volume, budget, maxLots);
+  if (!over) return null;
+  return (
+    <div role="alert" className="mt-4 rounded-md border border-bear/40 bg-bear/10 p-3 text-xs leading-relaxed text-fg-2">
+      <p className="flex gap-2">
+        <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-bear" />
+        <span>
+          This order loses {fmtUsd(order.riskAmount)} if stopped, more than your {fmtUsd(budget)} budget
+          {order.openPrice === null ? ": a market order is measured from today's price, not the middle of the zone." : ": your broker's contract or price differs from the plan."}
+        </span>
+      </p>
+      {fit >= 0.01 ? (
+        <button type="button" onClick={() => onResize(fit)} className="mt-2 font-medium text-fg underline-offset-2 hover:underline">
+          Resize to {fit.toFixed(2)} lot (loses about {fmtUsd(perLot * fit)} if stopped)
+        </button>
+      ) : (
+        <p className="mt-2 text-fg">Even the minimum 0.01 lot loses {fmtUsd(perLot * 0.01)} here. Consider skipping this trade.</p>
+      )}
+    </div>
   );
 }
 

@@ -24,7 +24,7 @@ export async function GET(request: Request) {
 
   const base: BrokerStatusResponse = {
     configured: isBridgeConfigured,
-    allowed: canTrade(user),
+    allowed: await canTrade(user),
     connected: false,
     ready: false,
     message: "",

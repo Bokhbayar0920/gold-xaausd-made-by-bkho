@@ -6,7 +6,7 @@
  * send orders. An empty list means nobody can.
  */
 import "server-only";
-import type { VerifiedUser } from "./supabase-admin";
+import { getSupabaseAdmin, type VerifiedUser } from "./supabase-admin";
 
 /** The broker's gold symbol. Must also be in the bridge's ALLOWED_SYMBOLS. */
 export const TRADING_SYMBOL = (process.env.MT5_SYMBOL ?? "XAUUSD").trim() || "XAUUSD";
@@ -23,11 +23,36 @@ const ALLOWED_EMAILS = new Set(
     .filter(Boolean),
 );
 
+// Optional extra lock: the allowed accounts' user ids (Supabase → Authentication → Users).
+const ALLOWED_USER_IDS = new Set(
+  (process.env.TRADING_ALLOWED_USER_IDS ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean),
+);
+
 export const isTradingListConfigured = ALLOWED_EMAILS.size > 0;
 
-/** Only listed, verified emails. The email comes from the verified access token. */
-export function canTrade(user: VerifiedUser | null): boolean {
-  return !!user?.email && ALLOWED_EMAILS.has(user.email.toLowerCase());
+/**
+ * Only listed emails, re-read from the database rather than taken from the token:
+ * the address must be confirmed (so nobody can register an allowed address before
+ * its owner and trade with it), the account neither anonymous nor banned, and,
+ * when TRADING_ALLOWED_USER_IDS is set, the user id listed too.
+ */
+export async function canTrade(user: VerifiedUser | null): Promise<boolean> {
+  if (!user?.email || !ALLOWED_EMAILS.has(user.email.trim().toLowerCase())) return false;
+  if (ALLOWED_USER_IDS.size > 0 && !ALLOWED_USER_IDS.has(user.id)) return false;
+  const admin = getSupabaseAdmin();
+  if (!admin) return false;
+  try {
+    const { data, error } = await admin.auth.admin.getUserById(user.id);
+    const u = data?.user;
+    if (error || !u || u.is_anonymous || !u.email_confirmed_at) return false;
+    if (u.banned_until && Date.parse(u.banned_until) > Date.now()) return false;
+    return ALLOWED_EMAILS.has((u.email ?? "").trim().toLowerCase());
+  } catch {
+    return false;
+  }
 }
 
 /** 0.01 to the server cap, in whole hundredths. */

@@ -19,7 +19,7 @@ import {
   type SignalRow,
 } from "../track-record";
 import type { Candle } from "../types";
-import { GOLD_TICKER, getGoldDaily, getGoldHourly, getMacroSnapshot } from "./market-data";
+import { GOLD_TICKER, getGoldDaily, getGoldHourly, getGoldIntraday, getMacroSnapshot } from "./market-data";
 import { getSupabaseAdmin } from "./supabase-admin";
 
 /** At most one recording attempt per server instance in this window. */
@@ -36,8 +36,15 @@ export async function maybeRecordSignal(now = new Date()): Promise<void> {
   if (!admin || now.getTime() - lastAttempt < RECORD_EVERY_MS) return;
   lastAttempt = now.getTime();
 
-  const [gold, daily, macro] = await Promise.all([getGoldHourly(), getGoldDaily(), getMacroSnapshot()]);
-  const signal = generateSignal({ hourly: gold.candles, daily, macro, now, shift: 0, candlesAsOf: gold.asOf });
+  // The track record follows day-trade mode only, so it stays one consistent series; scalp and
+  // swing signals resolve on other timescales than the scoring in lib/track-record.ts.
+  const [gold, daily, macro, m30] = await Promise.all([
+    getGoldHourly(),
+    getGoldDaily(),
+    getMacroSnapshot(),
+    getGoldIntraday("M30").catch(() => undefined),
+  ]);
+  const signal = generateSignal({ mode: "day", hourly: gold.candles, m30, daily, macro, now, shift: 0, candlesAsOf: gold.asOf });
   const { plan } = signal;
   if (plan.recommendation === "hold") return;
 

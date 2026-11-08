@@ -32,6 +32,7 @@ import { evaluateScenario, eventRiskAt } from "@/lib/risk";
 import { AnalysisReasoning } from "./AnalysisReasoning";
 import { BeginnerTip } from "./BeginnerTip";
 import { FeedStatusScreen } from "./FeedStatusScreen";
+import { DirectionGauge } from "./DirectionGauge";
 import { MacroDrivers } from "./MacroDrivers";
 import { PriceChart } from "./PriceChart";
 import { ScenarioSection, type LotSize, type ScenarioResults } from "./ScenarioSection";
@@ -39,7 +40,21 @@ import { TechnicalEvidence } from "./TechnicalEvidence";
 import { TickerBar } from "./TickerBar";
 import { TrackRecordPanel } from "./TrackRecordPanel";
 import { TradeButton } from "@/components/trading/TradeButton";
+import { DEFAULT_MODE, isTradingMode, type TradingMode } from "@/lib/signal/modes";
+import { ModeSwitcher } from "./ModeSwitcher";
+import { readSizing, RiskSettings, toSizingInput, useDebounced, type SavedSizing } from "./RiskSettings";
 import { VerdictPanel } from "./VerdictPanel";
+
+const MODE_KEY = "gold-desk:mode";
+
+function readMode(): TradingMode {
+  try {
+    const saved = window.localStorage.getItem(MODE_KEY);
+    return isTradingMode(saved) ? saved : DEFAULT_MODE;
+  } catch {
+    return DEFAULT_MODE;
+  }
+}
 
 export default function Dashboard() {
   const history = useCandles();
@@ -49,6 +64,24 @@ export default function Dashboard() {
   const { t } = useI18n();
   const trackRecord = useTrackRecord(getAccessToken, userId);
   const [lots, setLots] = useState<LotSize>(0.1);
+  // The dashboard renders client-only, so reading the saved mode in the initializer is safe.
+  const [mode, setMode] = useState<TradingMode>(readMode);
+  const changeMode = (next: TradingMode) => {
+    setMode(next);
+    try {
+      window.localStorage.setItem(MODE_KEY, next);
+    } catch {
+      // Private mode: the choice lasts until reload.
+    }
+  };
+
+  // Balance and risk % for the risk agent's lot size. Saved in localStorage by RiskSettings;
+  // the signal refetches only once the numbers have been still for 600 ms.
+  const [sizingInputs, setSizingInputs] = useState<SavedSizing>(readSizing);
+  // False while either field holds an invalid entry: sizing pauses rather than using old numbers.
+  const [sizingActive, setSizingActive] = useState(true);
+  const sizingNow = sizingActive ? toSizingInput(sizingInputs) : null;
+  const sizing = useDebounced(sizingNow, sizingNow ? `${sizingNow.balance}|${sizingNow.riskPercent}` : "none");
 
   // History is COMEX futures, which trade above spot. Shift it onto spot by
   // the gap measured at matched timestamps (see useSpotBasis).
@@ -58,7 +91,7 @@ export default function Dashboard() {
   // The signal uses the same shift, and the live spot at fetch time, so its
   // levels and text match the chart and ticker.
   const { priceAt } = live;
-  const signal = useSignal(delta, { getSpot: () => priceAt(Date.now(), 120_000), getAccessToken, userId });
+  const signal = useSignal(delta, { getSpot: () => priceAt(Date.now(), 120_000), getAccessToken, userId, mode, sizing });
 
   const hourly = useMemo(() => shiftCandles(history.candles, delta ?? 0), [history.candles, delta]);
   const day = useMemo(() => dayStats(hourly), [hourly]);
@@ -81,7 +114,17 @@ export default function Dashboard() {
   }
 
   const { market, plan, technicals, fundamentals, reasoning, score } = signal.data;
+  // What's on screen is the last signal received: until the new mode's arrives, it's the previous mode's.
+  const shownMode = signal.data.mode ?? DEFAULT_MODE;
   const full = signal.data.access === "full" ? signal.data : null;
+  // The size on screen, but only once it matches the inputs as they are now: for 600 ms plus the
+  // fetch after an edit, the signal still carries the previous numbers. The trade dialog must not
+  // open at a size for an old balance or risk %.
+  const shownSizing = full?.plan.analysis?.risk.sizing;
+  const currentSizing =
+    shownSizing && sizingNow && shownSizing.balance === sizingNow.balance && shownSizing.riskPercent === sizingNow.riskPercent
+      ? shownSizing
+      : undefined;
 
   // Every scenario is re-priced against the live price on each tick. Event
   // risk only counts while the release is inside the trade window. Signed-out
@@ -120,19 +163,35 @@ export default function Dashboard() {
           priceFromHistory={live.price === null}
         />
 
+        {/* 0. How the user trades: changes every level below */}
+        <ModeSwitcher mode={mode} onChange={changeMode} updating={shownMode !== mode} />
+        <RiskSettings
+          value={sizingInputs}
+          onChange={(next, active) => {
+            setSizingInputs(next);
+            setSizingActive(active);
+          }}
+        />
+
+        {/* The direction score behind the verdict: always visible, phones included */}
+        {score.direction && <DirectionGauge score={score.direction} thresholds={score.thresholds} />}
+
         {/* 1. The answer */}
         <VerdictPanel
           plan={plan}
           price={price}
           asOf={signal.data.generatedAt}
           priceBasis={signal.data.priceBasis.kind}
+          mode={shownMode}
           advisor={<BeginnerTip recommendation={plan.recommendation} />}
           action={
             full && (
               <TradeButton
                 plan={full.plan}
                 lots={lots}
-                getSignalParams={() => ({ shift: delta, spot: priceAt(Date.now(), 120_000) })}
+                recommendedLots={currentSizing && !currentSizing.highRisk ? currentSizing.lots : undefined}
+                riskBudget={currentSizing?.riskAmount}
+                getSignalParams={() => ({ shift: delta, spot: priceAt(Date.now(), 120_000), tradingMode: shownMode })}
               />
             )
           }
@@ -162,8 +221,8 @@ export default function Dashboard() {
         <TrackRecordPanel state={trackRecord} className="order-4 lg:col-span-12" />
 
         {/* 4. The evidence */}
-        <TechnicalEvidence signals={technicals} className="order-5 lg:col-span-12 xl:col-span-7" />
-        <MacroDrivers drivers={fundamentals} className="order-6 lg:col-span-12 xl:col-span-5" />
+        <TechnicalEvidence score={score} signals={technicals} className="order-5 lg:col-span-12 xl:col-span-7" />
+        <MacroDrivers score={score} drivers={fundamentals} events={market.upcomingEvents ?? []} className="order-6 lg:col-span-12 xl:col-span-5" />
         <AnalysisReasoning
           reasoning={reasoning}
           score={score}
