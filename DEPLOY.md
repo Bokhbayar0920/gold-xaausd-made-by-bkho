@@ -63,6 +63,7 @@ On the import screen, or later under **Project → Settings → Environment Vari
 | `TRADING_ALLOWED_EMAILS` | Your sign-in email (it must be confirmed) |
 | `TRADING_ALLOWED_USER_IDS` | Optional, recommended: that account's User UID |
 | `MT5_SYMBOL`, `MAX_ORDER_LOTS` | Optional (defaults `XAUUSD`, `1`) |
+| `MAX_DAILY_LOSS_PERCENT` | Optional: a ceiling for the daily loss limit, e.g. `5` |
 
 Changing a variable takes effect on the next deployment: **Deployments → ⋯ → Redeploy**.
 
@@ -97,6 +98,8 @@ One-time setup and daily use are in `python_bridge/README.md` → "Using it from
 - If Broker says it can't reach the bridge: check the PC is awake, both windows from `start-bridge.bat` are open, and `MT5_BRIDGE_URL` in Vercel matches `NGROK_URL` exactly.
 
 ## Notes
+
+- **Restart the bridge after updating.** The trading desk (positions, performance, kill switch) needs the new endpoints in `python_bridge/main.py`: close the bridge window and run `start-bridge.bat` again. Until then the desk shows an error, and Trade now is refused while a daily loss limit is set, because today's loss can't be checked.
 
 - **Everyone signs in once more** after this release: sessions moved from browser storage to cookies so the server can check `/admin` before rendering it.
 

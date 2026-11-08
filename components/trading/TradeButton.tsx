@@ -4,6 +4,8 @@ import { ArrowDownRight, ArrowUpRight, CircleCheck, CircleX, LoaderCircle, Trian
 import { useEffect, useId, useRef, useState } from "react";
 import { useI18n } from "@/components/i18n/LanguageProvider";
 import { cn } from "@/lib/cn";
+import { readDailyLoss } from "@/components/dashboard/RiskSettings";
+import { DAILY_LOSS_HEADER } from "@/lib/mt5-api";
 import { fitToBudget } from "@/lib/sizing-input";
 import { fmtPrice, fmtUsd } from "@/lib/format";
 import type { TradeConfirmResponse, TradePreviewResponse, TradeRequest } from "@/lib/trading-api";
@@ -86,6 +88,12 @@ export function TradeButton({ plan, lots, recommendedLots, riskBudget, getSignal
   );
 }
 
+/** The user's Max daily drawdown (RiskSettings): the server refuses new orders once today's loss reaches it. */
+const limitHeader = (): Record<string, string> => ({ [DAILY_LOSS_HEADER]: String(readDailyLoss()) });
+
+/** The translation for the codes the dictionary covers (null: the server's own message is the text). */
+const translated = (codes: Record<string, string | null>, code: string) => codes[code] ?? null;
+
 type Step =
   | { kind: "setup" }
   | { kind: "review"; preview: TradePreviewResponse; key: string }
@@ -109,6 +117,7 @@ function TradeDialog({
   onClose: () => void;
 }) {
   const { call } = useTrading();
+  const { t } = useI18n();
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [orderType, setOrderType] = useState<OrderType>("limit");
@@ -137,7 +146,7 @@ function TradeDialog({
     inFlight.current = true;
     setBusy(true);
     setError(null);
-    const res = await call<TradePreviewResponse>("/api/trade", { method: "POST", body: JSON.stringify(request("preview")) });
+    const res = await call<TradePreviewResponse>("/api/trade", { method: "POST", headers: limitHeader(), body: JSON.stringify(request("preview")) });
     inFlight.current = false;
     setBusy(false);
     if ("data" in res) setStep({ kind: "review", preview: res.data, key: crypto.randomUUID() });
@@ -151,6 +160,7 @@ function TradeDialog({
     setError(null);
     const res = await call<TradeConfirmResponse>("/api/trade", {
       method: "POST",
+      headers: limitHeader(),
       body: JSON.stringify(request("confirm", { idempotencyKey: key, previewed: preview.order })),
     });
     inFlight.current = false;
@@ -317,7 +327,15 @@ function TradeDialog({
           <div role="alert" className="mt-4 text-sm text-bear">
             <p className="flex gap-2">
               <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
-              {error.message}
+              {translated(t.trade.codes, error.code) ? (
+                <span>
+                  {translated(t.trade.codes, error.code)}
+                  {/* The server's words stay as detail: they carry the numbers (today's loss, the limit). */}
+                  <span className="mt-0.5 block text-xs text-fg-3">{error.message}</span>
+                </span>
+              ) : (
+                error.message
+              )}
             </p>
             {error.code === "USE_MARKET" && step.kind === "setup" && (
               <button type="button" onClick={() => { setOrderType("market"); setError(null); }} className="mt-2 text-xs text-fg-2 underline-offset-2 hover:text-fg hover:underline">
@@ -371,7 +389,10 @@ function BudgetCheck({
 }
 
 function TradeResult({ result, onDone }: { result: TradeConfirmResponse; onDone: () => void }) {
+  const { t } = useI18n();
   const placed = result.status === "placed";
+  // A rejection the dictionary knows (e.g. paused by the kill switch) is shown translated.
+  const known = !placed && result.code ? translated(t.trade.codes, result.code) : null;
   const unknown = result.status === "failed" || result.status === "submitting";
   const Icon = placed ? CircleCheck : unknown ? TriangleAlert : CircleX;
   const heading = placed ? "Order placed." : unknown ? "Result unknown." : "Order rejected.";
@@ -383,9 +404,10 @@ function TradeResult({ result, onDone }: { result: TradeConfirmResponse; onDone:
         <Icon aria-hidden className="mt-0.5 size-4 shrink-0" />
         <span>
           {heading}
-          {detail}
+          {known ? ` ${known}` : detail}
         </span>
       </p>
+      {known && detail && <p className="mt-1 text-xs text-fg-3">{detail.trim()}</p>}
       {result.orderId && <p className="num mt-2 text-xs text-fg-3">MT5 order #{result.orderId}</p>}
       {result.duplicate && <p className="mt-2 text-xs text-fg-3">This confirmation was already processed; nothing new was sent.</p>}
       {unknown && <p className="mt-2 text-xs text-fg-2">Open your MT5 terminal and check before placing another order.</p>}

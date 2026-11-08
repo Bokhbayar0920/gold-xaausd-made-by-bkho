@@ -6,6 +6,7 @@
  * send orders. An empty list means nobody can.
  */
 import "server-only";
+import { DAILY_LOSS_LIMITS, strictestDailyLossLimit } from "../mt5-api";
 import { getSupabaseAdmin, type VerifiedUser } from "./supabase-admin";
 
 /** The broker's gold symbol. Must also be in the bridge's ALLOWED_SYMBOLS. */
@@ -13,6 +14,30 @@ export const TRADING_SYMBOL = (process.env.MT5_SYMBOL ?? "XAUUSD").trim() || "XA
 
 /** Hard cap per order, in lots (max 10). The bridge enforces its own cap too. */
 export const SERVER_MAX_LOTS = Math.min(10, Math.max(0.01, Number(process.env.MAX_ORDER_LOTS ?? "1") || 1));
+
+/**
+ * Optional hard limit on today's account loss, in % of the day's starting balance
+ * (MAX_DAILY_LOSS_PERCENT). Once reached, /api/trade refuses new orders until
+ * 00:00 UTC. The user's own "Max daily drawdown" setting applies on top; the
+ * lower of the two wins.
+ */
+const envDailyLoss = Number(process.env.MAX_DAILY_LOSS_PERCENT ?? "");
+export const SERVER_DAILY_LOSS_LIMIT =
+  Number.isFinite(envDailyLoss) && envDailyLoss >= DAILY_LOSS_LIMITS.min && envDailyLoss <= DAILY_LOSS_LIMITS.max ? envDailyLoss : null;
+
+/**
+ * The limit from the X-Max-Daily-Loss header: null when absent, "invalid" when
+ * present but not a number in range (refused rather than ignored, so a bad
+ * value can't silently switch the protection off).
+ */
+export function parseDailyLossHeader(value: string | null): number | null | "invalid" {
+  if (value === null || value.trim() === "") return null;
+  const n = Number(value);
+  return Number.isFinite(n) && n >= DAILY_LOSS_LIMITS.min && n <= DAILY_LOSS_LIMITS.max ? n : "invalid";
+}
+
+/** The limit in force: the lower of the user's and the server's, or null. */
+export const effectiveDailyLossLimit = (user: number | null): number | null => strictestDailyLossLimit(user, SERVER_DAILY_LOSS_LIMIT);
 
 // TRADING_ALLOWED_EMAILS is the documented name. The NEXT_PUBLIC_ spelling is accepted
 // too; this file is server-only, so neither value ever reaches the browser bundle.

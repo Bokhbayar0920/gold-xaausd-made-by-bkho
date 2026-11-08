@@ -147,6 +147,21 @@ Orders go to the MetaTrader 5 terminal running on this machine, through a small 
 
 **Before real money:** the bridge refuses real accounts until `ALLOW_REAL_ACCOUNT=true` in `python_bridge/.env`. Test on demo first.
 
+### Trading desk (owner only)
+
+Shown on the dashboard only to a user who may trade, with the bridge configured. Everyone else sees nothing and sends no requests. All data is live from MT5; nothing is simulated.
+
+| Panel | Data | Notes |
+|---|---|---|
+| **Live positions** (`LivePositions.tsx`, `hooks/useLivePositions.ts`) | `GET /api/mt5/positions` | Polls every 3 s while positions or orders are open, every 15 s when flat, and not at all while the tab is hidden. Shows XAUUSD positions and pending orders, floating P&L, and today's account P&L against your daily limit |
+| **Performance** (`PerformanceMetrics.tsx`) | `GET /api/mt5/performance?days=` | Win rate, max drawdown, profit factor and trade count from the account's XAUUSD deals (`lib/trading/performance.ts`). This is the *account*; the track record panel is the *signal* |
+| **Kill switch** (`KillSwitch.tsx`) | `POST /api/mt5/emergency-stop`, `/api/mt5/resume` | "Close all & pause trading", after a confirmation. The bridge pauses first, cancels pending orders, then closes every XAUUSD position. While paused, every order is refused until you press Resume |
+| **Max daily drawdown** (in `RiskSettings.tsx`) | sent as `X-Max-Daily-Loss` | Once today's account loss (closed + open, since 00:00 UTC, deposits and credit excluded) reaches it, `/api/trade` refuses new orders. If today's loss can't be measured, it refuses too. The setting is yours to change, so it's a guard against impulse, not a lock: for a hard stop, set `MAX_DAILY_LOSS_PERCENT` on the server, which the setting can't exceed |
+
+**Polling and the tunnel.** On Vercel each poll goes through your tunnel to the bridge. ngrok's free plan has a monthly request allowance, which the kill switch needs too. Polling only runs while the dashboard is visible and backs off when the bridge doesn't answer, so close the tab when you're not watching it.
+
+**If the bridge is unreachable,** the kill switch can't reach MT5 either. Close positions in the MT5 terminal directly.
+
 ## Signal engine (`/api/signal`)
 
 **Trading modes** (`lib/signal/modes.ts`, `?mode=scalp|day|swing`, default `day`). The dashboard's mode switch changes every level; the Buy/Sell verdict is shared. Each mode is a profile of numbers the three agents read, with distances in a volatility unit: the 15-minute ATR for scalps, the daily ATR otherwise. `lib/signal/structure.ts` prepares each mode's candles.

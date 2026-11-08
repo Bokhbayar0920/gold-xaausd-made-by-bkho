@@ -70,6 +70,10 @@ export async function GET(request: Request) {
           }
         : {}),
     };
+    if (s.halt?.halted) {
+      body.ready = false;
+      body.message = "Trading is paused by an emergency stop. Resume it in the trading desk.";
+    }
     if (s.limits && !s.limits.allowed_symbols.includes(TRADING_SYMBOL)) {
       body.ready = false;
       body.message = `The bridge doesn't allow ${TRADING_SYMBOL}: add it to ALLOWED_SYMBOLS in python_bridge/.env.`;

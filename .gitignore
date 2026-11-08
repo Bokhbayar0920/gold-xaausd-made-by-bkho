@@ -21,6 +21,7 @@ next-env.d.ts
 # Python bridge
 python_bridge/__pycache__/
 python_bridge/.server_offset
+python_bridge/.halt
 .venv/
 venv/
 

@@ -42,7 +42,11 @@ Every request needs the header `X-Bridge-Token: <BRIDGE_TOKEN>`.
 |---|---|---|
 | GET | `/api/status` | Terminal and account state (`mode`: demo/real), and whether orders can be sent |
 | GET | `/api/price?symbol=XAUUSD` | Live bid/ask, the symbol's contract rules, and how long the price has been unchanged |
-| POST | `/api/trade` | Validate and send one order. `dry_run: true` runs `order_check` only |
+| POST | `/api/trade` | Validate and send one order. `dry_run: true` runs `order_check` only. Refused while paused |
+| GET | `/api/positions` | Open positions and pending orders on `ALLOWED_SYMBOLS`, today's account P&L (since 00:00 UTC), and the pause state |
+| GET | `/api/deals?days=90` | Deals and balance operations for the last 1–366 days, for the dashboard's performance figures |
+| POST | `/api/close-all` | Emergency stop: pause trading, cancel pending orders, then close every position at market. Body: `client_id` (a repeat returns the first result), optional `reason`, `dry_run` (checks the closes, sends nothing, doesn't pause) |
+| POST | `/api/resume` | Lift the pause |
 
 `POST /api/trade` body: `client_id` (8–40 letters, digits or dashes; a repeat returns the earlier result instead of re-sending), `type` (`buy`, `sell`, `buy_limit`, `sell_limit`), `symbol`, `volume`, `price` (limits only), `sl`, `tp` (both required), `expiration` (limits, UTC seconds), `dry_run`.
 
@@ -51,6 +55,12 @@ Every request needs the header `X-Bridge-Token: <BRIDGE_TOKEN>`.
 - **Localhost only, token required.** It listens on 127.0.0.1 and has no CORS, so web pages can't call it. Only the Next.js server does: directly in development, or through the tunnel below when the site runs on Vercel. The token must be 32+ characters, because through a tunnel it is the only lock.
 - **Demo by default:** a real-money account is refused until `ALLOW_REAL_ACCOUNT=true`.
 - **Limits:** only `ALLOWED_SYMBOLS` (default `XAUUSD`; watch for look-alikes such as `GOLD` with a different contract size), at most `MAX_ORDER_LOTS`, stop loss and take profit required, stops checked against the live price and the broker's stop level.
+- **Emergency stop:** `/api/close-all` pauses trading *before* closing anything, so even if a close fails no new order goes out.
+  - The pause is saved to `%LOCALAPPDATA%\GoldDesk\bridge.halt` (outside OneDrive, which could lock or delete a synced file; `HALT_FILE` overrides it) and survives a restart. While it's there, `/api/trade` refuses everything, even `dry_run`. Only `/api/resume` (or deleting the file) lifts it; an unreadable file counts as paused. If the file can't be written, the answer says `persisted: false` and the dashboard warns you.
+  - Pending orders are cancelled first. Positions are read after that, so an order that filled meanwhile is closed too, and a second pass catches fills during the closes.
+  - Each close follows partial fills until the position is gone, retries on requotes, and tries the other filling modes if the broker rejects one (up to 6 sends). Closes accept up to `CLOSE_DEVIATION_POINTS` of slippage (default 300 = $3 on gold).
+  - Repeating a `client_id` runs the stop again while anything is still open; once everything is closed it returns the earlier result.
+  - Only `ALLOWED_SYMBOLS` are touched. A real-money account isn't touched either unless `ALLOW_REAL_ACCOUNT=true`; the pause still applies.
 - **Order handling:** every order goes through `order_check` before `order_send`. The filling mode is picked from what the symbol supports. MT5 calls are serialized because the package isn't thread-safe.
 
 ## Broker time

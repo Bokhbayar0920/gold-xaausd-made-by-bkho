@@ -63,6 +63,8 @@ export interface TradeConfirmResponse {
   orderId?: string;
   /** True when this key was already used: the earlier result is returned, nothing new is sent. */
   duplicate?: boolean;
+  /** Why it wasn't placed, when known: a bridge code (e.g. "TRADING_HALTED") or MT5's retcode. */
+  code?: string;
 }
 
 export interface TradeErrorResponse {

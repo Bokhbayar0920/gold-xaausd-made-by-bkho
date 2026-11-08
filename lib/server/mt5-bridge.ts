@@ -124,6 +124,8 @@ export interface BridgeStatus {
     mode: "demo" | "contest" | "real" | "unknown";
   };
   limits?: { allowed_symbols: string[]; max_order_lots: number };
+  /** Emergency-stop pause (older bridges don't send it). */
+  halt?: BridgeHalt;
 }
 
 export const getBridgeStatus = () => call<BridgeStatus>("/api/status", { method: "GET" });
@@ -211,3 +213,96 @@ export function sendOrder(order: BridgeOrder, dryRun: boolean): Promise<BridgeTr
     }),
   });
 }
+
+/* ── Trading desk: positions, history, emergency stop ────────────────────── */
+
+export interface BridgeHalt {
+  halted: boolean;
+  since: string | null;
+  reason: string | null;
+  /** False when the pause couldn't be saved to disk (a bridge restart would lift it). */
+  persisted: boolean;
+}
+
+export interface BridgePositions {
+  currency: string;
+  mode: "demo" | "contest" | "real" | "unknown";
+  balance: number;
+  equity: number;
+  positions: Array<{
+    ticket: string;
+    symbol: string;
+    side: "buy" | "sell";
+    volume: number;
+    open_price: number;
+    current_price: number;
+    sl: number | null;
+    tp: number | null;
+    profit: number;
+    opened_at: string | null;
+    /** Opened by this app (its MT5 magic number). */
+    from_app: boolean;
+  }>;
+  orders: Array<{
+    ticket: string;
+    symbol: string;
+    side: "buy" | "sell";
+    kind: "limit" | "stop" | "stop_limit";
+    volume: number;
+    price: number;
+    sl: number | null;
+    tp: number | null;
+    placed_at: string | null;
+    expires_at: string | null;
+    from_app: boolean;
+  }>;
+  /** percent is null when there's no starting balance to measure against. */
+  today: { realized: number; floating: number; total: number; percent: number | null; since: string; approximate: boolean };
+  halt: BridgeHalt;
+  time: string;
+}
+
+export const getPositions = () => call<BridgePositions>("/api/positions", { method: "GET", timeoutMs: 8_000 });
+
+export interface BridgeDeal {
+  time: string;
+  /** trade: buys/sells; balance: deposits, withdrawals; credit: broker credit (never moves the balance); other: charges, corrections. */
+  kind: "trade" | "balance" | "credit" | "other";
+  symbol: string;
+  entry: "in" | "out" | "inout" | "out_by" | "other";
+  /** Profit + swap + commission + fee. */
+  amount: number;
+  from_app: boolean;
+}
+
+export interface BridgeDeals {
+  currency: string;
+  balance: number;
+  approximate: boolean;
+  deals: BridgeDeal[];
+}
+
+export const getDeals = (days: number) =>
+  call<BridgeDeals>(`/api/deals?days=${Math.round(days)}`, { method: "GET", timeoutMs: 15_000 });
+
+export interface BridgeCloseAll {
+  ok: boolean;
+  halt: BridgeHalt;
+  results: Array<{ ticket: string; kind: "position" | "order"; ok: boolean; message: string; price?: number; profit?: number }>;
+  remaining: number;
+  message: string;
+  duplicate?: boolean;
+}
+
+/**
+ * Pause trading, cancel pending orders and close every position on the allowed symbols.
+ * The bridge pauses before closing anything. A timeout leaves the outcome unknown.
+ */
+export const closeAll = (clientId: string, reason: string) =>
+  call<BridgeCloseAll>("/api/close-all", {
+    method: "POST",
+    timeoutMs: 45_000,
+    body: JSON.stringify({ client_id: clientId, reason }),
+  });
+
+export const resumeTrading = () => call<{ halt: BridgeHalt }>("/api/resume", { method: "POST" });

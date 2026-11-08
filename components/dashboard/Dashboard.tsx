@@ -20,6 +20,7 @@ import { useMemo, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useI18n } from "@/components/i18n/LanguageProvider";
 import { useCandles } from "@/hooks/useCandles";
+import { useDeskAccess } from "@/hooks/useDeskAccess";
 import { useLivePrice } from "@/hooks/useLivePrice";
 import { useNow } from "@/hooks/useNow";
 import { useSignal } from "@/hooks/useSignal";
@@ -39,6 +40,7 @@ import { ScenarioSection, type LotSize, type ScenarioResults } from "./ScenarioS
 import { TechnicalEvidence } from "./TechnicalEvidence";
 import { TickerBar } from "./TickerBar";
 import { TrackRecordPanel } from "./TrackRecordPanel";
+import { TradingDesk } from "./TradingDesk";
 import { TradeButton } from "@/components/trading/TradeButton";
 import { DEFAULT_MODE, isTradingMode, type TradingMode } from "@/lib/signal/modes";
 import { ModeSwitcher } from "./ModeSwitcher";
@@ -63,6 +65,10 @@ export default function Dashboard() {
   const { getAccessToken, userId } = useAuth();
   const { t } = useI18n();
   const trackRecord = useTrackRecord(getAccessToken, userId);
+  // The trading desk (positions, kill switch, account stats) reads the owner's MT5 account:
+  // only users who may trade get it, and only they make its requests. Sticky per user, so a
+  // failed broker refresh can't take the kill switch away.
+  const deskOn = useDeskAccess();
   const [lots, setLots] = useState<LotSize>(0.1);
   // The dashboard renders client-only, so reading the saved mode in the initializer is safe.
   const [mode, setMode] = useState<TradingMode>(readMode);
@@ -217,17 +223,20 @@ export default function Dashboard() {
           className="order-2 lg:order-3 lg:col-span-12"
         />
 
-        {/* 3. How past calls played out */}
-        <TrackRecordPanel state={trackRecord} className="order-4 lg:col-span-12" />
+        {/* 3. The owner's account: kill switch, live positions, performance */}
+        {deskOn && <TradingDesk className="order-4 lg:col-span-12" />}
 
-        {/* 4. The evidence */}
-        <TechnicalEvidence score={score} signals={technicals} className="order-5 lg:col-span-12 xl:col-span-7" />
-        <MacroDrivers score={score} drivers={fundamentals} events={market.upcomingEvents ?? []} className="order-6 lg:col-span-12 xl:col-span-5" />
+        {/* 4. How past calls played out */}
+        <TrackRecordPanel state={trackRecord} className="order-5 lg:col-span-12" />
+
+        {/* 5. The evidence */}
+        <TechnicalEvidence score={score} signals={technicals} className="order-6 lg:col-span-12 xl:col-span-7" />
+        <MacroDrivers score={score} drivers={fundamentals} events={market.upcomingEvents ?? []} className="order-7 lg:col-span-12 xl:col-span-5" />
         <AnalysisReasoning
           reasoning={reasoning}
           score={score}
           locked={!full}
-          className="order-7 lg:col-span-12"
+          className="order-8 lg:col-span-12"
         />
       </div>
     </main>

@@ -13,11 +13,23 @@
  *
  * The browser never supplies prices. It sends the order type, size and the
  * same shift/spot the dashboard used, all bounded on the server.
+ *
+ * Refused while trading is paused by the kill switch (the bridge checks), and
+ * once today's account loss reaches the daily limit: the user's setting
+ * (X-Max-Daily-Loss header) or MAX_DAILY_LOSS_PERCENT, whichever is lower.
  */
-import { BridgeError, getBridgeStatus, getQuote, isBridgeConfigured, sendOrder, type BridgeOrder } from "@/lib/server/mt5-bridge";
+import { DAILY_LOSS_HEADER } from "@/lib/mt5-api";
+import { BridgeError, getBridgeStatus, getPositions, getQuote, isBridgeConfigured, sendOrder, type BridgeOrder } from "@/lib/server/mt5-bridge";
 import { computeSignal } from "@/lib/server/signal-service";
 import { getSupabaseAdmin, verifyRequestUser } from "@/lib/server/supabase-admin";
-import { SERVER_MAX_LOTS, TRADING_SYMBOL, canTrade, isValidLots } from "@/lib/server/trading-config";
+import {
+  SERVER_MAX_LOTS,
+  TRADING_SYMBOL,
+  canTrade,
+  effectiveDailyLossLimit,
+  isValidLots,
+  parseDailyLossHeader,
+} from "@/lib/server/trading-config";
 import { DEFAULT_MODE, isTradingMode, MODE_PROFILES } from "@/lib/signal/modes";
 import type {
   TradeConfirmResponse,
@@ -29,7 +41,7 @@ import { matchesPreview, planOrder, type PlannedOrder } from "@/lib/trading/orde
 
 export const maxDuration = 30;
 
-const noStore = { "Cache-Control": "private, no-store" };
+const noStore = { "Cache-Control": "private, no-store", Vary: "Authorization" };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const error = (code: string, message: string, status: number) =>
@@ -62,6 +74,10 @@ export async function POST(request: Request) {
   if (mode === "confirm" && (!UUID.test(String(body?.idempotencyKey ?? "")) || !body?.previewed)) {
     return error("BAD_REQUEST", "Review the order before confirming it.", 400);
   }
+  // The user's Max daily drawdown setting (header), capped by MAX_DAILY_LOSS_PERCENT.
+  const userLossLimit = parseDailyLossHeader(request.headers.get(DAILY_LOSS_HEADER));
+  if (userLossLimit === "invalid") return error("BAD_REQUEST", "The max daily drawdown setting is invalid. Check it in the risk settings.", 400);
+  const lossLimit = effectiveDailyLossLimit(userLossLimit);
 
   // A confirmation that was already processed returns its result; nothing new is sent.
   if (mode === "confirm") {
@@ -73,10 +89,27 @@ export async function POST(request: Request) {
   }
 
   try {
-    const [signal, market] = await Promise.all([
+    const [signal, market, account] = await Promise.all([
       computeSignal({ shift: body.shift ?? undefined, spot: body.spot ?? undefined, mode: tradingMode }),
       getQuote(TRADING_SYMBOL),
+      // Pause state and today's P&L. Needed when a daily limit is set (no answer = no order);
+      // otherwise only used to explain a pause up front (the bridge refuses paused orders anyway).
+      lossLimit === null ? getPositions().catch(() => null) : getPositions(),
     ]);
+    if (account?.halt.halted) {
+      return error("TRADING_HALTED", "Trading is paused by an emergency stop. Resume it in the trading desk first.", 409);
+    }
+    // Daily loss limit: today's realized + floating result for the whole account, since 00:00 UTC.
+    if (account && lossLimit !== null && account.today.percent === null) {
+      return error("DAILY_LOSS_UNKNOWN", "Today's loss can't be measured (no starting balance), so the daily limit blocks new orders.", 409);
+    }
+    if (account && lossLimit !== null && account.today.percent !== null && account.today.percent <= -lossLimit) {
+      return error(
+        "DAILY_LOSS_LIMIT",
+        `Today's loss (${Math.abs(account.today.percent).toFixed(1)}%) has reached the ${lossLimit}% daily limit. New orders are blocked until 00:00 UTC.`,
+        409,
+      );
+    }
     const { plan } = signal;
     if (plan.recommendation === "hold") return error("NO_SIGNAL", "The signal is Hold, so there's no trade to place.", 409);
     // Catches a closed market without blocking quiet feeds that tick in bursts. MT5's
@@ -192,7 +225,14 @@ export async function POST(request: Request) {
       .eq("id", inserted.id);
     if (updateError) console.error("[trade] update", updateError.message);
 
-    const confirm: TradeConfirmResponse = { mode: "confirm", tradeId: inserted.id, status, message, orderId };
+    const confirm: TradeConfirmResponse = {
+      mode: "confirm",
+      tradeId: inserted.id,
+      status,
+      message,
+      orderId,
+      ...(status !== "placed" && code ? { code } : {}),
+    };
     return Response.json(confirm, { headers: noStore });
   } catch (err) {
     if (err instanceof BridgeError) return error(err.code, err.message, err.status);
