@@ -32,6 +32,8 @@ export interface LivePosition {
   openedAt: string | null;
   /** Opened by this app (its MT5 magic number), not by hand in the terminal. */
   fromApp: boolean;
+  /** The setup it was opened for (from the trades table), when this app placed it. */
+  setupId: string | null;
 }
 
 /** A pending (limit/stop) order on an allowed symbol. */
@@ -47,6 +49,8 @@ export interface PendingOrder {
   placedAt: string | null;
   expiresAt: string | null;
   fromApp: boolean;
+  /** The setup it was placed for (from the trades table), when this app placed it. */
+  setupId: string | null;
 }
 
 /** Whether new orders are paused (by the kill switch). Kept by the bridge, so it survives restarts. */

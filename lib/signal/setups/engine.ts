@@ -21,6 +21,11 @@
  *      pattern on the same side doesn't trigger again.
  *   5. Of the active setups, the one on the highest timeframe wins (then the
  *      most recent). No active setup: "wait".
+ *   6. Pending setups: the bar forming now is closed, hypothetically, at every
+ *      price within 3 ATR of the market, and steps 1-3 run on each. The closes
+ *      that would trigger a setup (all gates passing, reward >= 2x risk) are its
+ *      entry zone. Same detectors, gates and levels as a real trigger, so a
+ *      close inside the zone produces exactly that setup, with the same id.
  *
  * Levels come out in the candles' own terms (COMEX futures) plus `shift`,
  * the dashboard's futures-to-spot gap.
@@ -30,7 +35,7 @@ import type { Candle } from "../../types";
 import type { TradingMode } from "../modes";
 import { DETECTORS, type Ctx } from "./detectors";
 import { dmi, ema, mirror, sma, type Dmi } from "./ta";
-import type { ActiveSetup, SetupGate, SetupSide, SetupState } from "./types";
+import type { ActiveSetup, PendingSetup, SetupGate, SetupPattern, SetupSide, SetupState } from "./types";
 
 export const SETUP_RULES = {
   minAdx: 20,
@@ -41,6 +46,11 @@ export const SETUP_RULES = {
   bufferAtr: 0.1,
   /** Closed bars searched for triggers on each trading chart. */
   lookbackBars: 150,
+  /** Pending setups: hypothetical closes searched within this many ATR of the market, in steps of `pendingStepAtr`. */
+  pendingRangeAtr: 3,
+  pendingStepAtr: 0.1,
+  /** At most this many pending setups are reported. */
+  maxPending: 6,
 } as const;
 
 export const TRADE_TIMEFRAMES: Record<TradingMode, ChartTimeframe[]> = {
@@ -71,11 +81,15 @@ export function timeframesFor(mode: TradingMode): ChartTimeframe[] {
 
 const RANK: Record<ChartTimeframe, number> = { "1m": 0, "5m": 1, "15m": 2, "30m": 3, "1H": 4, "4H": 5, "1D": 6, "1W": 7 };
 const round2 = (n: number) => Math.round(n * 100) / 100;
+// A hair of tolerance so 123.4 stored as 123.40000000001 doesn't become 123.41.
+const ceil2 = (n: number) => Math.ceil(n * 100 - 1e-6) / 100;
+const floor2 = (n: number) => Math.floor(n * 100 + 1e-6) / 100;
 
-function context(b: Candle[]): Ctx {
+/** `atr` can be passed in: it's the same for a series and its mirror image. */
+function context(b: Candle[], atr: number[] = dmi(b).atr): Ctx {
   const closes = b.map((c) => c.close);
   return {
-    atr: dmi(b).atr,
+    atr,
     ema20: ema(closes, 20),
     sma10: sma(closes, 10),
     sma20: sma(closes, 20),
@@ -83,6 +97,20 @@ function context(b: Candle[]): Ctx {
     sma100: sma(closes, 100),
     sma200: sma(closes, 200),
   };
+}
+
+/**
+ * Step 3's levels for a detector hit at bar close `close` (side space: a short is a long on
+ * the mirror image). Null when the stop isn't below the fill or reward is under 2x the risk.
+ */
+function priceSetup(raw: { stopAnchor: number; target: number | null }, close: number, atr: number, spread: number) {
+  const fill = close + spread;
+  const stop = raw.stopAnchor - (spread + SETUP_RULES.bufferAtr * atr);
+  const risk = fill - stop;
+  if (!(risk > 0)) return null;
+  const target = raw.target ?? fill + 2 * risk + spread;
+  const rr = (target - fill) / risk;
+  return rr >= SETUP_RULES.minRewardToRisk ? { fill, stop, target, rr } : null;
 }
 
 interface Candidate {
@@ -109,7 +137,8 @@ function directionAt(dir: Candle[], d: Dmi, period: number, closeTime: number) {
   return { adx: Number.isFinite(adx) ? adx : null, rising: adx > before, trend };
 }
 
-function scanTimeframe(
+/** One trading chart's triggers and gate. Exported for tests and replay tools. */
+export function scanTimeframe(
   tf: ChartTimeframe,
   bars: Candle[],
   dirTf: ChartTimeframe,
@@ -153,13 +182,9 @@ function scanTimeframe(
         if (!raw) continue;
         if ((busyUntil.get(raw.pattern) ?? -1) >= i) continue; // one setup per pattern and side at a time
 
-        const fill = b[i].close + spread;
-        const stop = raw.stopAnchor - (spread + SETUP_RULES.bufferAtr * x.atr[i]);
-        const risk = fill - stop;
-        if (!(risk > 0)) continue;
-        const target = raw.target ?? fill + 2 * risk + spread;
-        const rr = (target - fill) / risk;
-        if (!(rr >= SETUP_RULES.minRewardToRisk)) continue;
+        const priced = priceSetup(raw, b[i].close, x.atr[i], spread);
+        if (!priced) continue;
+        const { fill, stop, target, rr } = priced;
 
         // Track it to the first bar that touches the stop or the target (the stop wins a tie).
         let doneAt = Infinity;
@@ -199,6 +224,127 @@ function scanTimeframe(
   return { candidates, gate };
 }
 
+type Priced = NonNullable<ReturnType<typeof priceSetup>>;
+
+/**
+ * Step 6: setups that trigger if the forming bar of `tf` closes inside their entry zone.
+ * `busy`: "side:pattern" pairs with an active setup on this chart (they can't trigger again).
+ * Exported for tests and replay tools.
+ */
+export function pendingSetups(
+  tf: ChartTimeframe,
+  bars: Candle[],
+  dirTf: ChartTimeframe,
+  dirBars: Candle[],
+  nowSec: number,
+  spread: number,
+  busy: Set<string>,
+): PendingSetup[] {
+  const period = TIMEFRAME_SECONDS[tf];
+  let closed = bars.length;
+  while (closed > 0 && bars[closed - 1].time + period > nowSec) closed--;
+  if (closed < 30) return [];
+  const prefix = bars.slice(0, closed);
+  const last = prefix[closed - 1];
+  const forming = bars[closed] as Candle | undefined;
+  const time = forming?.time ?? last.time + period;
+  // Nothing is forming (market closed, or the data stopped): no bar to wait for.
+  if (time + period <= nowSec) return [];
+
+  // The direction chart doesn't change with this bar's close: a side against it can't trigger.
+  const dir = directionAt(dirBars, dmi(dirBars), TIMEFRAME_SECONDS[dirTf], time + period);
+  const sides = (["long", "short"] as SetupSide[]).filter((side) => dir.trend === (side === "long" ? "up" : "down"));
+  if (sides.length === 0) return [];
+
+  const unit = dmi(prefix).atr[closed - 1];
+  if (!(unit > 0)) return [];
+  const market = forming?.close ?? last.close;
+
+  /** Every setup a close at `price` would trigger, per side (side-space levels). */
+  const cache = new Map<number, Record<SetupSide, Map<SetupPattern, Priced>>>();
+  const evaluate = (price: number) => {
+    const hit = cache.get(price);
+    if (hit) return hit;
+    const open = forming?.open ?? last.close;
+    const bar: Candle = {
+      time,
+      open,
+      high: Math.max(open, price, forming?.high ?? -Infinity),
+      low: Math.min(open, price, forming?.low ?? Infinity),
+      close: price,
+    };
+    const series = [...prefix, bar];
+    const i = series.length - 1;
+    const d = dmi(series); // ADX and ATR are the same on the mirror image
+    const out: Record<SetupSide, Map<SetupPattern, Priced>> = { long: new Map(), short: new Map() };
+    if (d.adx[i] > SETUP_RULES.minAdx) {
+      for (const side of sides) {
+        const b = side === "long" ? series : mirror(series);
+        const x = context(b, d.atr);
+        for (const detect of DETECTORS) {
+          const raw = detect(b, i, x);
+          if (!raw || busy.has(`${side}:${raw.pattern}`) || out[side].has(raw.pattern)) continue;
+          const priced = priceSetup(raw, b[i].close, d.atr[i], spread);
+          if (priced) out[side].set(raw.pattern, priced);
+        }
+      }
+    }
+    cache.set(price, out);
+    return out;
+  };
+  const fires = (price: number, side: SetupSide, pattern: SetupPattern) => evaluate(price)[side].has(pattern);
+  /** The boundary between a firing and a non-firing close, to 1/1000 of the grid step. */
+  const edge = (yes: number, no: number, side: SetupSide, pattern: SetupPattern) => {
+    for (let k = 0; k < 10; k++) {
+      const mid = (yes + no) / 2;
+      if (fires(mid, side, pattern)) yes = mid;
+      else no = mid;
+    }
+    return yes;
+  };
+
+  const steps = Math.round(SETUP_RULES.pendingRangeAtr / SETUP_RULES.pendingStepAtr);
+  const grid = Array.from({ length: 2 * steps + 1 }, (_, k) => market + (k - steps) * SETUP_RULES.pendingStepAtr * unit);
+  grid.forEach(evaluate);
+
+  const found: PendingSetup[] = [];
+  for (const side of sides) {
+    const patterns = new Set<SetupPattern>();
+    for (const p of grid) for (const pattern of evaluate(p)[side].keys()) patterns.add(pattern);
+    for (const pattern of patterns) {
+      // The run of firing grid closes nearest the market (usually the only one).
+      const runs: [number, number][] = [];
+      grid.forEach((p, k) => {
+        if (!fires(p, side, pattern)) return;
+        const run = runs[runs.length - 1];
+        if (run && run[1] === k - 1) run[1] = k;
+        else runs.push([k, k]);
+      });
+      const away = (r: [number, number]) => (r[0] <= steps && r[1] >= steps ? 0 : Math.min(Math.abs(r[0] - steps), Math.abs(r[1] - steps)));
+      const [a, z] = runs.sort((r1, r2) => away(r1) - away(r2))[0];
+      // In price order away from the market: up for a long, down for a short.
+      const lowEdge = a === 0 ? grid[0] : edge(grid[a], grid[a - 1], side, pattern);
+      const highEdge = z === grid.length - 1 ? grid[z] : edge(grid[z], grid[z + 1], side, pattern);
+      const from = side === "long" ? lowEdge : highEdge;
+      const to = side === "long" ? highEdge : lowEdge;
+      const toOpen = side === "long" ? z === grid.length - 1 : a === 0;
+      const lv = evaluate(from)[side].get(pattern)!;
+      const real = (v: number) => (side === "long" ? v : -v);
+      found.push({
+        id: `${tf}:${pattern}:${side}:${time}`,
+        side,
+        tf,
+        directionTf: dirTf,
+        pattern,
+        closesAt: new Date((time + period) * 1000).toISOString(),
+        entryZone: { from, to, toOpen },
+        levels: { entry: real(lv.fill), stopLoss: real(lv.stop), takeProfit: real(lv.target), rewardToRisk: lv.rr },
+      });
+    }
+  }
+  return found;
+}
+
 export interface SetupInput {
   mode: TradingMode;
   /** Candles per timeframe (futures terms), oldest first. Missing or empty = unavailable. */
@@ -213,6 +359,8 @@ export function evaluateSetups({ mode, bars, now, shift = 0, spread = SETUP_RULE
   const nowSec = Math.floor(now.getTime() / 1000);
   const gates: SetupGate[] = [];
   const all: Candidate[] = [];
+  const pending: PendingSetup[] = [];
+  const marketPrice: Partial<Record<ChartTimeframe, number>> = {};
 
   for (const tf of TRADE_TIMEFRAMES[mode]) {
     const dirTf = DIRECTION_TIMEFRAME[tf]!;
@@ -225,17 +373,18 @@ export function evaluateSetups({ mode, bars, now, shift = 0, spread = SETUP_RULE
     const { candidates, gate } = scanTimeframe(tf, b, dirTf, d, nowSec, spread);
     gates.push(gate);
     all.push(...candidates);
+    const busy = new Set(candidates.filter((c) => c.outcome === null).map((c) => `${c.setup.side}:${c.setup.pattern}`));
+    pending.push(...pendingSetups(tf, b, dirTf, d, nowSec, spread, busy));
+    marketPrice[tf] = b[b.length - 1].close;
   }
 
-  const shifted = (s: ActiveSetup): ActiveSetup => ({
-    ...s,
-    levels: {
-      entry: round2(s.levels.entry + shift),
-      stopLoss: round2(s.levels.stopLoss + shift),
-      takeProfit: round2(s.levels.takeProfit + shift),
-      rewardToRisk: Math.round(s.levels.rewardToRisk * 100) / 100,
-    },
+  const shiftLevels = (l: ActiveSetup["levels"]): ActiveSetup["levels"] => ({
+    entry: round2(l.entry + shift),
+    stopLoss: round2(l.stopLoss + shift),
+    takeProfit: round2(l.takeProfit + shift),
+    rewardToRisk: Math.round(l.rewardToRisk * 100) / 100,
   });
+  const shifted = (s: ActiveSetup): ActiveSetup => ({ ...s, levels: shiftLevels(s.levels) });
 
   const active = all
     .filter((c) => c.outcome === null)
@@ -247,9 +396,23 @@ export function evaluateSetups({ mode, bars, now, shift = 0, spread = SETUP_RULE
     .map((c) => ({ id: c.setup.id, outcome: c.outcome! }));
 
   const best = active[0];
+  const nearness = (p: PendingSetup) => Math.abs(p.entryZone.from - (marketPrice[p.tf] ?? p.entryZone.from));
   return {
     status: best ? "active" : "wait",
     setup: best ? shifted(best.setup) : null,
+    pending: pending
+      .sort((a, b) => RANK[b.tf] - RANK[a.tf] || nearness(a) - nearness(b))
+      .slice(0, SETUP_RULES.maxPending)
+      .map((p) => ({
+        ...p,
+        // Rounded inward to the cent, so every price shown inside the zone really triggers.
+        entryZone: {
+          from: (p.side === "long" ? ceil2 : floor2)(p.entryZone.from + shift),
+          to: (p.side === "long" ? floor2 : ceil2)(p.entryZone.to + shift),
+          toOpen: p.entryZone.toOpen,
+        },
+        levels: shiftLevels(p.levels),
+      })),
     closed,
     gates,
     spread,

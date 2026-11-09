@@ -28,8 +28,11 @@ import { useSpotBasis } from "@/hooks/useSpotBasis";
 import { useTrackRecord } from "@/hooks/useTrackRecord";
 import { dayStats, shiftCandles } from "@/lib/candles";
 import { useLockedSetup } from "@/hooks/useLockedSetup";
+import { useLivePositions } from "@/hooks/useLivePositions";
 import { useSetupAlerts } from "@/hooks/useSetupAlerts";
+import { ActiveTrades } from "./ActiveTrades";
 import { AlertToggle } from "./AlertToggle";
+import { PendingSetups } from "./PendingSetups";
 import { sizePosition } from "@/lib/signal/agents/risk";
 import { GOLD_SYMBOL } from "@/lib/finnhub";
 import { fmtSigned } from "@/lib/format";
@@ -74,6 +77,8 @@ export default function Dashboard() {
   // only users who may trade get it, and only they make its requests. Sticky per user, so a
   // failed broker refresh can't take the kill switch away.
   const deskOn = useDeskAccess();
+  // One poller for the owner's MT5 positions: the trading desk and the Active / Pending panels share it.
+  const positions = useLivePositions(deskOn);
   const [lots, setLots] = useState<LotSize>(0.1);
   // The dashboard renders client-only, so reading the saved mode in the initializer is safe.
   const [mode, setMode] = useState<TradingMode>(readMode);
@@ -229,6 +234,23 @@ export default function Dashboard() {
           className="order-3 lg:order-2 lg:col-span-7 xl:col-span-8"
         />
 
+        {/* 1b. What's open now, and what's about to trigger */}
+        <ActiveTrades
+          locked={locked}
+          preview={!full && signal.data.setups.setup && !("levels" in signal.data.setups.setup) ? signal.data.setups.setup : null}
+          price={price}
+          sizing={lockedSizing}
+          desk={deskOn ? positions : null}
+          className="order-2 lg:order-3 lg:col-span-6"
+        />
+        <PendingSetups
+          setups={signal.data.setups}
+          price={price}
+          tradeRunning={locked !== null}
+          desk={deskOn ? positions : null}
+          className="order-2 lg:order-3 lg:col-span-6"
+        />
+
         {/* 2. What if I buy / sell now? */}
         <ScenarioSection
           lots={lots}
@@ -239,7 +261,7 @@ export default function Dashboard() {
         />
 
         {/* 3. The owner's account: kill switch, live positions, performance */}
-        {deskOn && <TradingDesk className="order-4 lg:col-span-12" />}
+        {deskOn && <TradingDesk positions={positions} className="order-4 lg:col-span-12" />}
 
         {/* 4. How past calls played out */}
         <TrackRecordPanel state={trackRecord} className="order-5 lg:col-span-12" />

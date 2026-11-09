@@ -3,21 +3,21 @@
 /**
  * The owner's trading desk: kill switch, live positions and account
  * performance, as three tiles of the dashboard grid. Mounted only for a user
- * who may trade (see Dashboard), so nobody else makes these requests. One
- * useLivePositions poller feeds both the kill switch and the table.
+ * who may trade (see Dashboard), so nobody else makes these requests. The
+ * Dashboard's one useLivePositions poller feeds the kill switch, the table and
+ * the Active trades / Pending setups panels.
  */
 import { BriefcaseBusiness } from "lucide-react";
 import { useI18n } from "@/components/i18n/LanguageProvider";
-import { useLivePositions } from "@/hooks/useLivePositions";
+import type { LivePositionsState } from "@/hooks/useLivePositions";
 import { Panel } from "@/components/ui/Panel";
 import { KillSwitch } from "./KillSwitch";
 import { LivePositions } from "./LivePositions";
 import { PerformanceMetrics } from "./PerformanceMetrics";
 import { useDailyLoss } from "./RiskSettings";
 
-export function TradingDesk({ className }: { className?: string }) {
+export function TradingDesk({ positions, className }: { positions: LivePositionsState; className?: string }) {
   const { t } = useI18n();
-  const positions = useLivePositions(true);
   const dailyLimit = useDailyLoss();
 
   return (

@@ -55,10 +55,39 @@ export interface SetupGate {
   data: boolean;
 }
 
+/**
+ * A setup whose pattern is in place and that triggers if the bar forming now closes inside
+ * its entry zone, with every gate passing. Found by running the same detectors and gates on
+ * hypothetical closes of that bar (engine.ts pendingSetups), so it matches the real trigger.
+ */
+export interface PendingSetup {
+  /** The id the setup will have if it triggers on this bar (same format as ActiveSetup.id). */
+  id: string;
+  side: SetupSide;
+  tf: ChartTimeframe;
+  directionTf: ChartTimeframe;
+  pattern: SetupPattern;
+  /** UTC ISO: when the deciding bar closes. */
+  closesAt: string;
+  /**
+   * Closes that trigger it, in price order away from the market: long `from` ≤ `to`, short
+   * `from` ≥ `to`. Beyond `to` the reward drops under 2× the risk (or the pattern no longer
+   * holds). `toOpen`: no such limit within the 3 ATR searched.
+   */
+  entryZone: { from: number; to: number; toOpen: boolean };
+  /** Entry, stop and target for a close at `entryZone.from` (the stop and target barely move inside the zone). */
+  levels: SetupLevels;
+}
+
+/** Signed-out view of a pending setup: what and when, no prices. */
+export type PendingSetupInfo = Omit<PendingSetup, "entryZone" | "levels">;
+
 export interface SetupState {
   /** "active": one live setup. "wait": no trend strong enough, or no qualifying pattern. */
   status: "active" | "wait";
   setup: ActiveSetup | null;
+  /** Setups waiting for the forming bar's close (highest timeframe first, at most 6). */
+  pending: PendingSetup[];
   /** Setups from the lookback that already hit their stop or target, so a locked copy can be released. */
   closed: { id: string; outcome: "target" | "stop" }[];
   gates: SetupGate[];
@@ -67,6 +96,7 @@ export interface SetupState {
 }
 
 /** Signed-out view: the call stays, the levels go. */
-export interface PreviewSetupState extends Omit<SetupState, "setup"> {
+export interface PreviewSetupState extends Omit<SetupState, "setup" | "pending"> {
   setup: SetupInfo | null;
+  pending: PendingSetupInfo[];
 }
