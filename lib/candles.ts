@@ -2,6 +2,53 @@
 import type { Candle } from "./types";
 
 const HOUR = 3600;
+const DAY = 24 * HOUR;
+
+/** The chart's timeframes, shortest first. */
+export const CHART_TIMEFRAMES = ["1m", "5m", "15m", "30m", "1H", "4H", "1D", "1W"] as const;
+export type ChartTimeframe = (typeof CHART_TIMEFRAMES)[number];
+
+export const isChartTimeframe = (v: unknown): v is ChartTimeframe =>
+  typeof v === "string" && (CHART_TIMEFRAMES as readonly string[]).includes(v);
+
+/** Candle length in seconds. */
+export const TIMEFRAME_SECONDS: Record<ChartTimeframe, number> = {
+  "1m": 60,
+  "5m": 300,
+  "15m": 900,
+  "30m": 1800,
+  "1H": HOUR,
+  "4H": 4 * HOUR,
+  "1D": DAY,
+  "1W": 7 * DAY,
+};
+
+/**
+ * Start (UTC seconds) of the candle a moment falls into. Candles sit on a UTC
+ * grid; weeks start on Monday 00:00 UTC (UNIX time 0 was a Thursday, so the
+ * weekly grid is shifted by 4 days).
+ */
+export function candleStart(seconds: number, period: number): number {
+  const offset = period === 7 * DAY ? 4 * DAY : 0;
+  return Math.floor((seconds - offset) / period) * period + offset;
+}
+
+/** Roll candles up into a longer period (seconds), on the same grid as candleStart. */
+export function rebucket(candles: Candle[], period: number): Candle[] {
+  const out: Candle[] = [];
+  for (const c of candles) {
+    const t = candleStart(c.time, period);
+    const last = out[out.length - 1];
+    if (last && last.time === t) {
+      last.high = Math.max(last.high, c.high);
+      last.low = Math.min(last.low, c.low);
+      last.close = c.close;
+    } else if (!last || t > last.time) {
+      out.push({ ...c, time: t });
+    }
+  }
+  return out;
+}
 
 /** Roll H1 candles up into a higher timeframe (e.g. 4 for H4). */
 export function aggregateCandles(candles: Candle[], hours: number): Candle[] {

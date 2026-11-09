@@ -294,7 +294,10 @@ function holdText(hours: number): string {
 /* Signal                                                              */
 /* ------------------------------------------------------------------ */
 
-export function generateSignal(input: SignalInput): FullSignal {
+/** Everything but the trade decision, which the setup engine adds (lib/server/signal-service.ts). */
+export type EngineSignal = Omit<FullSignal, "setups">;
+
+export function generateSignal(input: SignalInput): EngineSignal {
   const cfg = SIGNAL_CONFIG;
   const nowSec = input.now.getTime() / 1000;
 

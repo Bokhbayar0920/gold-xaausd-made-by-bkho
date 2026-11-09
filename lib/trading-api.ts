@@ -31,7 +31,10 @@ export interface BrokerStatusResponse {
 
 export interface TradeRequest {
   mode: "preview" | "confirm";
-  orderType: OrderType;
+  /** The active setup the user is looking at (its id); the server refuses if it isn't the active one. */
+  setupId: string;
+  /** Setups always trade at market; kept for older clients and ignored. */
+  orderType?: OrderType;
   lots: number;
   /** Same values the dashboard uses for the signal, so the levels match. */
   shift: number | null;

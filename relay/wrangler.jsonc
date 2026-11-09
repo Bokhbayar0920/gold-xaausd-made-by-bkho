@@ -13,8 +13,15 @@
     // Sites allowed to connect (browsers send an Origin header). Comma-separated; "*" matches
     // any characters, e.g. "https://gold-desk-*.vercel.app" for your preview deployments.
     "ALLOWED_ORIGINS": "http://localhost:3000",
-    "SYMBOL": "OANDA:XAU_USD"
+    "SYMBOL": "OANDA:XAU_USD",
+    // Your dashboard's address, for the background alert job, e.g. "https://gold-desk.vercel.app".
+    // Empty: the cron runs but skips (logs a warning).
+    "APP_URL": ""
   },
-  // FINNHUB_API_KEY is a secret: `npx wrangler secret put FINNHUB_API_KEY` (never put it here).
+  // Background alerts: every 2 minutes, hand recent prices to the dashboard's /api/cron/setup-alerts.
+  "triggers": { "crons": ["*/2 * * * *"] },
+  // Secrets (never put them here):
+  //   npx wrangler secret put FINNHUB_API_KEY
+  //   npx wrangler secret put CRON_SECRET     (the same value as CRON_SECRET in Vercel)
   "observability": { "enabled": true }
 }

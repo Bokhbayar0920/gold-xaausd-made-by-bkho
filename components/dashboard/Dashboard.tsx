@@ -16,7 +16,7 @@
  * the hairline gaps between them are the only borders. On mobile the
  * order changes so the "what if" answer comes before the chart.
  */
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useI18n } from "@/components/i18n/LanguageProvider";
 import { useCandles } from "@/hooks/useCandles";
@@ -27,6 +27,10 @@ import { useSignal } from "@/hooks/useSignal";
 import { useSpotBasis } from "@/hooks/useSpotBasis";
 import { useTrackRecord } from "@/hooks/useTrackRecord";
 import { dayStats, shiftCandles } from "@/lib/candles";
+import { useLockedSetup } from "@/hooks/useLockedSetup";
+import { useSetupAlerts } from "@/hooks/useSetupAlerts";
+import { AlertToggle } from "./AlertToggle";
+import { sizePosition } from "@/lib/signal/agents/risk";
 import { GOLD_SYMBOL } from "@/lib/finnhub";
 import { fmtSigned } from "@/lib/format";
 import { evaluateScenario, eventRiskAt } from "@/lib/risk";
@@ -60,10 +64,11 @@ function readMode(): TradingMode {
 
 export default function Dashboard() {
   const history = useCandles();
-  const live = useLivePrice(GOLD_SYMBOL);
+  // Live trades reach the screen every 100 ms (the WebSocket pushes them; nothing is polled).
+  const live = useLivePrice(GOLD_SYMBOL, { flushMs: 100 });
   const now = useNow(30_000);
-  const { getAccessToken, userId } = useAuth();
-  const { t } = useI18n();
+  const { getAccessToken, userId, status: authStatus } = useAuth();
+  const { t, lang } = useI18n();
   const trackRecord = useTrackRecord(getAccessToken, userId);
   // The trading desk (positions, kill switch, account stats) reads the owner's MT5 account:
   // only users who may trade get it, and only they make its requests. Sticky per user, so a
@@ -99,6 +104,14 @@ export default function Dashboard() {
   const { priceAt } = live;
   const signal = useSignal(delta, { getSpot: () => priceAt(Date.now(), 120_000), getAccessToken, userId, mode, sizing });
 
+  // The one setup on screen: locked on this device until the live price reaches its stop or target.
+  const setupState = signal.status === "ready" ? signal.data.setups : null;
+  const signedIn = signal.status === "ready" && signal.data.access === "full";
+  const getLivePrice = useCallback(() => live.price, [live.price]);
+  const { locked, finished } = useLockedSetup(setupState, signedIn, getLivePrice);
+  // Neutral -> Buy/Sell: one notification (and Telegram for the owner) per new setup.
+  const alerts = useSetupAlerts({ locked, signedIn, signedOut: authStatus === "signed-out", lang, getAccessToken });
+
   const hourly = useMemo(() => shiftCandles(history.candles, delta ?? 0), [history.candles, delta]);
   const day = useMemo(() => dayStats(hourly), [hourly]);
 
@@ -126,11 +139,8 @@ export default function Dashboard() {
   // The size on screen, but only once it matches the inputs as they are now: for 600 ms plus the
   // fetch after an edit, the signal still carries the previous numbers. The trade dialog must not
   // open at a size for an old balance or risk %.
-  const shownSizing = full?.plan.analysis?.risk.sizing;
-  const currentSizing =
-    shownSizing && sizingNow && shownSizing.balance === sizingNow.balance && shownSizing.riskPercent === sizingNow.riskPercent
-      ? shownSizing
-      : undefined;
+  // Lot size for the locked setup: the user's balance and risk % over its stop distance.
+  const lockedSizing = locked && sizingNow ? sizePosition(Math.abs(locked.levels.entry - locked.levels.stopLoss), sizingNow) : undefined;
 
   // Every scenario is re-priced against the live price on each tick. Event
   // risk only counts while the release is inside the trade window. Signed-out
@@ -184,19 +194,21 @@ export default function Dashboard() {
 
         {/* 1. The answer */}
         <VerdictPanel
-          plan={plan}
+          setups={signal.data.setups}
+          locked={locked}
+          finished={finished}
           price={price}
           asOf={signal.data.generatedAt}
-          priceBasis={signal.data.priceBasis.kind}
           mode={shownMode}
-          advisor={<BeginnerTip recommendation={plan.recommendation} />}
+          sizing={lockedSizing}
+          advisor={<BeginnerTip recommendation={locked ? (locked.side === "long" ? "buy" : "sell") : "hold"} />}
           action={
-            full && (
+            locked && (
               <TradeButton
-                plan={full.plan}
+                setup={locked}
                 lots={lots}
-                recommendedLots={currentSizing && !currentSizing.highRisk ? currentSizing.lots : undefined}
-                riskBudget={currentSizing?.riskAmount}
+                recommendedLots={lockedSizing && !lockedSizing.highRisk ? lockedSizing.lots : undefined}
+                riskBudget={lockedSizing?.riskAmount}
                 getSignalParams={() => ({ shift: delta, spot: priceAt(Date.now(), 120_000), tradingMode: shownMode })}
               />
             )
@@ -204,8 +216,11 @@ export default function Dashboard() {
           className="order-1 lg:col-span-5 xl:col-span-4"
         />
         <PriceChart
-          levels={full ? full.plan : null}
+          levels={locked ? locked.levels : null}
+          headerExtra={signedIn ? <AlertToggle alerts={alerts} /> : undefined}
+          levelsNote={!full ? t.chart.signInLevels : locked ? null : t.chart.waitNoLevels}
           hourly={hourly}
+          shift={delta ?? 0}
           historyStatus={history.status}
           historyError={history.status === "error" ? history.error : undefined}
           historySource={historySource}

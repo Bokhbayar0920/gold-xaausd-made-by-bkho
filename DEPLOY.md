@@ -53,6 +53,7 @@ On the import screen, or later under **Project → Settings → Environment Vari
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public "anon" key |
 | `SUPABASE_SERVICE_ROLE_KEY` | Secret: tick **Sensitive** |
 | `ADMIN_USER_ID` | Optional, recommended: your admin account's user id (see step 4) |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Optional: Telegram trade alerts (see "Telegram alerts" below). Tick **Sensitive** for the token |
 
 **Trading (tick Production only, so preview deployments can never trade):**
 
@@ -96,6 +97,15 @@ One-time setup and daily use are in `python_bridge/README.md` → "Using it from
 - Sign in: the levels and the risk panel appear.
 - **Broker** (header) shows "Connected" with your demo account, and the Trade button is available when the verdict is Buy or Sell.
 - If Broker says it can't reach the bridge: check the PC is awake, both windows from `start-bridge.bat` are open, and `MT5_BRIDGE_URL` in Vercel matches `NGROK_URL` exactly.
+
+## Telegram alerts (optional)
+
+1. In Telegram, open **@BotFather**, send `/newbot`, pick a name. It replies with the bot token: that's `TELEGRAM_BOT_TOKEN`.
+2. Open your new bot and press **Start** (a bot can only message people who started it).
+3. Get your chat id: open `https://api.telegram.org/bot<TOKEN>/getUpdates` in a browser after step 2; the number at `"chat":{"id": ...}` is `TELEGRAM_CHAT_ID`.
+4. Add both in Vercel (Production), redeploy, and turn on the 🔔 next to the chart's timeframe buttons.
+
+Only the account owner (the `TRADING_ALLOWED_EMAILS` user) gets Telegram alerts; the bell then says "browser + Telegram".
 
 ## Notes
 

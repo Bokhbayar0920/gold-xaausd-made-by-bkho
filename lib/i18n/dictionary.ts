@@ -8,6 +8,7 @@
  * Long-form engine prose (technical details, macro notes, the "Why this
  * call" sections) is written by the server in English and isn't covered.
  */
+import type { SetupPattern } from "../signal/setups/types";
 import { fmtLevel, fmtSigned, fmtUsd } from "@/lib/format";
 import type { PlanStatus } from "@/lib/risk";
 import type { TradingMode } from "@/lib/signal/modes";
@@ -347,10 +348,11 @@ const en = {
     timeframe: "Timeframe",
     hovered: "Hovered candle",
     current: "Current candle",
-    loading: "Loading 7 days of H1 candles from Yahoo Finance…",
+    loading: (tf: string) => `Loading ${tf} gold candles from Yahoo Finance…`,
     unavailable: (error: string, hasLive: boolean) =>
       `Chart history unavailable: ${error} ${hasLive ? "Showing candles built from live trades since this page opened." : "Candles will build from live trades as they arrive."}`,
-    signInLevels: "Sign in to see the entry zone, stop and targets drawn on the chart.",
+    signInLevels: "Sign in to see the entry, stop loss and take profit drawn on the chart.",
+    waitNoLevels: "No trade levels while the market is neutral: they're drawn only while a setup is active.",
     source: (name: string, ticker: string, shift: string | null, matched: boolean) =>
       `History: COMEX ${name} futures (${ticker}) from Yahoo Finance, ${
         shift === null
@@ -360,8 +362,8 @@ const en = {
             : `shifted ${shift} to OANDA spot (provisional: Yahoo's quote is delayed, so this is refined within about 10 minutes).`
       }`,
     legend: {
-      entryZone: "Entry zone",
-      targets: "Take profit 1 and 2",
+      entry: "Entry",
+      target: "Take profit",
       stop: "Stop loss",
       up: "Up candle (hollow)",
       down: "Down candle (filled)",
@@ -381,11 +383,13 @@ const en = {
 
   trade: {
     button: (buy: boolean) => `Trade now: ${buy ? "Buy" : "Sell"} XAU/USD`,
-    holdButton: "Trade now: no setup (Hold)",
-    holdNote: "No trade: the signal is Hold. The button turns on when the verdict is Buy or Sell.",
+    setupNote: "A market order with the setup's fixed stop loss and take profit. It's refused if entering now would give less than 2:1.",
     checking: "Checking the MT5 connection…",
     /** Translations of server error codes; null = show the server's (English) message. */
-    codes: { DAILY_LOSS_LIMIT: null, TRADING_HALTED: null } as Record<"DAILY_LOSS_LIMIT" | "TRADING_HALTED", string | null>,
+    codes: { DAILY_LOSS_LIMIT: null, TRADING_HALTED: null, TOO_LATE: null, SETUP_CHANGED: null, NO_SIGNAL: null } as Record<
+      "DAILY_LOSS_LIMIT" | "TRADING_HALTED" | "TOO_LATE" | "SETUP_CHANGED" | "NO_SIGNAL",
+      string | null
+    >,
   },
 
   mode: {
@@ -752,6 +756,63 @@ const en = {
     },
   },
 
+  decision: {
+    wait: "Neutral (Wait)",
+    side: (long: boolean): string => (long ? "Buy" : "Sell"),
+    waitHeadline: "Choppy or neutral market: no trade",
+    waitBody:
+      "No timeframe has a strong enough trend with a qualifying pattern right now. Protect your capital: no entry, stop loss or take profit is shown until a setup appears.",
+    gatesTitle: "What was checked",
+    gateChart: (tf: string, dirTf: string) => `${tf} chart · trend from ${dirTf}`,
+    gateTrend: { up: "Uptrend", down: "Downtrend", none: "No trend" } as Record<"up" | "down" | "none", string>,
+    gateAdx: (adx: string, rising: boolean) => `ADX ${adx}, ${rising ? "rising" : "not rising"}`,
+    gateTradeAdx: (adx: string) => `chart ADX ${adx}`,
+    noData: "No data",
+    rule: "A trade needs: the higher chart's ADX above 20 and rising, the chart's own ADX above 20, a setup from the four books, and reward at least twice the risk after spread.",
+    setupTitle: "Active setup",
+    pattern: {
+      flag: (long: boolean): string => (long ? "Bull flag breakout" : "Bear flag breakdown"),
+      "false-breakout": (long: boolean): string => (long ? "False-breakout filter (20-bar high)" : "False-breakout filter (20-bar low)"),
+      "perfect-order": (long: boolean): string => (long ? "Perfect order (bullish)" : "Perfect order (bearish)"),
+      "spike-high1": (long: boolean): string => (long ? "Breakout spike, first pullback (High 1)" : "Breakdown spike, first pullback (Low 1)"),
+      "high2-ema": (long: boolean): string => (long ? "High 2 pullback to the 20 EMA" : "Low 2 rally to the 20 EMA"),
+    } satisfies Record<SetupPattern, (long: boolean) => string>,
+    source: {
+      flag: "Murphy · Bulkowski",
+      "false-breakout": "Kathy Lien",
+      "perfect-order": "Kathy Lien",
+      "spike-high1": "Al Brooks",
+      "high2-ema": "Al Brooks",
+    } satisfies Record<SetupPattern, string>,
+    triggered: (tf: string, dirTf: string, time: string) => `${tf} chart, trend confirmed on ${dirTf} · triggered ${time}`,
+    entry: "Entry",
+    stopLoss: "Stop loss",
+    takeProfit: "Take profit",
+    rr: "Reward : risk",
+    lots: (lots: string) => `${lots} lot for your risk`,
+    lock: "Set & Forget: the signal is active, so make no changes until the stop loss or take profit is hit.",
+    lockedNote: "Locked on this device until price reaches the stop loss or take profit. Later signals don't change it.",
+    finished: (target: boolean): string => (target ? "The last setup reached its take profit." : "The last setup reached its stop loss."),
+    signIn: "Sign in to see the setup's entry, stop loss and take profit.",
+  },
+
+  alerts: {
+    on: "Alerts on",
+    off: "Alerts off",
+    enable: "Enable trade alerts",
+    mute: "Mute trade alerts",
+    muted: "Muted: no alerts for new setups",
+    browser: "browser",
+    push: "notifications (also with the app closed)",
+    telegram: "Telegram",
+    onVia: (channels: string) => `On: new setups alert via ${channels}`,
+    waiting: "On: allow notifications in the browser prompt",
+    blocked: "Notifications are blocked for this site. Allow them in the browser's site settings.",
+    blockedTelegram: "Browser notifications are blocked; alerts go to Telegram",
+    unsupported: "This browser can't show notifications (on iPhone, add Gold Desk to the Home Screen first)",
+    unsupportedTelegram: "This browser can't show notifications; alerts go to Telegram",
+  },
+
   advisor: {
     title: "Beginner Tip",
     region: "Advice for beginners",
@@ -1103,10 +1164,11 @@ const mn: Dict = {
     timeframe: "Хугацааны хүрээ",
     hovered: "Сонгосон лаа",
     current: "Одоогийн лаа",
-    loading: "Yahoo Finance-аас 7 хоногийн H1 лаа ачаалж байна…",
+    loading: (tf: string) => `Yahoo Finance-аас ${tf} алтны лаа ачаалж байна…`,
     unavailable: (error: string, hasLive: boolean) =>
       `Графикийн түүх ачаалагдсангүй: ${error} ${hasLive ? "Хуудас нээгдсэнээс хойших шууд арилжаагаар үүсгэсэн лааг харуулж байна." : "Шууд арилжаа ирэх тусам лаа үүснэ."}`,
-    signInLevels: "Орох бүс, алдагдал зогсоох, зорилтуудыг график дээр харахын тулд нэвтэрнэ үү.",
+    signInLevels: "Орох үнэ, алдагдал зогсоох, ашиг авах түвшнийг график дээр харахын тулд нэвтэрнэ үү.",
+    waitNoLevels: "Зах зээл саармаг үед арилжааны түвшин зурахгүй: зөвхөн идэвхтэй загвар байх үед гарна.",
     source: (name: string, ticker: string, shift: string | null, matched: boolean) =>
       `Түүх: Yahoo Finance-ийн COMEX ${name} фьючерс (${ticker}), ${
         shift === null
@@ -1116,8 +1178,8 @@ const mn: Dict = {
             : `OANDA спот руу ${shift} шилжүүлсэн (түр: Yahoo-ийн үнэ хоцордог тул 10 орчим минутын дотор нарийвчилна).`
       }`,
     legend: {
-      entryZone: "Орох бүс",
-      targets: "Ашиг авах 1 ба 2",
+      entry: "Орох үнэ",
+      target: "Ашиг авах",
       stop: "Алдагдал зогсоох",
       up: "Өсөлтийн лаа (хөндий)",
       down: "Уналтын лаа (дүүрэн)",
@@ -1137,12 +1199,14 @@ const mn: Dict = {
 
   trade: {
     button: (buy: boolean) => `Одоо арилжаалах: XAU/USD ${buy ? "Авах" : "Зарах"}`,
-    holdButton: "Арилжаалах боломжгүй (Хүлээх)",
-    holdNote: "Арилжаа алга: дохио Хүлээх байна. Шийдвэр Авах эсвэл Зарах болоход товч идэвхжинэ.",
+    setupNote: "Загварын тогтмол алдагдал зогсоох, ашиг авах түвшинтэй зах зээлийн захиалга. Одоо орвол ашиг:эрсдэл 2:1-ээс бага бол захиалга хийгдэхгүй.",
     checking: "MT5 холболтыг шалгаж байна…",
     codes: {
       DAILY_LOSS_LIMIT: "Өдрийн дээд алдагдлын хязгаарт хүрсэн тул шинэ захиалга хаагдсан. Маргааш (UTC) дахин нээгдэнэ.",
       TRADING_HALTED: "Арилжаа зогссон байна (Бүгдийг хааж зогсоох товчоор). Арилжааны самбараас сэргээнэ үү.",
+      TOO_LATE: "Загвар идэвхжсэнээс хойш үнэ хөдөлсөн тул одоо орвол ашиг:эрсдэл 2:1-ээс бага. Дараагийн загварыг хүлээнэ үү.",
+      SETUP_CHANGED: "Энэ загвар идэвхгүй болсон. Шинэчилж одоогийн загварыг харна уу.",
+      NO_SIGNAL: "Саармаг (Хүлээх): арилжаалах идэвхтэй загвар алга.",
     },
   },
 
@@ -1506,6 +1570,63 @@ const mn: Dict = {
       resuming: "Сэргээж байна…",
       resumeError: "Арилжааг сэргээж чадсангүй.",
     },
+  },
+
+  decision: {
+    wait: "Саармаг (Хүлээх)",
+    side: (long: boolean) => (long ? "Авах" : "Зарах"),
+    waitHeadline: "Зах зээл хэлбэлзэлтэй эсвэл саармаг: арилжаа хийхгүй",
+    waitBody:
+      "Одоогоор аль ч хугацааны хүрээнд хангалттай хүчтэй чиг хандлага ба шаардлага хангасан загвар алга. Хөрөнгөө хамгаална уу: загвар гарч иртэл орох үнэ, алдагдал зогсоох, ашиг авах түвшин харуулахгүй.",
+    gatesTitle: "Юуг шалгасан бэ",
+    gateChart: (tf: string, dirTf: string) => `${tf} график · чиг хандлага ${dirTf}-ээс`,
+    gateTrend: { up: "Өсөх хандлага", down: "Буурах хандлага", none: "Хандлагагүй" } as Record<"up" | "down" | "none", string>,
+    gateAdx: (adx: string, rising: boolean) => `ADX ${adx}, ${rising ? "өсөж байна" : "өсөхгүй байна"}`,
+    gateTradeAdx: (adx: string) => `графикийн ADX ${adx}`,
+    noData: "Өгөгдөлгүй",
+    rule: "Арилжаанд: дээд графикийн ADX 20-иос дээш ба өсөж буй, тухайн графикийн ADX 20-иос дээш, дөрвөн номын нэг загвар, спрэдийг тооцоод ашиг нь эрсдэлээс дор хаяж 2 дахин их байх шаардлагатай.",
+    setupTitle: "Идэвхтэй загвар",
+    pattern: {
+      flag: (long: boolean) => (long ? "Өсөх тугны цөмрөлт" : "Буурах тугны цөмрөлт"),
+      "false-breakout": (long: boolean) => (long ? "Хуурамч цөмрөлтийн шүүлтүүр (20 лааны оргил)" : "Хуурамч цөмрөлтийн шүүлтүүр (20 лааны ёроол)"),
+      "perfect-order": (long: boolean) => (long ? "Төгс дараалал (өсөх)" : "Төгс дараалал (буурах)"),
+      "spike-high1": (long: boolean) => (long ? "Цөмрөлтийн огцом өсөлт, анхны буцалт (High 1)" : "Цөмрөлтийн огцом уналт, анхны буцалт (Low 1)"),
+      "high2-ema": (long: boolean) => (long ? "20 EMA руу High 2 буцалт" : "20 EMA руу Low 2 буцалт"),
+    } satisfies Record<SetupPattern, (long: boolean) => string>,
+    source: {
+      flag: "Murphy · Bulkowski",
+      "false-breakout": "Kathy Lien",
+      "perfect-order": "Kathy Lien",
+      "spike-high1": "Al Brooks",
+      "high2-ema": "Al Brooks",
+    } satisfies Record<SetupPattern, string>,
+    triggered: (tf: string, dirTf: string, time: string) => `${tf} график, чиг хандлагыг ${dirTf} баталсан · ${time}-д идэвхжсэн`,
+    entry: "Орох үнэ",
+    stopLoss: "Алдагдал зогсоох",
+    takeProfit: "Ашиг авах",
+    rr: "Ашиг : Эрсдэл",
+    lots: (lots: string) => `Таны эрсдэлд ${lots} лот`,
+    lock: "Set & Forget: Дохио идэвхжсэн тул SL эсвэл TP хүртэл өөрчлөлт хийхгүй хүлээнэ үү.",
+    lockedNote: "Үнэ алдагдал зогсоох эсвэл ашиг авах түвшинд хүртэл энэ төхөөрөмж дээр түгжигдсэн. Дараагийн дохио үүнийг өөрчлөхгүй.",
+    finished: (target: boolean) => (target ? "Өмнөх загвар ашиг авах түвшинд хүрсэн." : "Өмнөх загвар алдагдал зогсоох түвшинд хүрсэн."),
+    signIn: "Загварын орох үнэ, алдагдал зогсоох, ашиг авахыг харахын тулд нэвтэрнэ үү.",
+  },
+
+  alerts: {
+    on: "Мэдэгдэл асаалттай",
+    off: "Мэдэгдэл унтраалттай",
+    enable: "Арилжааны мэдэгдлийг асаах",
+    mute: "Арилжааны мэдэгдлийг унтраах",
+    muted: "Унтраалттай: шинэ загварын мэдэгдэл ирэхгүй",
+    browser: "хөтөч",
+    push: "мэдэгдэл (апп хаалттай үед ч)",
+    telegram: "Telegram",
+    onVia: (channels: string) => `Асаалттай: шинэ загварын мэдэгдэл ${channels}-ээр ирнэ`,
+    waiting: "Асаалттай: хөтчийн асуултад мэдэгдлийг зөвшөөрнө үү",
+    blocked: "Энэ сайтад мэдэгдэл хаагдсан байна. Хөтчийн сайтын тохиргооноос зөвшөөрнө үү.",
+    blockedTelegram: "Хөтчийн мэдэгдэл хаагдсан; мэдэгдэл Telegram-аар ирнэ",
+    unsupported: "Энэ хөтөч мэдэгдэл харуулж чадахгүй (iPhone дээр эхлээд Gold Desk-ийг нүүр дэлгэцэд нэмнэ үү)",
+    unsupportedTelegram: "Энэ хөтөч мэдэгдэл харуулж чадахгүй; мэдэгдэл Telegram-аар ирнэ",
   },
 
   advisor: {

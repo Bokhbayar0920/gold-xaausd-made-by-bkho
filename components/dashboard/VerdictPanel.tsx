@@ -1,104 +1,52 @@
 "use client";
 
-import {
-  CircleCheck,
-  Clock,
-  Scale,
-  Crosshair,
-  OctagonX,
-  Radio,
-  Target,
-  TriangleAlert,
-  type LucideIcon,
-} from "lucide-react";
+import { CircleCheck, Crosshair, OctagonX, ShieldAlert, Target, type LucideIcon } from "lucide-react";
 import { LockedOverlay } from "@/components/auth/LockedOverlay";
 import { useI18n } from "@/components/i18n/LanguageProvider";
-import { EntryZoneCard } from "./EntryZoneCard";
-import type { TradingMode } from "@/lib/signal/modes";
+import type { FinishedSetup, LockedSetup } from "@/hooks/useLockedSetup";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { Panel } from "@/components/ui/Panel";
 import { cn } from "@/lib/cn";
-import { fmtLevel, fmtPct, fmtPrice, fmtSigned, fmtUtcTime } from "@/lib/format";
-import { planStatus, type PlanStatus } from "@/lib/risk";
-import type { PreviewSignal } from "@/lib/market-api";
+import { fmtLevel, fmtPct, fmtSigned, fmtUtcTime } from "@/lib/format";
 import type { Dict } from "@/lib/i18n/dictionary";
-import type { PlanPoint, Recommendation, TradePlan } from "@/lib/types";
-
-/* The five-step call, read as a diverging scale: red, neutral, green. */
-const SCALE: { key: Recommendation; idle: string; active: string }[] = [
-  { key: "strong_sell", idle: "bg-bear/40", active: "bg-bear" },
-  { key: "sell", idle: "bg-bear/20", active: "bg-bear" },
-  { key: "hold", idle: "bg-fg-3/30", active: "bg-fg-2" },
-  { key: "buy", idle: "bg-bull/20", active: "bg-bull" },
-  { key: "strong_buy", idle: "bg-bull/40", active: "bg-bull" },
-];
-
-const WORD_TONE: Record<Recommendation, string> = {
-  strong_sell: "text-bear",
-  sell: "text-bear",
-  hold: "text-fg",
-  buy: "text-bull",
-  strong_buy: "text-bull",
-};
-
-const STATUS: Record<PlanStatus, { Icon: LucideIcon; tone: string }> = {
-  watching: { Icon: Scale, tone: "text-fg-2" },
-  waiting: { Icon: Clock, tone: "text-risk" },
-  "in-zone": { Icon: CircleCheck, tone: "text-bull" },
-  "past-zone": { Icon: TriangleAlert, tone: "text-risk" },
-  invalidated: { Icon: OctagonX, tone: "text-bear" },
-  "target-hit": { Icon: Target, tone: "text-fg-2" },
-};
-
-/** Bullet marker colour: what costs money is red or amber, what pays is green. */
-const POINT_TONE: Partial<Record<PlanPoint["kind"], string>> = {
-  stop: "bg-bear",
-  "trade-now": "bg-risk",
-  target: "bg-bull",
-  "wait-zone": "bg-bull",
-  event: "bg-risk",
-};
-
-interface LadderRow {
-  key: string;
-  label: string;
-  tip?: React.ReactNode;
-  sortPrice: number;
-  display: string;
-  Icon: LucideIcon;
-  tone: string;
-  live?: boolean;
-}
-
-type PublicPlan = PreviewSignal["plan"];
-const hasLevels = (plan: TradePlan | PublicPlan): plan is TradePlan => "entryZone" in plan;
+import type { TradingMode } from "@/lib/signal/modes";
+import type { PreviewSetupState, SetupGate, SetupInfo, SetupState } from "@/lib/signal/setups/types";
+import type { PositionSizing } from "@/lib/types";
 
 interface VerdictPanelProps {
-  /** Full plan for signed-in users; levels are absent from the preview plan. */
-  plan: TradePlan | PublicPlan;
+  /** The setup engine's answer for the current mode (full or signed-out preview). */
+  setups: SetupState | PreviewSetupState;
+  /** The setup locked on this device (signed in), shown unchanged until its stop or target. */
+  locked: LockedSetup | null;
+  /** The last locked setup that ended, for a one-line result while waiting. */
+  finished: FinishedSetup | null;
+  /** Live price, for each level's distance. */
   price: number;
   asOf: string;
-  /** "futures" until a live trade lets the server shift levels onto spot. */
-  priceBasis: "spot" | "futures";
-  /** Rendered under the levels for signed-in users (the Trade now button). */
-  action?: React.ReactNode;
-  /** The trading mode these levels were built for. */
   mode: TradingMode;
-  /** Plain-language advice, shown right under the verdict scale (the Beginner Tip). */
+  /** Lot size for the locked setup's stop distance, when the user entered a balance. */
+  sizing?: PositionSizing;
+  /** The Trade now button for the locked setup (signed-in owner). */
+  action?: React.ReactNode;
+  /** Plain-language advice under the call (the Beginner Tip). */
   advisor?: React.ReactNode;
   className?: string;
 }
 
-export function VerdictPanel({ plan, price, asOf, priceBasis, action, advisor, mode, className }: VerdictPanelProps) {
+/**
+ * The decision, from the setup engine (lib/signal/setups), strict "set and forget":
+ *   - A setup is active: Buy or Sell with exactly one entry, stop loss and take
+ *     profit, locked on this device until price reaches the stop or the target.
+ *   - Otherwise "Саармаг (Хүлээх)" / "Neutral (Wait)": no levels at all, and what
+ *     was checked on each timeframe.
+ */
+export function VerdictPanel({ setups, locked, finished, price, asOf, mode, sizing, action, advisor, className }: VerdictPanelProps) {
   const { t } = useI18n();
   const v = t.verdict;
-  const label = t.rec[plan.recommendation];
-  const long = plan.direction === "long";
-  // Responses from before `brief` existed fall back to the server's English text.
-  const points = plan.brief?.points ?? [];
-  const headline = plan.brief ? v.headline(plan.brief.stage, plan.recommendation, long) : plan.headline;
-  const stage = plan.brief?.stage;
-  const showBullets = !plan.analysis || stage === "split" || stage === "preview";
+  const d = t.decision;
+  // Signed in: the locked setup decides. Signed out: the server's active setup, without levels.
+  const shown: SetupInfo | null = locked ?? (setups.setup && !("levels" in setups.setup) ? setups.setup : null);
+  const long = shown?.side === "long";
 
   return (
     <Panel
@@ -107,7 +55,7 @@ export function VerdictPanel({ plan, price, asOf, priceBasis, action, advisor, m
       meta={
         <>
           <span className="inline-flex items-center gap-1">
-            {v.timeframe(mode, plan.analysis?.technical.entryTf ?? "H1", "holdHours" in plan ? plan.holdHours : undefined)}
+            {t.mode.name[mode]}
             <InfoTip term={t.mode.name[mode]}>{t.mode.tip[mode]}</InfoTip>
           </span>
           <span>{v.updated(fmtUtcTime(asOf))}</span>
@@ -115,183 +63,182 @@ export function VerdictPanel({ plan, price, asOf, priceBasis, action, advisor, m
       }
       className={className}
     >
-      {/* The call */}
-      <div className="flex items-end justify-between gap-4">
-        <p
-          className={cn("text-6xl leading-[0.9] font-extrabold tracking-[-0.035em]", WORD_TONE[plan.recommendation])}
-          style={{ fontStretch: "125%" }}
-        >
-          {label}
-        </p>
-        <div className="text-right">
-          <p className="num text-2xl leading-none text-fg">
-            {plan.conviction}
-            <span className="text-sm text-fg-3">/100</span>
-          </p>
-          <p className="mt-1 inline-flex items-center gap-1 text-xs text-fg-3">
-            {v.conviction}
-            <InfoTip term={v.conviction}>{t.tip.conviction}</InfoTip>
-          </p>
-        </div>
-      </div>
+      <p
+        className={cn(
+          "font-extrabold tracking-[-0.035em]",
+          shown ? "text-6xl leading-[0.9]" : "text-4xl leading-none text-fg sm:text-5xl",
+          shown && (long ? "text-bull" : "text-bear"),
+        )}
+        style={{ fontStretch: "125%" }}
+      >
+        {shown ? d.side(long) : d.wait}
+      </p>
 
-      <ol className="mt-5 grid grid-cols-5 gap-0.5" aria-label={v.scaleLabel}>
-        {SCALE.map((s) => {
-          const active = s.key === plan.recommendation;
-          return (
-            <li key={s.key} aria-current={active ? "true" : undefined}>
-              <div className={cn("h-1.5 rounded-[2px]", active ? s.active : s.idle)} />
-              <p className={cn("mt-1.5 text-2xs", active ? "font-semibold text-fg" : "text-fg-3")}>{t.rec[s.key]}</p>
-            </li>
-          );
-        })}
-      </ol>
-
-      {advisor && <div className="mt-5">{advisor}</div>}
-
-      {/* The why. With the agents' analysis, the entry-zone card below explains a Buy or Sell;
-          the bullets stay for Hold (both sides' watch levels) and signed-out previews. */}
-      <div className="mt-5 max-w-prose">
-        <p className="text-base font-semibold text-fg">{headline}</p>
-        {showBullets && points.length > 0 ? (
-          <ul className="mt-2 space-y-1.5 text-sm leading-snug text-fg-2">
-            {points.map((p, i) => (
-              <li key={i} className="flex gap-2.5">
-                <span
-                  aria-hidden
-                  className={cn("mt-[0.45rem] size-1.5 shrink-0 rounded-full", POINT_TONE[p.kind] ?? "bg-fg-3")}
-                />
-                <span>{v.point(p)}</span>
-              </li>
-            ))}
-          </ul>
-        ) : !plan.analysis ? (
-          <p className="mt-1 text-sm leading-relaxed text-fg-2">{plan.rationale}</p>
-        ) : null}
-      </div>
-
-      {plan.analysis && <EntryZoneCard plan={plan} price={price} mode={mode} className="mt-4" />}
-
-      {hasLevels(plan) ? (
+      {shown ? (
         <>
-          <PlanLevels plan={plan} price={price} t={t} />
-          {action}
-          <p className="mt-3 text-xs text-fg-3">
-            {v.recalc}
-            {priceBasis === "futures" && v.futuresNote}
-          </p>
+          <div className="mt-3 text-sm">
+            <p className="font-semibold text-fg">
+              {d.pattern[shown.pattern](long)} <span className="font-normal text-fg-3">· {d.source[shown.pattern]}</span>
+            </p>
+            <p className="mt-0.5 text-xs text-fg-3">{d.triggered(shown.tf, shown.directionTf, fmtUtcTime(shown.triggeredAt))}</p>
+          </div>
+
+          {advisor && <div className="mt-5">{advisor}</div>}
+
+          {locked ? (
+            <>
+              <SetupCard setup={locked} price={price} sizing={sizing} t={t} />
+              {action}
+            </>
+          ) : (
+            <LockedOverlay className="mt-5">
+              <SetupPlaceholder t={t} />
+            </LockedOverlay>
+          )}
         </>
       ) : (
-        <LockedOverlay className="mt-5">
-          <LadderPlaceholder t={v} />
-        </LockedOverlay>
+        <WaitState gates={setups.gates} finished={finished} t={t} />
       )}
     </Panel>
   );
 }
 
-/** Live status line and the price ladder. Only rendered when the server sent levels. */
-function PlanLevels({ plan, price, t }: { plan: TradePlan; price: number; t: Dict }) {
-  const v = t.verdict;
-  const statusKey = planStatus(price, plan);
-  const status = STATUS[statusKey];
-  const isLong = plan.direction === "long";
-  // Distance still to travel before price reaches the zone.
-  const toZone = isLong ? price - plan.entryZone.high : plan.entryZone.low - price;
-  // The entry-zone card shows the live status; older responses without it keep this line.
-  const showStatus = !plan.analysis;
-
-  // The trade plan as a price ladder, highest first, with the live market slotted in.
-  const rows: LadderRow[] = [
-    { key: "tp2", label: v.takeProfit2, sortPrice: plan.takeProfit[1], display: fmtLevel(plan.takeProfit[1]), Icon: Target, tone: "text-bull" },
-    {
-      key: "tp1",
-      label: v.takeProfit1,
-      tip: <InfoTip term={v.takeProfit1}>{t.tip.takeProfit}</InfoTip>,
-      sortPrice: plan.takeProfit[0],
-      display: fmtLevel(plan.takeProfit[0]),
-      Icon: Target,
-      tone: "text-bull",
-    },
-    { key: "mkt", label: v.market, sortPrice: price, display: fmtPrice(price), Icon: Radio, tone: "text-fg", live: true },
-    {
-      key: "entry",
-      label: v.entryZone,
-      tip: <InfoTip term={v.entryZone}>{t.tip.entryZone}</InfoTip>,
-      sortPrice: plan.entryZone.high,
-      display: `${fmtLevel(plan.entryZone.low)}–${fmtLevel(plan.entryZone.high)}`,
-      Icon: Crosshair,
-      tone: "text-bull",
-    },
-    {
-      key: "sl",
-      label: v.stopLoss,
-      tip: <InfoTip term={v.stopLoss}>{t.tip.stopLoss}</InfoTip>,
-      sortPrice: plan.stopLoss,
-      display: fmtLevel(plan.stopLoss),
-      Icon: OctagonX,
-      tone: "text-bear",
-    },
-  ];
-  rows.sort((a, b) => b.sortPrice - a.sortPrice);
-
+/** No setup: no levels, protect capital, and what each timeframe showed. */
+function WaitState({ gates, finished, t }: { gates: SetupGate[]; finished: FinishedSetup | null; t: Dict }) {
+  const d = t.decision;
   return (
     <>
-      {showStatus && (
-        <p className={cn("mt-4 flex items-center gap-2 text-sm", status.tone)}>
-          <status.Icon aria-hidden className="size-4 shrink-0" />
-          <span>
-            {v.status[statusKey](isLong)}
-            {statusKey === "waiting" && (
-              <span className="text-fg-2">
-                , <span className="num">{toZone.toFixed(2)}</span> {v.toGo}
-              </span>
-            )}
-          </span>
+      {finished && (
+        <p className={cn("mt-4 flex items-center gap-2 text-sm", finished.outcome === "target" ? "text-bull" : "text-bear")}>
+          {finished.outcome === "target" ? <CircleCheck aria-hidden className="size-4" /> : <OctagonX aria-hidden className="size-4" />}
+          {d.finished(finished.outcome === "target")}
         </p>
       )}
+      <section
+        aria-labelledby="wait-title"
+        // Announce the switch to Wait when a setup ends.
+        aria-live="polite"
+        className="mt-5 rounded-xl border border-info/30 bg-info/10 px-4 py-3.5"
+      >
+        <h3 id="wait-title" className="flex items-center gap-2 text-sm font-semibold text-info">
+          <ShieldAlert aria-hidden className="size-4 shrink-0" />
+          {d.waitHeadline}
+        </h3>
+        <p className="mt-1.5 text-sm leading-relaxed text-fg">{d.waitBody}</p>
+      </section>
 
-      <table className="mt-5 w-full text-sm">
-        <caption className="sr-only">{v.levelsCaption}</caption>
-        <thead>
-          <tr className="text-left text-2xs text-fg-3">
-            <th scope="col" className="pb-2 font-normal">{v.level}</th>
-            <th scope="col" className="pb-2 text-right font-normal">{v.price}</th>
-            <th scope="col" className="hidden pb-2 text-right font-normal sm:table-cell">{v.fromMarket}</th>
+      <section aria-labelledby="gates-title" className="mt-4">
+        <h3 id="gates-title" className="text-xs font-semibold tracking-wide text-fg-2 uppercase">
+          {d.gatesTitle}
+        </h3>
+        <ul className="mt-2 divide-y divide-line rounded-lg border border-line text-sm">
+          {gates.map((g) => (
+            <li key={g.tf} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 px-3 py-2">
+              <span className="text-fg-2">{d.gateChart(g.tf, g.directionTf)}</span>
+              {g.data ? (
+                <span className="num text-xs text-fg-3">
+                  <span className={cn("font-semibold", g.trend === "up" ? "text-bull" : g.trend === "down" ? "text-bear" : "text-fg-2")}>
+                    {d.gateTrend[g.trend]}
+                  </span>
+                  {" · "}
+                  {d.gateAdx(g.adx === null ? "—" : g.adx.toFixed(0), g.adxRising)}
+                  {" · "}
+                  {d.gateTradeAdx(g.tradeAdx === null ? "—" : g.tradeAdx.toFixed(0))}
+                </span>
+              ) : (
+                <span className="text-xs text-risk">{d.noData}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2 text-xs leading-relaxed text-fg-3">{d.rule}</p>
+      </section>
+    </>
+  );
+}
+
+/** The one locked setup: entry, stop loss, take profit, reward to risk, the lot size and the set-and-forget rule. */
+function SetupCard({ setup, price, sizing, t }: { setup: LockedSetup; price: number; sizing?: PositionSizing; t: Dict }) {
+  const d = t.decision;
+  const v = t.verdict;
+  const long = setup.side === "long";
+  const rows: { key: string; label: string; tip?: string; value: number; Icon: LucideIcon; tone: string }[] = [
+    { key: "tp", label: d.takeProfit, tip: t.tip.takeProfit, value: setup.levels.takeProfit, Icon: Target, tone: "text-bull" },
+    { key: "entry", label: d.entry, value: setup.levels.entry, Icon: Crosshair, tone: long ? "text-bull" : "text-bear" },
+    { key: "sl", label: d.stopLoss, tip: t.tip.stopLoss, value: setup.levels.stopLoss, Icon: OctagonX, tone: "text-bear" },
+  ];
+  // Highest price first, like the chart: a long's target is on top, a short's at the bottom.
+  rows.sort((a, b) => b.value - a.value);
+
+  return (
+    <section
+      aria-labelledby="setup-title"
+      className={cn("mt-5 overflow-hidden rounded-xl border bg-raised/40", long ? "border-bull/35" : "border-bear/35")}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3.5">
+        <h3 id="setup-title" className="text-xs font-semibold tracking-wide text-fg-2 uppercase">
+          {d.setupTitle}
+        </h3>
+        <span className="num rounded bg-bull/15 px-1.5 py-0.5 text-2xs font-semibold text-bull">
+          {d.rr} {setup.levels.rewardToRisk.toFixed(1)} : 1
+        </span>
+      </div>
+
+      <table className="mt-2 w-full text-sm">
+        <caption className="sr-only">{d.setupTitle}</caption>
+        <thead className="sr-only">
+          <tr>
+            <th scope="col">{v.level}</th>
+            <th scope="col">{v.price}</th>
+            <th scope="col">{v.fromMarket}</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => {
-            const diff = r.sortPrice - price;
+            const diff = r.value - price;
             return (
-              <tr key={r.key} className={cn("border-t border-line", r.live && "bg-raised")}>
-                <th scope="row" className="py-2.5 pl-0 text-left font-normal">
-                  <span className={cn("flex items-center gap-2 whitespace-nowrap", r.live ? "pl-2 font-medium text-fg" : "text-fg-2")}>
+              <tr key={r.key} className="border-t border-line">
+                <th scope="row" className="py-2.5 pl-4 text-left font-normal">
+                  <span className="flex items-center gap-2 whitespace-nowrap text-fg-2">
                     <r.Icon aria-hidden className={cn("size-3.5 shrink-0", r.tone)} />
                     {r.label}
-                    {r.tip}
+                    {r.tip && <InfoTip term={r.label}>{r.tip}</InfoTip>}
                   </span>
                 </th>
-                <td className={cn("num py-2.5 text-right text-fg", r.live && "pr-2 sm:pr-0")}>{r.display}</td>
-                <td className={cn("num hidden py-2.5 text-right text-xs text-fg-3 sm:table-cell", r.live && "pr-2")}>
-                  {r.live ? v.live : `${fmtSigned(diff)} (${fmtPct((diff / price) * 100)})`}
+                <td className="num py-2.5 pr-4 text-right text-base font-semibold text-fg sm:pr-2">{fmtLevel(r.value)}</td>
+                <td className="num hidden py-2.5 pr-4 text-right text-xs text-fg-3 sm:table-cell">
+                  {fmtSigned(diff)} ({fmtPct((diff / price) * 100)})
                 </td>
               </tr>
             );
           })}
         </tbody>
       </table>
-    </>
+
+      {sizing && (
+        <p className={cn("border-t border-line px-4 py-2.5 text-sm", sizing.highRisk ? "text-bear" : "text-fg")}>
+          <span className="num font-semibold">{d.lots(sizing.lots.toFixed(2))}</span>
+        </p>
+      )}
+
+      <p className="border-t border-line px-4 py-2.5 text-xs text-fg-3">{d.lockedNote}</p>
+
+      {/* The set-and-forget rule, next to the levels it applies to */}
+      <p role="note" className="flex items-start gap-2 border-t border-risk/30 bg-risk/10 px-4 py-3 text-sm leading-snug text-fg">
+        <span aria-hidden>🔒</span>
+        <span>{d.lock}</span>
+      </p>
+    </section>
   );
 }
 
-/** Shape of the ladder for the locked view. Holds no real numbers. */
-function LadderPlaceholder({ t }: { t: Dict["verdict"] }) {
+/** Shape of the setup for the locked (signed-out) view. Holds no real numbers. */
+function SetupPlaceholder({ t }: { t: Dict }) {
+  const d = t.decision;
   const rows: [string, LucideIcon, string][] = [
-    [t.takeProfit2, Target, "text-bull"],
-    [t.takeProfit1, Target, "text-bull"],
-    [t.entryZone, Crosshair, "text-bull"],
-    [t.stopLoss, OctagonX, "text-bear"],
+    [d.takeProfit, Target, "text-bull"],
+    [d.entry, Crosshair, "text-fg-2"],
+    [d.stopLoss, OctagonX, "text-bear"],
   ];
   return (
     <div className="text-sm">
@@ -304,6 +251,7 @@ function LadderPlaceholder({ t }: { t: Dict["verdict"] }) {
           <span className="num text-fg">0,000.00</span>
         </div>
       ))}
+      <p className="pt-2 text-xs text-fg-3">{d.signIn}</p>
     </div>
   );
 }

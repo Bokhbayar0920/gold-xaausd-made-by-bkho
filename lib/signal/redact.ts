@@ -21,9 +21,10 @@ export function toFullResponse(signal: FullSignal): FullSignal {
  *     EMA's price in the ticker trend line (it can be a target)
  *   - every section and condition that quotes a level
  *   - the agents' source ranges, the distance to the zone and the $ risk
+ *   - the active setup's entry, stop loss and take profit
  */
 export function toPreview(signal: FullSignal): PreviewSignal {
-  const { plan, scenarios: _scenarios, preview, reasoning, score, technicals, market, access: _access, ...rest } = signal;
+  const { plan, scenarios: _scenarios, preview, reasoning, score, technicals, market, access: _access, setups, ...rest } = signal;
   // `brief` quotes levels and `holdHours` follows from them: both are replaced or dropped.
   const { entryZone: _zone, takeProfit: _tp, stopLoss: _sl, brief: _brief, holdHours: _hold, analysis, ...publicPlan } = plan;
   const byId = new Map(score.components.map((c) => [c.id as string, c]));
@@ -31,6 +32,8 @@ export function toPreview(signal: FullSignal): PreviewSignal {
   return {
     ...rest,
     access: "preview",
+    // The call, pattern and timeframe stay; entry, stop and target go.
+    setups: { ...setups, setup: setups.setup ? (({ levels: _levels, ...info }) => info)(setups.setup) : null },
     market: {
       ...market,
       trend: {

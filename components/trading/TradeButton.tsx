@@ -9,13 +9,13 @@ import { DAILY_LOSS_HEADER } from "@/lib/mt5-api";
 import { fitToBudget } from "@/lib/sizing-input";
 import { fmtPrice, fmtUsd } from "@/lib/format";
 import type { TradeConfirmResponse, TradePreviewResponse, TradeRequest } from "@/lib/trading-api";
-import type { OrderType } from "@/lib/trading/order-plan";
 import type { TradingMode } from "@/lib/signal/modes";
-import type { TradePlan } from "@/lib/types";
+import type { ActiveSetup } from "@/lib/signal/setups/types";
 import { useTrading } from "./TradingProvider";
 
 interface TradeButtonProps {
-  plan: TradePlan;
+  /** The locked setup: the only thing this button can trade. */
+  setup: ActiveSetup;
   /** Default size: the position size selected on the dashboard. */
   lots: number;
   /** The risk agent's lot size for the user's balance and risk %; preferred over `lots` when given. */
@@ -27,10 +27,11 @@ interface TradeButtonProps {
 }
 
 /**
- * "Trade now" for the active signal. Opens a review step showing the exact
- * order the server will send; nothing is placed until the user confirms.
+ * "Trade now" for the locked setup. Opens a review step showing the exact
+ * market order the server will send (the setup's fixed stop and target);
+ * nothing is placed until the user confirms.
  */
-export function TradeButton({ plan, lots, recommendedLots, riskBudget, getSignalParams }: TradeButtonProps) {
+export function TradeButton({ setup, lots, recommendedLots, riskBudget, getSignalParams }: TradeButtonProps) {
   const { broker, openBrokerSettings } = useTrading();
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
@@ -38,21 +39,19 @@ export function TradeButton({ plan, lots, recommendedLots, riskBudget, getSignal
   const data = broker.status === "ready" ? broker.data : null;
   // The bridge trades the owner's MT5 account: everyone else doesn't see the button at all.
   if (broker.status === "signed-out" || (data && !data.allowed)) return null;
-  const hold = plan.recommendation === "hold";
-  const isBuy = plan.direction === "long";
+  const isBuy = setup.side === "long";
 
   // For the owner the button is always visible, so it never silently disappears: when it
   // can't be used, it's disabled and says why.
   let note: string | null = null;
   let onClick = () => setOpen(true);
-  if (hold) note = t.trade.holdNote;
-  else if (broker.status === "loading") note = t.trade.checking;
+  if (broker.status === "loading") note = t.trade.checking;
   else if (broker.status === "error") note = broker.error;
   else if (data && !data.ready) {
     note = data.message;
     onClick = openBrokerSettings;
   }
-  const disabled = hold || broker.status !== "ready" || !data?.configured;
+  const disabled = broker.status !== "ready" || !data?.configured;
 
   return (
     <div className="mt-5">
@@ -62,20 +61,16 @@ export function TradeButton({ plan, lots, recommendedLots, riskBudget, getSignal
         disabled={disabled}
         className={cn(
           "flex w-full items-center justify-center gap-2 rounded-md py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-          hold
-            ? "bg-raised text-fg-2"
-            : isBuy
-              ? "bg-bull text-bull-ink hover:bg-bull/90"
-              : "bg-bear text-white hover:bg-bear/90",
+          isBuy ? "bg-bull text-bull-ink hover:bg-bull/90" : "bg-bear text-white hover:bg-bear/90",
         )}
       >
         <Zap aria-hidden className="size-4" />
-        {hold ? t.trade.holdButton : t.trade.button(isBuy)}
+        {t.trade.button(isBuy)}
       </button>
       {note && <p className="mt-2 text-xs text-fg-3">{note}</p>}
-      {open && !hold && data?.ready && (
+      {open && data?.ready && (
         <TradeDialog
-          plan={plan}
+          setup={setup}
           defaultLots={Math.min(recommendedLots ?? lots, data.maxLots)}
           maxLots={data.maxLots}
           riskBudget={riskBudget}
@@ -100,7 +95,7 @@ type Step =
   | { kind: "result"; result: TradeConfirmResponse };
 
 function TradeDialog({
-  plan,
+  setup,
   defaultLots,
   maxLots,
   riskBudget,
@@ -108,7 +103,7 @@ function TradeDialog({
   getSignalParams,
   onClose,
 }: {
-  plan: TradePlan;
+  setup: ActiveSetup;
   defaultLots: number;
   maxLots: number;
   riskBudget?: number;
@@ -120,7 +115,6 @@ function TradeDialog({
   const { t } = useI18n();
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const [orderType, setOrderType] = useState<OrderType>("limit");
   const [lots, setLots] = useState(String(defaultLots));
   const [step, setStep] = useState<Step>({ kind: "setup" });
   const [busy, setBusy] = useState(false);
@@ -135,7 +129,8 @@ function TradeDialog({
 
   const request = (mode: TradeRequest["mode"], extra: Partial<TradeRequest> = {}): TradeRequest => ({
     mode,
-    orderType,
+    setupId: setup.id,
+    orderType: "market",
     lots: Number(lots),
     ...getSignalParams(),
     ...extra,
@@ -172,7 +167,7 @@ function TradeDialog({
     }
   };
 
-  const isBuy = plan.direction === "long";
+  const isBuy = setup.side === "long";
   const Dir = isBuy ? ArrowUpRight : ArrowDownRight;
 
   return (
@@ -196,26 +191,7 @@ function TradeDialog({
 
         {step.kind === "setup" && (
           <div className="mt-4 space-y-4">
-            <fieldset>
-              <legend className="text-xs text-fg-2">Order type</legend>
-              <div className="mt-1 grid grid-cols-2 gap-2">
-                {(["limit", "market"] as const).map((t) => (
-                  <label
-                    key={t}
-                    className={cn(
-                      "cursor-pointer rounded-md border p-3 text-sm",
-                      orderType === t ? "border-fg-2 bg-raised" : "border-line hover:border-line-strong",
-                    )}
-                  >
-                    <input type="radio" name="order-type" value={t} checked={orderType === t} onChange={() => setOrderType(t)} className="sr-only" />
-                    <span className="font-medium text-fg">{t === "limit" ? "Limit at entry" : "Market now"}</span>
-                    <span className="mt-0.5 block text-xs text-fg-3">
-                      {t === "limit" ? "Waits for the entry zone, as the signal plans" : "Only while price is inside the entry zone"}
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            <p className="text-xs leading-relaxed text-fg-2">{t.trade.setupNote}</p>
             <div>
               <label htmlFor={`${titleId}-lots`} className="text-xs text-fg-2">
                 Size in lots <span className="text-fg-3">(your limit: {maxLots})</span>
@@ -247,16 +223,14 @@ function TradeDialog({
           <div className="mt-4">
             <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
               <dt className="text-fg-3">Order</dt>
-              <dd className="text-right text-fg">
-                {step.preview.order.orderType === "limit" ? `${isBuy ? "Buy" : "Sell"} limit` : `${isBuy ? "Buy" : "Sell"} at market`}
-              </dd>
+              <dd className="text-right text-fg">{isBuy ? "Buy" : "Sell"} at market</dd>
               <dt className="text-fg-3">Size</dt>
               <dd className="num text-right text-fg">{step.preview.order.volume} lot</dd>
-              <dt className="text-fg-3">{step.preview.order.openPrice === null ? "Price now" : "Entry"}</dt>
+              <dt className="text-fg-3">Price now</dt>
               <dd className="num text-right text-fg">{fmtPrice(step.preview.order.referencePrice)}</dd>
               <dt className="text-fg-3">Stop loss</dt>
               <dd className="num text-right text-bear">{fmtPrice(step.preview.order.stopLoss)}</dd>
-              <dt className="text-fg-3">Take profit (TP1)</dt>
+              <dt className="text-fg-3">Take profit</dt>
               <dd className="num text-right text-bull">{fmtPrice(step.preview.order.takeProfit)}</dd>
               <dt className="text-fg-3">Loss if stopped</dt>
               <dd className="num text-right text-bear">−{fmtUsd(step.preview.order.riskAmount)}</dd>
@@ -274,14 +248,6 @@ function TradeDialog({
                 <>
                   <dt className="text-fg-3">Your risk budget</dt>
                   <dd className="num text-right text-fg-2">{fmtUsd(riskBudget)}</dd>
-                </>
-              )}
-              {step.preview.order.expiresAt && (
-                <>
-                  <dt className="text-fg-3">Cancels if not filled by</dt>
-                  <dd className="num text-right text-fg-2">
-                    {new Date(step.preview.order.expiresAt).toLocaleString("en-US", { weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" })} UTC
-                  </dd>
                 </>
               )}
             </dl>
@@ -337,11 +303,6 @@ function TradeDialog({
                 error.message
               )}
             </p>
-            {error.code === "USE_MARKET" && step.kind === "setup" && (
-              <button type="button" onClick={() => { setOrderType("market"); setError(null); }} className="mt-2 text-xs text-fg-2 underline-offset-2 hover:text-fg hover:underline">
-                Switch to a market order
-              </button>
-            )}
           </div>
         )}
       </div>
@@ -350,9 +311,9 @@ function TradeDialog({
 }
 
 /**
- * The lot size was planned from the zone's middle and a 100 oz contract. The broker's preview
- * prices the real order: a market fill away from the middle, or a contract that isn't 100 oz,
- * can lose more than the budget at the stop. Say so, and offer the size that fits.
+ * The lot size was planned from the setup's entry and a 100 oz contract. The broker's preview
+ * prices the real order: a fill away from the entry, or a contract that isn't 100 oz, can lose
+ * more than the budget at the stop. Say so, and offer the size that fits.
  */
 function BudgetCheck({
   order,
@@ -374,7 +335,7 @@ function BudgetCheck({
         <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-bear" />
         <span>
           This order loses {fmtUsd(order.riskAmount)} if stopped, more than your {fmtUsd(budget)} budget
-          {order.openPrice === null ? ": a market order is measured from today's price, not the middle of the zone." : ": your broker's contract or price differs from the plan."}
+          {": the order is measured from today's price and your broker's contract, not the setup's entry."}
         </span>
       </p>
       {fit >= 0.01 ? (

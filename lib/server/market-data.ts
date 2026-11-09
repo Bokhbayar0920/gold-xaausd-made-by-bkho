@@ -5,6 +5,7 @@
  * /api/macro and /api/signal read the same Yahoo snapshot within each
  * cache window instead of calling each other over HTTP.
  */
+import { rebucket, TIMEFRAME_SECONDS, type ChartTimeframe } from "../candles";
 import type { DailyQuote, MacroKey } from "../market-api";
 import type { Candle } from "../types";
 import { fetchChart, toCandles, toDailyCandles, toDailyQuote, toHourlyCandles } from "../yahoo";
@@ -57,6 +58,43 @@ export async function getGoldIntraday(tf: keyof typeof INTRADAY): Promise<Candle
   const spec = INTRADAY[tf];
   const chart = await fetchChart(GOLD_TICKER, { interval: spec.interval, range: spec.range, includePrePost: "false" }, spec.revalidate);
   return toCandles(chart, spec.seconds);
+}
+
+/**
+ * History for the chart's timeframe selector (1H keeps using getGoldHourly).
+ * Yahoo has no 4-hour bars, so 4H is built from 60 days of H1. Ranges are the
+ * shortest that fill the chart, inside Yahoo's limits (1m: 7 days, 5m-30m: 60).
+ */
+const CHART_SOURCES: Record<Exclude<ChartTimeframe, "1H">, { interval: string; range: string; revalidate: number }> = {
+  "1m": { interval: "1m", range: "1d", revalidate: 30 },
+  "5m": { interval: "5m", range: "5d", revalidate: 60 },
+  "15m": { interval: "15m", range: "5d", revalidate: 60 },
+  "30m": { interval: "30m", range: "1mo", revalidate: 120 },
+  "4H": { interval: "1h", range: "60d", revalidate: DAILY_REVALIDATE },
+  "1D": { interval: "1d", range: "2y", revalidate: DAILY_REVALIDATE },
+  "1W": { interval: "1wk", range: "5y", revalidate: DAILY_REVALIDATE },
+};
+
+export const chartRevalidate = (tf: Exclude<ChartTimeframe, "1H">) => CHART_SOURCES[tf].revalidate;
+
+export async function getGoldChart(tf: Exclude<ChartTimeframe, "1H">): Promise<GoldHourly> {
+  const spec = CHART_SOURCES[tf];
+  const chart = await fetchChart(GOLD_TICKER, { interval: spec.interval, range: spec.range, includePrePost: "false" }, spec.revalidate);
+  const period = TIMEFRAME_SECONDS[tf];
+  // Clean on the source grid first, then roll up when the chart wants longer bars. Weekly bars
+  // are cleaned on the daily grid: a 7-day grid from UNIX time 0 starts on Thursdays, which
+  // would file each week under the wrong Monday.
+  const source = toCandles(chart, tf === "4H" ? 3600 : tf === "1W" ? 86_400 : period);
+  const candles = tf === "4H" || tf === "1W" ? rebucket(source, period) : source;
+  const lastBar = candles[candles.length - 1];
+  if (!lastBar) throw new Error("Yahoo Finance returned no gold candles.");
+  return {
+    ticker: GOLD_TICKER,
+    name: chart.meta.shortName ?? "Gold futures",
+    lastPrice: chart.meta.regularMarketPrice ?? lastBar.close,
+    asOf: new Date((chart.meta.regularMarketTime ?? lastBar.time) * 1000).toISOString(),
+    candles,
+  };
 }
 
 /** About 60 days of H1, which swing mode aggregates into H4 structure. */

@@ -100,6 +100,44 @@ async function staleWhileRevalidate(request, event) {
   return refresh;
 }
 
+/*
+ * Trade alerts. The open dashboard shows them through this worker (hooks/useSetupAlerts.ts;
+ * Android Chrome allows nothing else), and the server pushes them here when the dashboard
+ * is closed (lib/server/alert-dispatch.ts). Both use the setup id as the tag, so a device
+ * that gets both shows one. Tapping one focuses an open dashboard, or opens it.
+ */
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { body: event.data ? event.data.text() : "" };
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || "XAU/USD Trade Alert", {
+      body: data.body || "",
+      tag: data.tag || "gold-desk-alert",
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      requireInteraction: true,
+      data: { url: data.url || "/" },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || "/", self.location.origin).href;
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const open = windows.find((w) => new URL(w.url).origin === self.location.origin);
+      if (open) return open.focus();
+      return self.clients.openWindow(target);
+    })(),
+  );
+});
+
 /** Drop the oldest entries beyond the limit (cache keys come back in insertion order). */
 async function trim(cache) {
   const keys = await cache.keys();

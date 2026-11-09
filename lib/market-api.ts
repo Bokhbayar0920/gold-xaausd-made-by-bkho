@@ -2,6 +2,8 @@
  * Response shapes of our own API routes (app/api/*). Shared by the route
  * handlers that build them and the hooks that read them.
  */
+import type { ChartTimeframe } from "./candles";
+import type { PreviewSetupState, SetupState } from "./signal/setups/types";
 import type { DisplayDriver } from "./macro";
 import type { TradingMode } from "./signal/modes";
 import type {
@@ -65,6 +67,11 @@ export interface FullSignal {
   market: MarketSnapshot;
   plan: TradePlan;
   scenarios: ScenarioSet;
+  /**
+   * The trade decision: one active setup from the pattern engine (Murphy, Lien, Brooks,
+   * Bulkowski; lib/signal/setups), or "wait". The score and plan above are context.
+   */
+  setups: SetupState;
   technicals: TechnicalSignal[];
   fundamentals: DisplayDriver[];
   reasoning: Reasoning;
@@ -85,9 +92,11 @@ export interface FullSignal {
  * What signed-out visitors receive: the call, score and evidence, with
  * every exact level removed on the server (not just hidden in the UI).
  */
-export interface PreviewSignal extends Omit<FullSignal, "access" | "plan" | "scenarios" | "preview"> {
+export interface PreviewSignal extends Omit<FullSignal, "access" | "plan" | "scenarios" | "preview" | "setups"> {
   access: "preview";
   plan: Omit<TradePlan, "entryZone" | "takeProfit" | "stopLoss" | "holdHours">;
+  /** Buy, sell or wait, the pattern and timeframe; never the entry, stop or target. */
+  setups: PreviewSetupState;
 }
 
 /** GET /api/signal?shift=<spot − futures>&spot=<live price>, with an optional Bearer token. */
@@ -102,7 +111,8 @@ export interface CandlesResponse {
   ticker: string; // "GC=F"
   name: string; // "Gold Dec 26"
   source: "Yahoo Finance";
-  interval: "1h";
+  /** The candle length: "1H" for the default 7-day history, otherwise the chart's selected timeframe. */
+  interval: ChartTimeframe;
   /** Latest Yahoo quote for the ticker (futures, ~10 min delayed). */
   lastPrice: number;
   asOf: string; // ISO

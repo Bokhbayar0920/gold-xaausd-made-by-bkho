@@ -29,3 +29,6 @@ venv/
 .DS_Store
 Thumbs.db
 npm-debug.log*
+
+# Reference books (copyrighted PDFs): never commit
+pdf books/

@@ -69,6 +69,24 @@ export interface PlanInput {
 
 const fail = (code: string, message: string): PlanResult => ({ ok: false, code, message });
 
+/** Order size: rounded down to the symbol's step, then every cap applied. Shared with setup orders. */
+export function sizeVolume(
+  lots: number,
+  maxLots: number,
+  spec: SymbolSpec,
+): { ok: true; volume: number } | { ok: false; code: string; message: string } {
+  const cap = Math.min(maxLots, spec.maxVolume);
+  const steps = Math.floor(lots / spec.volumeStep + 1e-9);
+  const volume = Math.round(steps * spec.volumeStep * 100) / 100;
+  if (!(volume >= spec.minVolume)) {
+    return { ok: false, code: "VOLUME_TOO_SMALL", message: `The smallest order your broker accepts is ${spec.minVolume} lot.` };
+  }
+  if (volume > cap) {
+    return { ok: false, code: "VOLUME_TOO_LARGE", message: `Your order size limit is ${cap} lot. Lower the size or raise the limit in Broker settings.` };
+  }
+  return { ok: true, volume };
+}
+
 export function planOrder(input: PlanInput): PlanResult {
   const { plan, quote, spec } = input;
   if (plan.recommendation === "hold") return fail("NO_SIGNAL", "The signal is Hold, so there's no trade to place.");
@@ -122,14 +140,9 @@ export function planOrder(input: PlanInput): PlanResult {
   if (!stopOk) return fail("STOP_INVALID", "Price has already reached the stop level. This setup is no longer valid.");
   if (!targetOk) return fail("TARGET_INVALID", "Price has already reached the target. This setup is no longer valid.");
 
-  // Volume: round down to the step, then apply every cap.
-  const cap = Math.min(input.maxLots, spec.maxVolume);
-  const steps = Math.floor(input.lots / spec.volumeStep + 1e-9);
-  const volume = Math.round(steps * spec.volumeStep * 100) / 100;
-  if (!(volume >= spec.minVolume)) {
-    return fail("VOLUME_TOO_SMALL", `The smallest order your broker accepts is ${spec.minVolume} lot.`);
-  }
-  if (volume > cap) return fail("VOLUME_TOO_LARGE", `Your order size limit is ${cap} lot. Lower the size or raise the limit in Broker settings.`);
+  const sized = sizeVolume(input.lots, input.maxLots, spec);
+  if (!sized.ok) return sized;
+  const volume = sized.volume;
 
   const units = volume * spec.contractSize;
   const expiryHours = input.expiryHours ?? 48;

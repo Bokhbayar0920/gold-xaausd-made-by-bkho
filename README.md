@@ -162,6 +162,38 @@ Shown on the dashboard only to a user who may trade, with the bridge configured.
 
 **If the bridge is unreachable,** the kill switch can't reach MT5 either. Close positions in the MT5 terminal directly.
 
+## Trade alerts (`hooks/useSetupAlerts.ts`)
+
+The 🔔 next to the chart's timeframe buttons turns alerts on or off (off by default; the choice is remembered on the device). Turning it on asks for notification permission.
+
+- **When:** the moment a setup is locked, which only happens when nothing was locked before: the dashboard going from *Саармаг (Хүлээх)* to Buy or Sell. Every setup already has reward at least twice the risk.
+- **Once per setup:** alerted setup ids are remembered on the device, also while muted, so reloads, a second tab or unmuting later never repeat one. A setup first seen long after it triggered (more than two of its bars, at least 15 minutes) doesn't ring.
+- **Browser / phone:** title "🚨 XAU/USD High-Probability Trade Alert", body `[BUY] Entry: … | SL: … | TP: … (R:R …)`. Shown through the service worker (`public/sw.js`, which Android Chrome requires; tapping it opens the dashboard), or the page's Notification API in development. On iPhone, notifications need Gold Desk added to the Home Screen.
+- **Telegram:** for the owner, `/api/telegram-alert` sends the same setup to `TELEGRAM_CHAT_ID`. The setup is checked field by field (`lib/alerts.ts`: known values, finite numbers, reward ≥ 2× risk) and the message is built on the server, so a request can't make the bot say anything else; one message per setup, at most 6 a minute.
+- **Limit:** alerts come from the dashboard, so it has to be open (a background tab or the installed app in the background works until the phone suspends it). Alerts with the app closed would need a scheduled job that runs the setup engine on the server (for example a Cloudflare Worker cron calling a protected endpoint); that isn't built.
+
+## Trade decision: the setup engine (`lib/signal/setups`)
+
+The Buy / Sell / **Саармаг (Хүлээх)** decision, the levels on the chart and what *Trade now* places all come from one place: a pattern engine built from Murphy, Lien, Brooks and Bulkowski. The score, gauge and evidence panels below are context; they don't trigger trades.
+
+| Setup | Source | Trigger (bar close) | Stop | Target |
+|---|---|---|---|---|
+| Flag / pennant | Murphy ch. 6, Bulkowski ch. 21/34 | first close above a 3–15 bar flag after a sharp pole (≥ 3 ATR, ≤ 12 bars), flag retracing ≤ ½ the pole | under the flag | flag low + pole (Bulkowski's measure rule) |
+| False-breakout filter | Lien | new 20-bar high, a 2-bar low within 3 bars, a close back above within 3 bars | under the shakeout low | 2 × risk |
+| Perfect order | Lien | 10 > 20 > 50 > 100 > 200 SMAs, 5 bars after they first line up | formation bar's low | 2 × risk |
+| Spike + High 1 | Brooks ch. 2, 7 | 3+ strong bars through the 20-bar high, a 1–2 bar pullback above the breakout, close above the pullback | under the pullback | spike measured move |
+| High 2 at the 20 EMA | Brooks ch. 17, 25 | two-legged pullback reaching the EMA, bull signal bar, close above it | under the signal bar | leg 1 = leg 2 |
+
+Shorts are the same rules on the price series turned upside down.
+
+**Gates** (at the trigger bar): the direction chart (1m→15m, 5m→1H, 15m→1H, 30m→4H, 1H→4H, 4H→1D, 1D→1W) has ADX(14) above 20 and rising, with the DI on the trade's side; the trading chart's own ADX is above 20; reward is at least twice the risk with a $0.30 spread inside the entry and the ratio. The mode picks the trading charts: scalp 1m/5m/15m, day 15m/30m/1H, swing 4H/1D. The forming bar never triggers.
+
+**One setup, locked.** Of the setups still running (neither stop nor target touched since the trigger), the highest timeframe wins. The dashboard locks its entry, stop and target on the device (`hooks/useLockedSetup.ts`) and shows them unchanged until the live price reaches one of them (checked every 100 ms against the WebSocket price) or the server reports that setup closed. A finished setup is never locked again; only then can the next one appear. No setup: *Саармаг (Хүлээх)*, no levels anywhere, and the gate values per timeframe.
+
+**Trading it.** `/api/trade` takes the setup's id and refuses unless it's the server's active setup. It sends a market order with the setup's stop and target (moved only by the broker-vs-spot gap, at most 0.05%), and only while entering now still gives at least 2:1 (`lib/trading/setup-order.ts`).
+
+**Limits.** The candles are Yahoo's COMEX futures, about 10 minutes delayed and shifted onto spot, so short-timeframe setups are detected late; scalp-mode signals are the weakest for it. The 100 ms refresh is the live price and the stop/target check in the browser; candles and signals still refresh on the server's schedule (1–5 minutes), since Yahoo can't be polled every 100 ms. Setup rules turn book wording into numbers (pole ≥ 3 ATR, ADX 20, ...); they're not fitted to past data and there's no backtest.
+
 ## Signal engine (`/api/signal`)
 
 **Trading modes** (`lib/signal/modes.ts`, `?mode=scalp|day|swing`, default `day`). The dashboard's mode switch changes every level; the Buy/Sell verdict is shared. Each mode is a profile of numbers the three agents read, with distances in a volatility unit: the 15-minute ATR for scalps, the daily ATR otherwise. `lib/signal/structure.ts` prepares each mode's candles.

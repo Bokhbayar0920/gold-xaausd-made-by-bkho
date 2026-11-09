@@ -5,10 +5,15 @@
 import "server-only";
 import type { FullSignal } from "../market-api";
 import type { Candle } from "../types";
+import type { ChartTimeframe } from "../candles";
 import { parseSizing } from "../signal/agents/risk";
 import { generateSignal } from "../signal/engine";
+import { evaluateSetups, timeframesFor } from "../signal/setups/engine";
+import type { SetupState } from "../signal/setups/types";
+import { basisFrom, type ServerBasis, type SpotTrade } from "./spot-basis";
 import { DEFAULT_MODE, isTradingMode, type TradingMode } from "../signal/modes";
 import {
+  getGoldChart,
   getGoldDaily,
   getGoldHourly,
   getGoldHourlyLong,
@@ -52,6 +57,19 @@ function modeData(mode: TradingMode): Promise<ModeExtras> {
   }
 }
 
+/**
+ * Candles for the setup engine: each trading chart of the mode and its direction chart.
+ * 1H uses 60 days (the 200-bar averages need the history); a timeframe that fails is
+ * left out and reported as unavailable, it doesn't fail the signal.
+ */
+async function setupBars(mode: TradingMode): Promise<Partial<Record<ChartTimeframe, Candle[]>>> {
+  const tfs = timeframesFor(mode);
+  const loaded = await Promise.all(
+    tfs.map((tf) => optional(tf === "1H" ? getGoldHourlyLong() : getGoldChart(tf).then((g) => g.candles))),
+  );
+  return Object.fromEntries(tfs.map((tf, i) => [tf, loaded[i]]).filter(([, bars]) => bars));
+}
+
 export async function computeSignal(
   params: URLSearchParams | { shift?: unknown; spot?: unknown; mode?: unknown },
   /** Balance and risk % (raw header strings are fine): adds a lot size when both are valid. */
@@ -60,11 +78,12 @@ export async function computeSignal(
   const read = (k: "shift" | "spot" | "mode") => (params instanceof URLSearchParams ? params.get(k) : params[k]);
   const rawMode = read("mode");
   const mode: TradingMode = isTradingMode(rawMode) ? rawMode : DEFAULT_MODE;
-  const [gold, daily, macro, { trend, ...candles }] = await Promise.all([
+  const [gold, daily, macro, { trend, ...candles }, bars] = await Promise.all([
     getGoldHourly(),
     getGoldDaily(),
     getMacroSnapshot(),
     modeData(mode),
+    setupBars(mode),
   ]);
 
   const rawShift = Number(read("shift"));
@@ -73,7 +92,7 @@ export async function computeSignal(
   // The engine ignores a spot more than 2% from the shifted close.
   const spot = rawSpot === null || rawSpot === undefined || rawSpot === "" ? undefined : Number(rawSpot);
 
-  return generateSignal({
+  const signal = generateSignal({
     mode,
     hourly: gold.candles,
     daily,
@@ -85,4 +104,28 @@ export async function computeSignal(
     sizing: sizing ? parseSizing(sizing.balance, sizing.riskPercent) : null,
     candlesAsOf: gold.asOf,
   });
+  const now = new Date();
+  return { ...signal, setups: evaluateSetups({ mode, bars, now, shift }) };
+}
+
+/**
+ * The background alert job's view: every mode's setup state, with levels on
+ * spot. `trades` are recent spot prices (from the price relay); the futures-to-
+ * spot gap is measured from them like the dashboard does. No usable spot means
+ * no states: levels in futures terms would be off by the basis.
+ */
+export async function computeBackgroundSetups(
+  trades: SpotTrade[],
+  now = new Date(),
+): Promise<{ basis: ServerBasis | null; states: Partial<Record<TradingMode, SetupState>> }> {
+  const gold = await getGoldHourly();
+  const basis = basisFrom(trades, { lastPrice: gold.lastPrice, asOfMs: Date.parse(gold.asOf) });
+  if (!basis) return { basis: null, states: {} };
+  const modes: TradingMode[] = ["scalp", "day", "swing"];
+  const all = await Promise.all(modes.map((mode) => setupBars(mode)));
+  const states: Partial<Record<TradingMode, SetupState>> = {};
+  modes.forEach((mode, i) => {
+    states[mode] = evaluateSetups({ mode, bars: all[i], now, shift: basis.delta });
+  });
+  return { basis, states };
 }

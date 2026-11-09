@@ -1,5 +1,5 @@
 /**
- * POST /api/trade: place the current signal as an order on the local MT5
+ * POST /api/trade: place the active setup as an order on the local MT5
  * terminal, through the bridge at MT5_BRIDGE_URL (python_bridge/main.py).
  * Authorization: Bearer <Supabase access token>   (required, and the email
  * must be on TRADING_ALLOWED_EMAILS: the bridge trades the owner's account)
@@ -11,7 +11,13 @@
  *   confirm  repeat that, check it still matches what the user reviewed,
  *            claim the idempotency key, send it, record the result.
  *
- * The browser never supplies prices. It sends the order type, size and the
+ * What gets traded is the setup engine's one active setup (lib/signal/setups),
+ * the same one the dashboard shows and locks. The request names it (setupId);
+ * if the server's active setup is a different one, or there is none ("wait"),
+ * nothing is sent. Setups trade at market with their fixed stop and target,
+ * and only while entering now still gives at least 2:1 (lib/trading/setup-order.ts).
+ *
+ * The browser never supplies prices. It sends the setup id, size and the
  * same shift/spot the dashboard used, all bounded on the server.
  *
  * Refused while trading is paused by the kill switch (the bridge checks), and
@@ -30,14 +36,15 @@ import {
   isValidLots,
   parseDailyLossHeader,
 } from "@/lib/server/trading-config";
-import { DEFAULT_MODE, isTradingMode, MODE_PROFILES } from "@/lib/signal/modes";
+import { DEFAULT_MODE, isTradingMode } from "@/lib/signal/modes";
 import type {
   TradeConfirmResponse,
   TradeErrorResponse,
   TradePreviewResponse,
   TradeRequest,
 } from "@/lib/trading-api";
-import { matchesPreview, planOrder, type PlannedOrder } from "@/lib/trading/order-plan";
+import { matchesPreview, type PlannedOrder } from "@/lib/trading/order-plan";
+import { planSetupOrder } from "@/lib/trading/setup-order";
 
 export const maxDuration = 30;
 
@@ -64,9 +71,9 @@ export async function POST(request: Request) {
 
   const body = (await request.json().catch(() => null)) as Partial<TradeRequest> | null;
   const mode = body?.mode;
-  const orderType = body?.orderType;
   if (mode !== "preview" && mode !== "confirm") return error("BAD_REQUEST", "Unknown request.", 400);
-  if (orderType !== "limit" && orderType !== "market") return error("BAD_REQUEST", "Choose a limit or market order.", 400);
+  const setupId = typeof body?.setupId === "string" && body.setupId.length <= 80 ? body.setupId : null;
+  if (!setupId) return error("BAD_REQUEST", "Name the setup to trade.", 400);
   if (!isValidLots(body?.lots)) return error("INVALID_LOTS", `Order size must be between 0.01 and ${SERVER_MAX_LOTS} lot.`, 400);
   const lots = body.lots;
   // The same mode as on screen, so the order uses the levels the user saw (and that mode's expiry).
@@ -110,8 +117,19 @@ export async function POST(request: Request) {
         409,
       );
     }
-    const { plan } = signal;
-    if (plan.recommendation === "hold") return error("NO_SIGNAL", "The signal is Hold, so there's no trade to place.", 409);
+    // Set and forget: only the one active setup trades, and only the one the user is looking at.
+    const setup = signal.setups.status === "active" ? signal.setups.setup : null;
+    if (!setup) return error("NO_SIGNAL", "Neutral (Wait): there's no active setup, so there's nothing to trade.", 409);
+    if (setup.id !== setupId) {
+      const closed = signal.setups.closed.find((c) => c.id === setupId);
+      return error(
+        "SETUP_CHANGED",
+        closed
+          ? `That setup is over: it already reached its ${closed.outcome === "target" ? "take profit" : "stop loss"}.`
+          : "That setup is no longer the active one. Refresh and review the current setup.",
+        409,
+      );
+    }
     // Catches a closed market without blocking quiet feeds that tick in bursts. MT5's
     // order_check doesn't know trading hours, so this is checked here. The tick's age needs
     // the broker's UTC offset; "unchanged for" is measured on the bridge's own clock.
@@ -120,17 +138,13 @@ export async function POST(request: Request) {
       return error("STALE_PRICE", "MT5's last price is over 10 minutes old (market closed?). Try again when it's trading.", 409);
     }
 
-    const planned = planOrder({
-      plan,
+    const planned = planSetupOrder({
+      setup,
       signalPrice: signal.price,
       quote: market.quote,
-      orderType,
       lots,
       maxLots: SERVER_MAX_LOTS,
       spec: market.spec,
-      now: new Date(),
-      // Limit orders expire with the mode: 2 h scalp, 12 h day trade, 5 days swing.
-      expiryHours: MODE_PROFILES[tradingMode].risk.orderExpiryHours,
     });
     if (!planned.ok) return error(planned.code, planned.message, 409);
     const order = planned.order;
@@ -148,7 +162,7 @@ export async function POST(request: Request) {
         symbol: TRADING_SYMBOL,
         order,
         quote: market.quote,
-        signal: { verdict: plan.recommendation, score: signal.score.total, conviction: plan.conviction },
+        signal: { verdict: setup.side === "long" ? "buy" : "sell", score: signal.score.total, conviction: signal.plan.conviction },
         check: {
           margin: check.check?.margin ?? 0,
           marginFreeAfter: check.check?.margin_free_after ?? 0,
@@ -172,13 +186,14 @@ export async function POST(request: Request) {
         user_id: user.id,
         idempotency_key: body.idempotencyKey,
         symbol: TRADING_SYMBOL,
-        direction: plan.direction,
+        direction: setup.side,
         order_type: order.orderType,
         volume: order.volume,
         open_price: order.openPrice,
         stop_loss: order.stopLoss,
         take_profit: order.takeProfit,
-        signal_verdict: plan.recommendation,
+        // The setup traded: timeframe, pattern, side and trigger bar.
+        signal_verdict: setup.id,
         signal_score: Math.round(signal.score.total * 1000) / 1000,
       })
       .select("id, status, message, broker_order_id")
