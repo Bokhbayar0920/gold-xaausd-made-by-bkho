@@ -23,7 +23,7 @@
  * the hub for recent prices, which keeps the Finnhub link open while the job
  * runs, and posts them to the dashboard's /api/cron/setup-alerts (APP_URL,
  * with the CRON_SECRET secret). That endpoint runs the setup engine and sends
- * Telegram and Web Push alerts with the dashboard closed.
+ * Telegram and push alerts with the dashboard closed.
  */
 import { DurableObject } from "cloudflare:workers";
 
@@ -418,7 +418,7 @@ export default {
 
   /**
    * Every 2 minutes (wrangler.jsonc "triggers"): hand recent spot prices to the dashboard's
-   * alert job, which runs the setup engine and sends Telegram and Web Push alerts.
+   * alert job, which runs the setup engine and sends Telegram and push alerts.
    */
   async scheduled(_controller, env): Promise<void> {
     if (!env.APP_URL || !env.CRON_SECRET) {

@@ -53,7 +53,7 @@ On the import screen, or later under **Project → Settings → Environment Vari
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public "anon" key |
 | `SUPABASE_SERVICE_ROLE_KEY` | Secret: tick **Sensitive** |
 | `ADMIN_USER_ID` | Optional, recommended: your admin account's user id (see step 4) |
-| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Optional: Telegram trade alerts (see "Telegram alerts" below). Tick **Sensitive** for the token |
+| Firebase, Telegram, `CRON_SECRET` | Optional: trade alerts for every user (see "Trade alerts" below) |
 
 **Trading (tick Production only, so preview deployments can never trade):**
 
@@ -98,14 +98,123 @@ One-time setup and daily use are in `python_bridge/README.md` → "Using it from
 - **Broker** (header) shows "Connected" with your demo account, and the Trade button is available when the verdict is Buy or Sell.
 - If Broker says it can't reach the bridge: check the PC is awake, both windows from `start-bridge.bat` are open, and `MT5_BRIDGE_URL` in Vercel matches `NGROK_URL` exactly.
 
-## Telegram alerts (optional)
+## Trade alerts (optional)
 
-1. In Telegram, open **@BotFather**, send `/newbot`, pick a name. It replies with the bot token: that's `TELEGRAM_BOT_TOKEN`.
-2. Open your new bot and press **Start** (a bot can only message people who started it).
-3. Get your chat id: open `https://api.telegram.org/bot<TOKEN>/getUpdates` in a browser after step 2; the number at `"chat":{"id": ...}` is `TELEGRAM_CHAT_ID`.
-4. Add both in Vercel (Production), redeploy, and turn on the 🔔 next to the chart's timeframe buttons.
+Alerts are a Premium feature. When a setup triggers, every Premium user who turned on the 🔔 gets it: a push notification on each device they enabled (Firebase Cloud Messaging, also with Gold Desk closed) and a Telegram message if they connected Telegram. Each setup is sent once. You can set up push, Telegram, or both.
 
-Only the account owner (the `TRADING_ALLOWED_EMAILS` user) gets Telegram alerts; the bell then says "browser + Telegram".
+How it fits together:
+
+- The price relay's Cloudflare Worker runs a cron every 2 minutes and sends recent spot prices to `/api/cron/setup-alerts`. That runs the setup engine and broadcasts each new setup (`lib/server/alert-dispatch.ts`). Your own open dashboard also broadcasts the moment it sees a setup, so nobody waits for the next cron run. `alert_log` makes sure it goes out once.
+- Users' settings, devices and Telegram chats are in Supabase (`notification_preferences`, `fcm_tokens`). Only the server can read them.
+- Users connect Telegram themselves: 🔔 → **Connect Telegram** opens the bot with a one-time code. Pressing **Start** sends `/start <code>`, and the webhook (`/api/telegram/webhook`) links that chat to their account.
+
+### 1. Supabase (once)
+
+Supabase → **SQL Editor** → **New query** → paste all of `supabase/alerts.sql` → **Run**. It creates:
+
+- `alert_log`: one row per announced setup.
+- `notification_preferences`: per user, alerts on or off, language, Telegram chat.
+- `fcm_tokens`: one row per device.
+
+It also removes the old `push_subscriptions` table. Row level security is on with no policies, so browsers can't read these tables. The app reaches them only through the service role key. Running the file again is safe.
+
+### 2. Firebase (push notifications)
+
+1. Go to <https://console.firebase.google.com>, then **Add project**, and name it e.g. `gold-desk`. Google Analytics isn't needed.
+2. **Project overview → Add app → Web (`</>`)**. Use the nickname `Gold Desk` and leave Firebase Hosting unticked. Click **Register app**. The `firebaseConfig` it shows gives you five values:
+
+   | firebaseConfig | Vercel variable |
+   |---|---|
+   | `apiKey` | `NEXT_PUBLIC_FIREBASE_API_KEY` |
+   | `authDomain` | `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` |
+   | `projectId` | `NEXT_PUBLIC_FIREBASE_PROJECT_ID` |
+   | `messagingSenderId` | `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` |
+   | `appId` | `NEXT_PUBLIC_FIREBASE_APP_ID` |
+
+   These are public by design. They identify the project but can't send anything. You can find them again later under ⚙ **Project settings → General → Your apps**.
+3. ⚙ **Project settings → Cloud Messaging**. Check that **Firebase Cloud Messaging API (V1)** says *Enabled*; if not, use the ⋮ menu to open it in Google Cloud and click **Enable**. Under **Web configuration → Web Push certificates**, click **Generate key pair** and copy the key into `NEXT_PUBLIC_FIREBASE_VAPID_KEY`.
+4. ⚙ **Project settings → Service accounts → Generate new private key → Generate key**. A JSON file downloads. This file can send to every device, so keep it secret and don't commit it. Vercel takes it base64-encoded, on one line:
+   ```powershell
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\Downloads\gold-desk-firebase-adminsdk-xxxxx.json")) | Set-Clipboard
+   ```
+   Paste it into `FIREBASE_SERVICE_ACCOUNT` and tick **Sensitive**. Then delete the downloaded file.
+
+### 3. Telegram bot
+
+1. In Telegram, open **@BotFather** and send `/newbot`. Pick a name and a username ending in `bot`. The token it replies with is `TELEGRAM_BOT_TOKEN`, and the username (without `@`) is `TELEGRAM_BOT_USERNAME`.
+2. Make a webhook secret:
+   ```powershell
+   node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"   # -> TELEGRAM_WEBHOOK_SECRET
+   ```
+3. Do the Vercel step below first, so the webhook URL exists. Then tell Telegram where to send messages by opening this in a browser on one line, with your values filled in:
+   ```
+   https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN>/setWebhook?url=https://<your-app>.vercel.app/api/telegram/webhook&secret_token=<TELEGRAM_WEBHOOK_SECRET>&allowed_updates=["message"]
+   ```
+   It should answer `{"ok":true,"result":true,"description":"Webhook was set"}`. To check later, open `https://api.telegram.org/bot<TOKEN>/getWebhookInfo`: `last_error_message` should be empty.
+
+### 4. Vercel
+
+Settings → Environment Variables. Tick at least Production, then **Deployments → ⋯ → Redeploy** (`NEXT_PUBLIC_` values are built into the page, so a redeploy is required).
+
+| Name | Value |
+|---|---|
+| `NEXT_PUBLIC_FIREBASE_API_KEY`, `…_AUTH_DOMAIN`, `…_PROJECT_ID`, `…_MESSAGING_SENDER_ID`, `…_APP_ID` | From step 2.2 |
+| `NEXT_PUBLIC_FIREBASE_VAPID_KEY` | From step 2.3 |
+| `FIREBASE_SERVICE_ACCOUNT` | From step 2.4. Tick **Sensitive** |
+| `TELEGRAM_BOT_TOKEN` | From step 3.1. Tick **Sensitive** |
+| `TELEGRAM_BOT_USERNAME` | From step 3.1 (optional) |
+| `TELEGRAM_WEBHOOK_SECRET` | From step 3.2. Tick **Sensitive** |
+| `CRON_SECRET` | `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`. Tick **Sensitive** |
+| `APP_URL` | Optional: the address a tapped notification opens, e.g. `https://gold-desk.vercel.app`. Default: your production domain |
+| `NEXT_PUBLIC_UPGRADE_URL` | Optional: where free users' **Upgrade to Premium** button leads. Unset: the panel says to contact the admin |
+
+Remove the old `TELEGRAM_CHAT_ID`, `ALERT_LANG`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` if you added them. Each user now chooses their own chat and language.
+
+### 5. The Worker (alerts with every dashboard closed)
+
+If the relay isn't deployed yet, follow `relay/README.md` → "Deploy" first. Then:
+
+1. In `relay/wrangler.jsonc`, set `vars.APP_URL` to your production address, e.g. `"https://gold-desk.vercel.app"` (no slash at the end).
+2. Run:
+   ```powershell
+   cd relay
+   npx wrangler secret put CRON_SECRET   # paste the same value as in Vercel
+   npm run deploy
+   ```
+   The output lists `schedule: */2 * * * *`.
+
+### 6. Check it
+
+- **Your settings:** sign in, click 🔔 next to the chart's timeframe buttons, and switch **Alerts** on. Allow notifications. **This device** should then say "Push notifications on". In Supabase → Table Editor, `fcm_tokens` should have a row.
+  - On iPhone, add Gold Desk to the Home Screen first (Share → Add to Home Screen) and turn alerts on from that icon. Safari tabs can't receive push.
+- **Telegram:** 🔔 → **Connect Telegram** → **Start** in the bot. The bot answers "✅ Telegram is connected…" and the panel shows "Connected as @you" within a few seconds. Send `/status` to the bot to check, or `/stop` to disconnect.
+- **Cron:** in `relay/`, run `npx wrangler tail`. Every 2 minutes you see `{"event":"alert-job","status":200,...}`.
+  - `status 401`: the two `CRON_SECRET`s differ.
+  - `status 503`: `CRON_SECRET` is missing in Vercel.
+  - `"skipped":"no spot price"`: the market is closed.
+- **A sent alert:** Vercel → Logs, search `alert.sent`. Each line shows recipients plus Telegram and push counts (sent, failed, removed).
+- **Problems:**
+  - "Push isn't set up on the server yet": a `NEXT_PUBLIC_FIREBASE_*` value is missing (redeploy after adding it), or `FIREBASE_SERVICE_ACCOUNT` isn't valid.
+  - "Telegram isn't set up on the server yet": `TELEGRAM_BOT_TOKEN` is missing.
+  - The bot never answers `/start`: run `getWebhookInfo`. A 401 there means `secret_token` doesn't match `TELEGRAM_WEBHOOK_SECRET`.
+
+**Who gets alerts.** Users who switched the 🔔 on and are allowed to, checked again at every send (`lib/server/alert-access.ts`):
+
+- Premium users. Grant or revoke Premium in `/admin`.
+- The admin account and the trading owner (`TRADING_ALLOWED_EMAILS`), which don't need a plan.
+
+Banned accounts never get alerts. Revoking Premium stops alerts from the next send; their settings are kept and come back if Premium is granted again. Free users who open the 🔔 see "Premium feature" with an upgrade prompt:
+
+- If `NEXT_PUBLIC_UPGRADE_URL` is set (e.g. your pricing or checkout page, then redeploy), the prompt shows an **Upgrade to Premium** button.
+- If it isn't set, the prompt says to contact the admin.
+
+There's no payment system yet: Premium is whatever `/admin` grants.
+
+**Cost.** The free plans cover it:
+
+- **Cloudflare:** the cron runs 720 times a day (Workers Free allows 100,000 requests). It keeps the relay's Finnhub connection open, about 10,800 GB-s of Durable Object time a day (Free allows 13,000).
+- **FCM and the Telegram Bot API:** free.
+- **Telegram limits:** about 30 messages a second, so the server sends 10 at a time.
 
 ## Notes
 

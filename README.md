@@ -162,15 +162,45 @@ Shown on the dashboard only to a user who may trade, with the bridge configured.
 
 **If the bridge is unreachable,** the kill switch can't reach MT5 either. Close positions in the MT5 terminal directly.
 
-## Trade alerts (`hooks/useSetupAlerts.ts`)
+## Trade alerts (`hooks/useSetupAlerts.ts`, `lib/server/alert-dispatch.ts`)
 
-The 🔔 next to the chart's timeframe buttons turns alerts on or off (off by default; the choice is remembered on the device). Turning it on asks for notification permission.
+Alerts are Premium only (`lib/server/alert-access.ts`):
 
-- **When:** the moment a setup is locked, which only happens when nothing was locked before: the dashboard going from *Саармаг (Хүлээх)* to Buy or Sell. Every setup already has reward at least twice the risk.
-- **Once per setup:** alerted setup ids are remembered on the device, also while muted, so reloads, a second tab or unmuting later never repeat one. A setup first seen long after it triggered (more than two of its bars, at least 15 minutes) doesn't ring.
-- **Browser / phone:** title "🚨 XAU/USD High-Probability Trade Alert", body `[BUY] Entry: … | SL: … | TP: … (R:R …)`. Shown through the service worker (`public/sw.js`, which Android Chrome requires; tapping it opens the dashboard), or the page's Notification API in development. On iPhone, notifications need Gold Desk added to the Home Screen.
-- **Telegram:** for the owner, `/api/telegram-alert` sends the same setup to `TELEGRAM_CHAT_ID`. The setup is checked field by field (`lib/alerts.ts`: known values, finite numbers, reward ≥ 2× risk) and the message is built on the server, so a request can't make the bot say anything else; one message per setup, at most 6 a minute.
-- **Limit:** alerts come from the dashboard, so it has to be open (a background tab or the installed app in the background works until the phone suspends it). Alerts with the app closed would need a scheduled job that runs the setup engine on the server (for example a Cloudflare Worker cron calling a protected endpoint); that isn't built.
+- Who qualifies: Premium users (`app_metadata.plan`, granted in `/admin`), plus the admin and the trading owner. Banned accounts never qualify.
+- Checked against the database, not the access token, every time an alert is sent and every time a user switches alerts on, registers a device or links Telegram. The refusal is `403 PREMIUM_REQUIRED`.
+- Free users who open the 🔔 see an upgrade prompt instead of the switches. It links to `NEXT_PUBLIC_UPGRADE_URL` if set, otherwise it says to contact the admin.
+- Revoking Premium stops the next send and keeps the user's settings.
+
+For Premium users, the 🔔 next to the chart's timeframe buttons opens a panel with:
+
+- **Alerts:** on or off, saved on the server and off by default. Turning it on asks for notification permission.
+- **This device:** Firebase push for this browser or phone.
+- **Telegram:** connect or disconnect.
+
+Setup: DEPLOY.md, "Trade alerts".
+
+- **What and when:**
+  - Title: "🚨 XAU/USD High-Probability Trade Alert".
+  - Body: `[BUY] Entry: … | SL: … | TP: … (R:R …)`.
+  - Telegram gets a fuller message in the user's language.
+  - Sent for each new setup, which always has reward at least twice the risk, if it's fresh: within two of its bars and at least 15 minutes.
+- **Broadcast, once per setup:** `dispatchSetupAlert` does it in three steps.
+  1. Claims the setup id in `alert_log`. A second claim from anywhere fails, so it never goes out twice.
+  2. Sends to every user with alerts on (`notification_preferences.enabled`) who is still allowed (up to 200 checked one by one, more read 1,000 users at a time): Telegram to each linked chat, then FCM to each of their devices (`fcm_tokens`, through the Firebase Admin SDK in batches of 500).
+  3. Cleans up. Chats that blocked the bot are unlinked and dead device tokens are deleted. If nothing at all was delivered, the claim is released so the next run retries.
+- **Who calls it:**
+  - The price relay's cron (`relay/`, every 2 minutes) posts recent spot prices to `/api/cron/setup-alerts` (secret: `CRON_SECRET`). That runs the setup engine for every mode on spot: the futures-to-spot gap is measured like the dashboard does, and no spot means no alert.
+  - The owner's open dashboard calls `/api/notifications/dispatch` the moment it locks a setup. That route is owner only, checks the setup field by field (`lib/alerts.ts`) and allows at most 6 calls a minute.
+- **Push (`lib/firebase-client.ts`, `public/firebase-messaging-sw.js`):**
+  - Turning alerts on registers the device's FCM token (`/api/notifications/devices`). Signing out removes it.
+  - Firebase's worker sits under its own scope, next to `public/sw.js`, and shows pushes while the app is closed. Pushes that arrive while the dashboard is open are shown by the page.
+  - Every notification is tagged with the setup id, so the page's own notification and the push for the same setup show as one.
+- **Telegram linking (`/api/notifications/telegram`, `/api/telegram/webhook`):**
+  - **Connect Telegram** opens `t.me/<bot>?start=<code>`. The code is one-time, 32 random characters, valid 15 minutes.
+  - **Start** sends `/start <code>` to the webhook, which checks Telegram's secret header and links that chat to the account. A chat belongs to one account at a time.
+  - `/status` and `/stop` work in the chat.
+  - The panel polls until the link appears.
+- **Data:** `supabase/alerts.sql`. Row level security is on with no policies, so only the server, using the service role key, reads or writes these tables.
 
 ## Trade decision: the setup engine (`lib/signal/setups`)
 

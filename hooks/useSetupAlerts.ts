@@ -1,26 +1,39 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { deleteFcmToken, fcmClientConfigured, fcmSupported, getFcmToken, onForegroundMessage } from "@/lib/firebase-client";
 import { ALERT_TITLE, MIN_ALERT_RR, alertBody, isFreshTrigger } from "@/lib/alerts";
 import type { Lang } from "@/lib/i18n/dictionary";
+import type { NotificationSettings, NotificationSettingsPatch, TelegramLinkResponse } from "@/lib/notifications-api";
 import type { LockedSetup } from "./useLockedSetup";
 
-const PREF_KEY = "gold-desk:alerts";
 const SENT_KEY = "gold-desk:alerted-setups";
+/** This device's FCM token, so signing out can remove it from the server. */
+const TOKEN_KEY = "gold-desk:fcm-token";
+const TELEGRAM_POLL_MS = 3_000;
 
 export type AlertPermission = NotificationPermission | "unsupported";
+/** Push on this device: on, not yet, blocked by the user, impossible here, or not set up on the server. */
+export type DeviceStatus = "on" | "off" | "blocked" | "unsupported" | "unavailable";
 
 export interface SetupAlerts {
-  /** The user's switch (the bell). */
+  /** The user's settings from the server; null while loading or signed out. */
+  settings: NotificationSettings | null;
+  /** The account may get alerts (Premium, or the owner). Without it the panel offers the upgrade. */
+  premium: boolean;
+  /** The bell: alerts on for this user (every device and Telegram). */
   enabled: boolean;
-  /** This device is subscribed to Web Push: alerts arrive even with the dashboard closed. */
-  push: boolean;
-  /** Browser notification permission. */
   permission: AlertPermission;
-  /** Whether this user also gets Telegram messages (owner, and the server has a bot set up). */
-  telegram: boolean;
-  /** Mute, or enable (asking for notification permission the first time). */
+  device: DeviceStatus;
+  /** A one-time Telegram link waiting for Start to be pressed. */
+  telegramLink: TelegramLinkResponse | null;
+  busy: boolean;
+  /** The last change failed. */
+  error: boolean;
   toggle: () => Promise<void>;
+  registerDevice: () => Promise<void>;
+  connectTelegram: () => Promise<void>;
+  disconnectTelegram: () => Promise<void>;
 }
 
 function readSent(): string[] {
@@ -32,174 +45,298 @@ function readSent(): string[] {
   }
 }
 
-const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
-
-const urlBase64ToBytes = (b64: string) => {
-  const padded = (b64 + "=".repeat((4 - (b64.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/");
-  return Uint8Array.from(atob(padded), (c) => c.charCodeAt(0));
-};
-
-/**
- * Subscribe this device to Web Push (on) or remove it (off). Needs the service worker
- * (production builds) and the server's VAPID key. Returns whether the device is subscribed.
- */
-async function syncPush(on: boolean, token: string | null, lang: Lang): Promise<boolean> {
-  if (!VAPID_PUBLIC_KEY || !("serviceWorker" in navigator) || !("PushManager" in window)) return false;
-  const reg = await navigator.serviceWorker.getRegistration();
-  if (!reg) return false;
-  let sub = await reg.pushManager.getSubscription();
-  if (!on) {
-    if (sub) {
-      await fetch("/api/push/subscribe", {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ endpoint: sub.endpoint }),
-      }).catch(() => {});
-      await sub.unsubscribe().catch(() => {});
+const storage = {
+  get: () => {
+    try {
+      return window.localStorage.getItem(TOKEN_KEY);
+    } catch {
+      return null;
     }
-    return false;
-  }
-  if (!token || Notification.permission !== "granted") return false;
-  sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToBytes(VAPID_PUBLIC_KEY) });
-  const res = await fetch("/api/push/subscribe", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ subscription: sub.toJSON(), lang }),
-  });
-  return res.ok;
-}
+  },
+  set: (token: string | null) => {
+    try {
+      if (token) window.localStorage.setItem(TOKEN_KEY, token);
+      else window.localStorage.removeItem(TOKEN_KEY);
+    } catch {}
+  },
+};
 
 const browserPermission = (): AlertPermission =>
   typeof window !== "undefined" && "Notification" in window ? Notification.permission : "unsupported";
 
+/** Asked from the click itself: browsers (Safari above all) only show the prompt for a user gesture. */
+async function askPermission(): Promise<AlertPermission> {
+  if (browserPermission() !== "default") return browserPermission();
+  try {
+    return await Notification.requestPermission();
+  } catch {
+    return browserPermission();
+  }
+}
+
 /** Through the service worker where there is one (Android Chrome allows nothing else), else the page API. */
-async function showNotification(setup: LockedSetup): Promise<void> {
+async function showNotification(title: string, body: string, tag: string): Promise<void> {
   const options: NotificationOptions = {
-    body: alertBody(setup),
-    tag: setup.id, // a repeat replaces instead of stacking
+    body,
+    tag, // the setup id: the same alert from the push service replaces this one instead of stacking
     icon: "/icons/icon-192.png",
     badge: "/icons/icon-192.png",
     requireInteraction: true,
     data: { url: "/" },
   };
   const reg = "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration() : undefined;
-  if (reg) await reg.showNotification(ALERT_TITLE, options);
-  else new Notification(ALERT_TITLE, options);
+  if (reg) await reg.showNotification(title, options);
+  else new Notification(title, options);
 }
 
 /**
- * Alerts for a new trade setup: a browser/mobile notification and, for the
- * owner, a Telegram message.
+ * Trade alerts for the signed-in user: the bell (on/off for every channel, saved on the
+ * server), Firebase push on this device, and the Telegram link.
  *
- * The trigger is the moment a setup gets locked (hooks/useLockedSetup.ts):
- * that only happens when nothing was locked before, i.e. the dashboard goes
- * from "Саармаг (Хүлээх)" to Buy or Sell, and every setup already has reward
- * at least twice the risk. Each setup alerts once: its id is remembered on
- * this device, also while muted, so unmuting later doesn't ring for a setup
- * that's already running, and a reload or a second tab stays quiet. A setup
- * first seen long after it triggered (isFreshTrigger) doesn't ring either.
- *
- * With the dashboard closed, the background job (/api/cron/setup-alerts, run by the price
- * relay's cron) sends the same alert by Telegram and Web Push. Turning the bell on
- * subscribes this device to Web Push; muting or signing out removes it.
+ * Sending happens on the server (lib/server/alert-dispatch.ts): the background job
+ * (/api/cron/setup-alerts) broadcasts every new setup to all users with alerts on, by
+ * Telegram and FCM, with the dashboard closed. This hook adds two things for an open
+ * dashboard:
+ *  - the moment a setup gets locked (hooks/useLockedSetup.ts: "Саармаг (Хүлээх)" to Buy
+ *    or Sell), a notification right away on this device, tagged with the setup id so the
+ *    push for the same setup replaces it instead of ringing twice;
+ *  - on the owner's dashboard, the broadcast itself (/api/notifications/dispatch), so
+ *    nobody waits for the next background run. The server sends each setup once.
+ * Alerts are Premium only: the server refuses to switch them on otherwise, and
+ * settings.premium = false makes the panel show the upgrade prompt.
+ * Each setup rings once per device: its id is remembered, also while muted, so a reload,
+ * a second tab or unmuting later stays quiet. A setup first seen long after it triggered
+ * (isFreshTrigger) doesn't ring either.
  */
 export function useSetupAlerts({
   locked,
   signedIn,
   signedOut,
+  owner,
   lang,
   getAccessToken,
 }: {
   locked: LockedSetup | null;
   /** The full signal (with levels) is on screen. */
   signedIn: boolean;
-  /** Definitely signed out (not just still loading): a subscribed device stops getting alerts. */
+  /** Definitely signed out (not just still loading): this device's push token is removed. */
   signedOut: boolean;
+  /** The account owner's dashboard: it broadcasts new setups. */
+  owner: boolean;
   lang: Lang;
   getAccessToken: () => Promise<string | null>;
 }): SetupAlerts {
-  const [enabled, setEnabled] = useState(false);
-  const [push, setPush] = useState(false);
+  const [settings, setSettings] = useState<NotificationSettings | null>(null);
   const [permission, setPermission] = useState<AlertPermission>("default");
-  const [telegram, setTelegram] = useState(false);
+  const [supported, setSupported] = useState<boolean | null>(null);
+  const [deviceToken, setDeviceToken] = useState<string | null>(null);
+  const [telegramLink, setTelegramLink] = useState<TelegramLinkResponse | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
   const sentRef = useRef<string[] | null>(null);
+  const registeredRef = useRef(false);
+
+  const api = useCallback(
+    async <T>(path: string, method: string, body?: unknown): Promise<T> => {
+      const token = await getAccessToken();
+      if (!token) throw new Error("signed out");
+      const res = await fetch(path, {
+        method,
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      if (!res.ok) throw Object.assign(new Error(`${path}: ${res.status}`), { status: res.status });
+      return (await res.json()) as T;
+    },
+    [getAccessToken],
+  );
 
   useEffect(() => {
-    try {
-      setEnabled(window.localStorage.getItem(PREF_KEY) === "on");
-    } catch {
-      // Storage blocked: alerts start muted.
-    }
     setPermission(browserPermission());
+    setDeviceToken(storage.get());
+    let cancelled = false;
+    fcmSupported().then((ok) => !cancelled && setSupported(ok));
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  // Does the server send this user Telegram alerts? (Owner only, and only with a bot configured.)
+  // The user's settings, once signed in.
   useEffect(() => {
     if (!signedIn) {
-      setTelegram(false);
+      setSettings(null);
+      setTelegramLink(null);
+      registeredRef.current = false;
       return;
     }
     let cancelled = false;
-    (async () => {
-      try {
-        const token = await getAccessToken();
-        if (!token) return;
-        const res = await fetch("/api/telegram-alert", { headers: { Authorization: `Bearer ${token}` } });
-        const body = (await res.json().catch(() => null)) as { configured?: boolean } | null;
-        if (!cancelled) setTelegram(res.ok && body?.configured === true);
-      } catch {
-        if (!cancelled) setTelegram(false);
-      }
-    })();
+    api<NotificationSettings>("/api/notifications", "GET")
+      .then((s) => !cancelled && setSettings(s))
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [signedIn, getAccessToken]);
+  }, [signedIn, api]);
 
-  // Keep this device's Web Push subscription in line with the bell, the sign-in and the language.
+  const pushPossible = fcmClientConfigured && supported === true && settings?.push.available === true;
+
+  /** Get this device's FCM token and save it for the signed-in user. */
+  const register = useCallback(async () => {
+    const token = await getFcmToken();
+    if (!token) return;
+    setSettings(await api<NotificationSettings>("/api/notifications/devices", "POST", { token }));
+    storage.set(token);
+    setDeviceToken(token);
+  }, [api]);
+
+  // Alerts on and permission given: (re-)register once per visit. FCM tokens rotate, and
+  // this also moves a token another account registered in this browser to this user.
   useEffect(() => {
-    if (!signedIn && !signedOut) return; // still loading: change nothing yet
+    if (!signedIn || !settings?.enabled || !pushPossible || permission !== "granted" || registeredRef.current) return;
+    registeredRef.current = true;
+    register().catch(() => {
+      registeredRef.current = false;
+    });
+  }, [signedIn, settings?.enabled, pushPossible, permission, register]);
+
+  // Signed out: this device stops getting the user's alerts.
+  useEffect(() => {
+    if (!signedOut) return;
+    const token = storage.get();
+    if (!token) return;
+    storage.set(null);
+    setDeviceToken(null);
+    fetch("/api/notifications/devices", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token }),
+    })
+      .catch(() => {})
+      .finally(() => void deleteFcmToken());
+  }, [signedOut]);
+
+  // Telegram and push messages are written in the dashboard's language.
+  useEffect(() => {
+    if (!signedIn || !settings || settings.lang === lang) return;
+    api<NotificationSettings>("/api/notifications", "PATCH", { lang } satisfies NotificationSettingsPatch)
+      .then(setSettings)
+      .catch(() => {});
+  }, [signedIn, settings, lang, api]);
+
+  // Push messages that arrive while the dashboard is open and visible (Firebase leaves those to the page).
+  useEffect(() => {
+    if (!signedIn || !pushPossible) return;
+    let stop: (() => void) | null = null;
     let cancelled = false;
-    (async () => {
-      const on = enabled && signedIn && permission === "granted";
-      const token = on ? await getAccessToken() : null;
-      const ok = await syncPush(on, token, lang).catch(() => false);
-      if (!cancelled) setPush(ok);
-    })();
+    onForegroundMessage((payload) => {
+      const title = payload.notification?.title ?? payload.data?.title;
+      if (!title || browserPermission() !== "granted") return;
+      const body = payload.notification?.body ?? payload.data?.body ?? "";
+      showNotification(title, body, payload.data?.tag ?? "gold-desk-alert").catch(() => {});
+    }).then((unsubscribe) => {
+      if (cancelled) unsubscribe();
+      else stop = unsubscribe;
+    });
     return () => {
       cancelled = true;
+      stop?.();
     };
-  }, [enabled, signedIn, signedOut, permission, lang, getAccessToken]);
+  }, [signedIn, pushPossible]);
+
+  const run = useCallback(
+    async (work: () => Promise<void>) => {
+      setBusy(true);
+      setError(false);
+      try {
+        await work();
+      } catch (err) {
+        // Premium ended since the panel loaded: show the upgrade prompt instead of an error.
+        if ((err as { status?: number }).status === 403) {
+          await api<NotificationSettings>("/api/notifications", "GET")
+            .then(setSettings)
+            .catch(() => setError(true));
+        } else setError(true);
+      } finally {
+        setBusy(false);
+      }
+    },
+    [api],
+  );
 
   const toggle = useCallback(async () => {
-    if (enabled) {
-      setEnabled(false);
+    if (!settings?.premium) return;
+    const next = !settings.enabled;
+    const p = next ? await askPermission() : permission;
+    setPermission(p);
+    await run(async () => {
+      setSettings(await api<NotificationSettings>("/api/notifications", "PATCH", { enabled: next, lang } satisfies NotificationSettingsPatch));
+      if (next && p === "granted" && pushPossible) {
+        registeredRef.current = true;
+        await register();
+      }
+    });
+  }, [settings, permission, lang, pushPossible, api, register, run]);
+
+  const registerDevice = useCallback(async () => {
+    const p = await askPermission();
+    setPermission(p);
+    if (p !== "granted") return;
+    registeredRef.current = true;
+    await run(register);
+  }, [register, run]);
+
+  const connectTelegram = useCallback(async () => {
+    // Opened inside the click, before any await: popup blockers allow nothing later.
+    const tab = window.open("", "_blank");
+    await run(async () => {
       try {
-        window.localStorage.setItem(PREF_KEY, "off");
-      } catch {}
+        const link = await api<TelegramLinkResponse>("/api/notifications/telegram", "POST");
+        setTelegramLink(link);
+        if (tab) {
+          tab.opener = null;
+          tab.location.href = link.url;
+        }
+      } catch (err) {
+        tab?.close();
+        throw err;
+      }
+    });
+  }, [api, run]);
+
+  const disconnectTelegram = useCallback(async () => {
+    setTelegramLink(null);
+    await run(async () => setSettings(await api<NotificationSettings>("/api/notifications/telegram", "DELETE")));
+  }, [api, run]);
+
+  // Waiting for Start in Telegram: check every few seconds, and as soon as the user comes back.
+  const linked = settings?.telegram.linked ?? false;
+  useEffect(() => {
+    if (!telegramLink) return;
+    if (linked) {
+      setTelegramLink(null);
       return;
     }
-    // Asked from the click itself: browsers only show the prompt for a user gesture.
-    let p = browserPermission();
-    if (p === "default") {
-      try {
-        p = await Notification.requestPermission();
-      } catch {
-        p = browserPermission();
-      }
-    }
-    setPermission(p);
-    setEnabled(true);
-    try {
-      window.localStorage.setItem(PREF_KEY, "on");
-    } catch {}
-  }, [enabled]);
+    const expires = Date.parse(telegramLink.expiresAt);
+    const check = () => {
+      if (Date.now() > expires) return setTelegramLink(null);
+      api<NotificationSettings>("/api/notifications", "GET")
+        .then(setSettings)
+        .catch(() => {});
+    };
+    const timer = window.setInterval(check, TELEGRAM_POLL_MS);
+    const onVisible = () => document.visibilityState === "visible" && check();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [telegramLink, linked, api]);
 
   // Latest values for the alert effect, without re-running it when they change.
-  const live = useRef({ enabled, permission, telegram, lang, getAccessToken });
+  const live = useRef({ enabled: false, owner, api });
   useEffect(() => {
-    live.current = { enabled, permission, telegram, lang, getAccessToken };
-  }, [enabled, permission, telegram, lang, getAccessToken]);
+    live.current = { enabled: settings?.enabled ?? false, owner, api };
+  }, [settings?.enabled, owner, api]);
 
   const id = locked?.id ?? null;
   useEffect(() => {
@@ -211,28 +348,42 @@ export function useSetupAlerts({
       window.localStorage.setItem(SENT_KEY, JSON.stringify(sentRef.current));
     } catch {}
 
+    if (locked.levels.rewardToRisk < MIN_ALERT_RR || !isFreshTrigger(locked, Date.now())) return;
     const now = live.current;
-    if (!now.enabled || locked.levels.rewardToRisk < MIN_ALERT_RR || !isFreshTrigger(locked, Date.now())) return;
-
-    if (now.permission === "granted") {
-      showNotification(locked).catch(() => {
-        // Blocked by the OS or browser: Telegram (below) still goes out.
+    if (now.enabled && browserPermission() === "granted") {
+      showNotification(ALERT_TITLE, alertBody(locked), locked.id).catch(() => {
+        // Blocked by the OS or browser: the push and Telegram still go out.
       });
     }
-    if (now.telegram) {
-      (async () => {
-        const token = await now.getAccessToken();
-        if (!token) return;
-        await fetch("/api/telegram-alert", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ setup: locked, lang: now.lang }),
-        }).catch(() => {});
-      })();
-    }
+    // The owner's dashboard broadcasts to everyone, whatever its own bell says.
+    if (now.owner) now.api("/api/notifications/dispatch", "POST", { setup: locked }).catch(() => {});
     // Only a new setup id matters here; the rest is read from `live`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, signedIn]);
 
-  return { enabled, push, permission, telegram, toggle };
+  const device: DeviceStatus =
+    !fcmClientConfigured || settings?.push.available === false
+      ? "unavailable"
+      : supported === false || permission === "unsupported"
+        ? "unsupported"
+        : permission === "denied"
+          ? "blocked"
+          : deviceToken && permission === "granted"
+            ? "on"
+            : "off";
+
+  return {
+    settings,
+    premium: settings?.premium ?? false,
+    enabled: settings?.enabled ?? false,
+    permission,
+    device,
+    telegramLink,
+    busy,
+    error,
+    toggle,
+    registerDevice,
+    connectTelegram,
+    disconnectTelegram,
+  };
 }

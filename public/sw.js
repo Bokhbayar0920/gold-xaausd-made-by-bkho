@@ -101,30 +101,11 @@ async function staleWhileRevalidate(request, event) {
 }
 
 /*
- * Trade alerts. The open dashboard shows them through this worker (hooks/useSetupAlerts.ts;
- * Android Chrome allows nothing else), and the server pushes them here when the dashboard
- * is closed (lib/server/alert-dispatch.ts). Both use the setup id as the tag, so a device
- * that gets both shows one. Tapping one focuses an open dashboard, or opens it.
+ * Trade alerts shown by the open dashboard (hooks/useSetupAlerts.ts) go through this worker
+ * (Android Chrome allows nothing else). Alerts while the dashboard is closed arrive through
+ * Firebase's own worker (firebase-messaging-sw.js). Tapping one focuses an open dashboard,
+ * or opens it.
  */
-self.addEventListener("push", (event) => {
-  let data = {};
-  try {
-    data = event.data ? event.data.json() : {};
-  } catch {
-    data = { body: event.data ? event.data.text() : "" };
-  }
-  event.waitUntil(
-    self.registration.showNotification(data.title || "XAU/USD Trade Alert", {
-      body: data.body || "",
-      tag: data.tag || "gold-desk-alert",
-      icon: "/icons/icon-192.png",
-      badge: "/icons/icon-192.png",
-      requireInteraction: true,
-      data: { url: data.url || "/" },
-    }),
-  );
-});
-
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const target = new URL(event.notification.data?.url || "/", self.location.origin).href;

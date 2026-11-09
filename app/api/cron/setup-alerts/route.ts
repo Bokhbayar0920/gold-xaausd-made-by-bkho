@@ -4,14 +4,14 @@
  * Body: { trades: [[unixMs, price], …] }   recent spot trades from the relay
  *
  * Runs the setup engine for every mode with the dashboard closed, on spot
- * prices, and alerts each new setup once (Telegram and Web Push, through
- * lib/server/alert-dispatch.ts, shared with the open dashboard so nothing is
- * sent twice). Only setups that triggered within their freshness window
+ * prices, and broadcasts each new setup once to every user with alerts on
+ * (Telegram and FCM push, through lib/server/alert-dispatch.ts, shared with
+ * the owner's open dashboard so nothing is sent twice). Only setups that triggered within their freshness window
  * (lib/alerts.ts isFreshTrigger) are announced.
  */
 import { timingSafeEqual } from "node:crypto";
 import { MIN_ALERT_RR, isFreshTrigger } from "@/lib/alerts";
-import { DEFAULT_ALERT_LANG, dispatchSetupAlert, pushConfigured, telegramConfigured } from "@/lib/server/alert-dispatch";
+import { dispatchSetupAlert, fcmConfigured, telegramConfigured } from "@/lib/server/alert-dispatch";
 import { computeBackgroundSetups } from "@/lib/server/signal-service";
 import { parseTrades } from "@/lib/server/spot-basis";
 import type { ActiveSetup } from "@/lib/signal/setups/types";
@@ -32,7 +32,7 @@ function authorized(request: Request): boolean {
 export async function POST(request: Request) {
   if (SECRET.length < 32) return fail("NOT_CONFIGURED", "CRON_SECRET is missing or shorter than 32 characters.", 503);
   if (!authorized(request)) return fail("UNAUTHORIZED", "Wrong or missing secret.", 401);
-  if (!telegramConfigured && !pushConfigured) {
+  if (!telegramConfigured && !fcmConfigured) {
     return Response.json({ ok: true, skipped: "no alert channels configured" }, { headers: noStore });
   }
 
@@ -56,7 +56,7 @@ export async function POST(request: Request) {
     }
     const results: Record<string, string> = {};
     for (const setup of fresh.values()) {
-      results[setup.id] = (await dispatchSetupAlert(setup, "cron", DEFAULT_ALERT_LANG)).status;
+      results[setup.id] = (await dispatchSetupAlert(setup, "cron")).status;
     }
     return Response.json(
       {

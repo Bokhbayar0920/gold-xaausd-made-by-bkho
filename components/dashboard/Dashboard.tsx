@@ -109,8 +109,8 @@ export default function Dashboard() {
   const signedIn = signal.status === "ready" && signal.data.access === "full";
   const getLivePrice = useCallback(() => live.price, [live.price]);
   const { locked, finished } = useLockedSetup(setupState, signedIn, getLivePrice);
-  // Neutral -> Buy/Sell: one notification (and Telegram for the owner) per new setup.
-  const alerts = useSetupAlerts({ locked, signedIn, signedOut: authStatus === "signed-out", lang, getAccessToken });
+  // Neutral -> Buy/Sell: one notification per new setup; the owner's dashboard also broadcasts it.
+  const alerts = useSetupAlerts({ locked, signedIn, signedOut: authStatus === "signed-out", owner: deskOn, lang, getAccessToken });
 
   const hourly = useMemo(() => shiftCandles(history.candles, delta ?? 0), [history.candles, delta]);
   const day = useMemo(() => dayStats(hourly), [hourly]);

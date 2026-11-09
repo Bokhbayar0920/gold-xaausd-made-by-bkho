@@ -39,6 +39,12 @@ Browser ── wss://…/stream ──▶ Worker ──▶ PriceHub (one instanc
 
 **Rotate the Finnhub key.** The old key was public in the browser bundle. In the Finnhub dashboard, generate a new one and give it only to the relay (`npx wrangler secret put FINNHUB_API_KEY`). The browser no longer needs it.
 
+## Background alerts (cron)
+
+The Worker also runs every 2 minutes (`triggers.crons` in `wrangler.jsonc`): it asks the hub for recent prices (which opens Finnhub if nobody is watching and keeps it open for 2.5 minutes, so the link stays up between runs) and posts them to the dashboard's `/api/cron/setup-alerts`. Needs the `APP_URL` var and the `CRON_SECRET` secret (the same value as in Vercel); without them the cron logs a warning and does nothing. Full setup: the app's `DEPLOY.md`, "Trade alerts".
+
+Test it locally: `npx wrangler dev --test-scheduled`, then open `http://127.0.0.1:8787/__scheduled` to fire the cron once.
+
 ## Day to day
 
 - **Health:** `GET /health` shows the Finnhub link state, connected visitors and the last trade.

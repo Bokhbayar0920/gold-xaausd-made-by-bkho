@@ -1,7 +1,8 @@
 /**
- * Trade alerts: the browser notification and the Telegram message for a new
- * setup, built from the same numbers. Pure, shared by the dashboard
- * (hooks/useSetupAlerts.ts) and /api/telegram-alert.
+ * Trade alerts: the notification (browser and FCM push) and the Telegram
+ * message for a new setup, built from the same numbers. Pure, shared by the
+ * dashboard (hooks/useSetupAlerts.ts) and the server's broadcast
+ * (lib/server/alert-dispatch.ts).
  */
 import { TIMEFRAME_SECONDS, isChartTimeframe } from "./candles";
 import { fmtLevel, fmtUtcTime } from "./format";

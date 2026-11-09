@@ -6,6 +6,7 @@
  * send orders. An empty list means nobody can.
  */
 import "server-only";
+import type { User } from "@supabase/supabase-js";
 import { DAILY_LOSS_LIMITS, strictestDailyLossLimit } from "../mt5-api";
 import { getSupabaseAdmin, type VerifiedUser } from "./supabase-admin";
 
@@ -71,13 +72,18 @@ export async function canTrade(user: VerifiedUser | null): Promise<boolean> {
   if (!admin) return false;
   try {
     const { data, error } = await admin.auth.admin.getUserById(user.id);
-    const u = data?.user;
-    if (error || !u || u.is_anonymous || !u.email_confirmed_at) return false;
-    if (u.banned_until && Date.parse(u.banned_until) > Date.now()) return false;
-    return ALLOWED_EMAILS.has((u.email ?? "").trim().toLowerCase());
+    return !error && !!data?.user && isTradingAccount(data.user);
   } catch {
     return false;
   }
+}
+
+/** The same rules, for a user already loaded from the database. */
+export function isTradingAccount(u: User): boolean {
+  if (u.is_anonymous || !u.email_confirmed_at) return false;
+  if (u.banned_until && Date.parse(u.banned_until) > Date.now()) return false;
+  if (ALLOWED_USER_IDS.size > 0 && !ALLOWED_USER_IDS.has(u.id)) return false;
+  return ALLOWED_EMAILS.has((u.email ?? "").trim().toLowerCase());
 }
 
 /** 0.01 to the server cap, in whole hundredths. */

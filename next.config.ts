@@ -37,6 +37,19 @@ const nextConfig: NextConfig = {
           { key: "Content-Security-Policy", value: "default-src 'self'; script-src 'self'" },
         ],
       },
+      {
+        // Firebase's push worker (public/firebase-messaging-sw.js): the same, except it loads
+        // the Firebase SDK from Google's CDN and talks to Firebase's APIs.
+        source: "/firebase-messaging-sw.js",
+        headers: [
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          {
+            key: "Content-Security-Policy",
+            value: "default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/; connect-src 'self' https://*.googleapis.com",
+          },
+        ],
+      },
     ];
   },
 };
