@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     console.error("[notifications/devices]", error.message);
     return fail("FAILED", "Couldn't save this device.", 502);
   }
-  return Response.json(await readSettings(gate.admin, gate.user.id), { headers: noStore });
+  return Response.json(await readSettings(gate.admin, gate.user), { headers: noStore });
 }
 
 export async function DELETE(request: Request) {

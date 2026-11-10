@@ -8,6 +8,8 @@ export interface NotificationSettings {
    * bell shows the upgrade prompt and switching alerts on is refused (PREMIUM_REQUIRED).
    */
   premium: boolean;
+  /** The site owner (lib/server/owner.ts): this dashboard broadcasts new setups at once. */
+  owner: boolean;
   /** The bell: alerts on for this user (every device and Telegram). Always false without Premium. */
   enabled: boolean;
   lang: Lang;

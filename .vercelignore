@@ -1,5 +1,4 @@
-# Not part of the website. The MT5 bridge runs on the PC next to MetaTrader 5
-# (see python_bridge/README.md); uploading it would only slow deployments.
-python_bridge/
+# Not part of the website: SQL to run in Supabase, and the Cloudflare Worker (deployed with wrangler).
+# Uploading them would only slow deployments.
 supabase/
 relay/

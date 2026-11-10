@@ -6,9 +6,7 @@
  *   - The signal trade: the setup locked on this device (hooks/useLockedSetup.ts), the one
  *     "set and forget" trade the setup engine triggered. Priced against the live spot every
  *     tick; P&L per ounce, in R (multiples of the risk), and in dollars when the user's lot
- *     size is known. If the owner's MT5 account holds the position for it, that's shown inline.
- *   - The owner's other MT5 positions (useLivePositions, polled every 3 s), labelled with the
- *     setup they were opened for (/api/mt5/positions joins the trades table).
+ *     size is known.
  *
  * Signed out: the active setup's name stays, its levels don't (the server never sends them).
  */
@@ -16,16 +14,13 @@ import { Activity, CircleCheck, Hash, Lock } from "lucide-react";
 import { LockedOverlay } from "@/components/auth/LockedOverlay";
 import { useI18n } from "@/components/i18n/LanguageProvider";
 import { Panel } from "@/components/ui/Panel";
-import type { LivePositionsState } from "@/hooks/useLivePositions";
 import type { LockedSetup } from "@/hooks/useLockedSetup";
 import { cn } from "@/lib/cn";
 import { fmtLevel, fmtSigned, fmtUsd, fmtUtcTime } from "@/lib/format";
-import { fmtMoney, pnlTone } from "@/lib/format-money";
-import type { LivePosition } from "@/lib/mt5-api";
+import { pnlTone } from "@/lib/format-money";
 import { OZ_PER_LOT } from "@/lib/risk";
 import type { SetupInfo } from "@/lib/signal/setups/types";
 import type { PositionSizing } from "@/lib/types";
-import { ClosePositionButton } from "./ClosePositionButton";
 import { ConfidenceBadge, LevelGrid, LiveDot, ProgressTrack, SideBadge, TradeCard } from "./trade-cards";
 
 interface ActiveTradesProps {
@@ -37,18 +32,13 @@ interface ActiveTradesProps {
   price: number;
   /** Lot size for the locked setup, when the user entered a balance and risk %. */
   sizing?: PositionSizing;
-  /** The owner's MT5 positions (null for everyone else). */
-  desk: LivePositionsState | null;
   className?: string;
 }
 
-export function ActiveTrades({ locked, preview, price, sizing, desk, className }: ActiveTradesProps) {
+export function ActiveTrades({ locked, preview, price, sizing, className }: ActiveTradesProps) {
   const { t } = useI18n();
   const a = t.trades;
-  const positions = desk?.data?.positions ?? [];
-  const linked = locked ? positions.find((p) => p.setupId === locked.id) : undefined;
-  const others = positions.filter((p) => p !== linked);
-  const count = (locked || preview ? 1 : 0) + others.length;
+  const count = locked || preview ? 1 : 0;
 
   return (
     <Panel
@@ -68,43 +58,15 @@ export function ActiveTrades({ locked, preview, price, sizing, desk, className }
         <p className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-sm text-fg-3">{a.activeEmpty}</p>
       ) : (
         <ul className="space-y-3">
-          {locked && (
-            <SignalTradeCard
-              setup={locked}
-              price={price}
-              sizing={sizing}
-              linked={linked}
-              currency={desk?.data?.currency ?? "USD"}
-              onClosed={desk?.refresh}
-            />
-          )}
+          {locked && <SignalTradeCard setup={locked} price={price} sizing={sizing} />}
           {!locked && preview && <PreviewTradeCard setup={preview} />}
-          {others.map((p) => (
-            <BrokerPositionCard key={p.ticket} pos={p} currency={desk!.data!.currency} onClosed={desk!.refresh} />
-          ))}
         </ul>
       )}
-      {desk?.error && !desk.data && <p className="mt-3 text-xs text-risk">{a.brokerError}</p>}
     </Panel>
   );
 }
 
-function SignalTradeCard({
-  setup,
-  price,
-  sizing,
-  linked,
-  currency,
-  onClosed,
-}: {
-  setup: LockedSetup;
-  price: number;
-  sizing?: PositionSizing;
-  linked?: LivePosition;
-  currency: string;
-  /** Refreshes the MT5 positions after a close from this card. */
-  onClosed?: () => void;
-}) {
+function SignalTradeCard({ setup, price, sizing }: { setup: LockedSetup; price: number; sizing?: PositionSizing }) {
   const { t } = useI18n();
   const a = t.trades;
   const d = t.decision;
@@ -160,12 +122,6 @@ function SignalTradeCard({
         </span>
       </div>
 
-      {linked && (
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-md bg-raised px-2.5 py-1.5">
-          <p className="num text-xs text-fg-2">{a.inAccount(linked.ticket, linked.volume.toFixed(2), fmtMoney(linked.profit, currency, true))}</p>
-          {onClosed && <ClosePositionButton ticket={linked.ticket} onDone={onClosed} />}
-        </div>
-      )}
       <p className="mt-2.5 flex items-start gap-1.5 text-xs text-fg-3">
         <Lock aria-hidden className="mt-0.5 size-3 shrink-0" />
         {d.lockedNote}
@@ -193,48 +149,6 @@ function PreviewTradeCard({ setup }: { setup: SetupInfo }) {
           items={[a.entry, a.current, a.stopLoss, a.takeProfit].map((label) => ({ label, value: "0,000.00" }))}
         />
       </LockedOverlay>
-    </TradeCard>
-  );
-}
-
-function BrokerPositionCard({ pos, currency, onClosed }: { pos: LivePosition; currency: string; onClosed: () => void }) {
-  const { t } = useI18n();
-  const a = t.trades;
-  const side = pos.side === "buy" ? "long" : "short";
-  return (
-    <TradeCard side={side}>
-      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <SideBadge side={side} />
-            <span className="text-2xs font-semibold tracking-wide text-fg-3 uppercase">{a.brokerPosition}</span>
-            <span className="num text-2xs text-fg-3">
-              #{pos.ticket} · {pos.volume.toFixed(2)} lot
-            </span>
-          </div>
-          {pos.setupId ? <SetupIdLine id={pos.setupId} /> : <p className="mt-1.5 text-xs text-fg-3">{a.manual}</p>}
-        </div>
-        <div className="text-right">
-          <p className="text-2xs text-fg-3">{a.floating}</p>
-          <p className={cn("num text-lg leading-tight font-semibold", pnlTone(pos.profit))}>{fmtMoney(pos.profit, currency, true)}</p>
-        </div>
-      </div>
-      <LevelGrid
-        className="mt-3"
-        items={[
-          { label: a.entry, value: fmtLevel(pos.openPrice) },
-          { label: a.current, value: fmtLevel(pos.currentPrice), strong: true, tone: pnlTone(pos.profit) },
-          { label: a.stopLoss, value: pos.stopLoss === null ? "—" : fmtLevel(pos.stopLoss), tone: "text-bear" },
-          { label: a.takeProfit, value: pos.takeProfit === null ? "—" : fmtLevel(pos.takeProfit), tone: "text-bull" },
-        ]}
-      />
-      {pos.stopLoss !== null && pos.takeProfit !== null && (
-        <ProgressTrack side={side} entry={pos.openPrice} stop={pos.stopLoss} target={pos.takeProfit} price={pos.currentPrice} label={a.floating} />
-      )}
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-2xs text-fg-3">{a.updated}</p>
-        <ClosePositionButton ticket={pos.ticket} onDone={onClosed} />
-      </div>
     </TradeCard>
   );
 }

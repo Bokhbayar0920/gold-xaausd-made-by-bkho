@@ -30,8 +30,6 @@ interface VerdictPanelProps {
   strategy?: Strategy;
   /** Lot size for the locked setup's stop distance, when the user entered a balance. */
   sizing?: PositionSizing;
-  /** The Trade now button for the locked setup (signed-in owner). */
-  action?: React.ReactNode;
   /** Plain-language advice under the call (the Beginner Tip). */
   advisor?: React.ReactNode;
   className?: string;
@@ -44,7 +42,7 @@ interface VerdictPanelProps {
  *   - Otherwise "Саармаг (Хүлээх)" / "Neutral (Wait)": no levels at all, and what
  *     was checked on each timeframe.
  */
-export function VerdictPanel({ setups, locked, finished, price, asOf, mode, strategy = DEFAULT_STRATEGY, sizing, action, advisor, className }: VerdictPanelProps) {
+export function VerdictPanel({ setups, locked, finished, price, asOf, mode, strategy = DEFAULT_STRATEGY, sizing, advisor, className }: VerdictPanelProps) {
   const { t } = useI18n();
   const v = t.verdict;
   const d = t.decision;
@@ -97,7 +95,6 @@ export function VerdictPanel({ setups, locked, finished, price, asOf, mode, stra
           {locked ? (
             <>
               <SetupCard setup={locked} price={price} sizing={sizing} t={t} />
-              {action}
             </>
           ) : (
             <LockedOverlay className="mt-5">

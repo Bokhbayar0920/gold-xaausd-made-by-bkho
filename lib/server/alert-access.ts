@@ -3,7 +3,7 @@
  *
  *   - Premium users: app_metadata.plan = "premium", granted in /admin;
  *   - the admin account (lib/server/admin-identity.ts, confirmed, ADMIN_USER_ID when set);
- *   - the trading account owner (TRADING_ALLOWED_EMAILS, same rules as trading).
+ *   - the site owner (TRADING_ALLOWED_EMAILS, lib/server/owner.ts).
  * Banned accounts never.
  *
  * Always read from the database (auth.users), never from the access token: a
@@ -14,7 +14,7 @@ import "server-only";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { planOf } from "./admin";
 import { isAdminEmail } from "./admin-identity";
-import { isTradingAccount } from "./trading-config";
+import { isOwnerAccount } from "./owner";
 
 const ADMIN_USER_ID = process.env.ADMIN_USER_ID?.trim() || null;
 
@@ -22,7 +22,7 @@ export function alertsAllowed(u: User): boolean {
   if (u.banned_until && Date.parse(u.banned_until) > Date.now()) return false;
   if (planOf(u) === "premium") return true;
   const admin = isAdminEmail(u.email) && !!u.email_confirmed_at && !u.is_anonymous && (!ADMIN_USER_ID || u.id === ADMIN_USER_ID);
-  return admin || isTradingAccount(u);
+  return admin || isOwnerAccount(u);
 }
 
 /** Run `task` over `items`, at most `limit` at a time. */

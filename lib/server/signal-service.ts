@@ -1,6 +1,6 @@
 /**
  * Computes the signal for a request. Shared by /api/signal (what the user
- * sees) and /api/trade (what gets traded), so both always agree.
+ * sees) and the background alert job (/api/cron/setup-alerts), so both agree.
  */
 import "server-only";
 import type { FullSignal } from "../market-api";

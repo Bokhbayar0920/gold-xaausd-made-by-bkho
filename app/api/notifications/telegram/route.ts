@@ -47,5 +47,5 @@ export async function DELETE(request: Request) {
     .from("notification_preferences")
     .update({ telegram_chat_id: null, telegram_username: null, telegram_linked_at: null, telegram_link_code: null, telegram_link_expires_at: null })
     .eq("user_id", gate.user.id);
-  return Response.json(await readSettings(gate.admin, gate.user.id), { headers: noStore });
+  return Response.json(await readSettings(gate.admin, gate.user), { headers: noStore });
 }

@@ -10,7 +10,7 @@ import type { NextConfig } from "next";
 const SECURITY_HEADERS = [
   // Don't let browsers guess content types (stops some script-injection tricks).
   { key: "X-Content-Type-Options", value: "nosniff" },
-  // Nobody may frame the dashboard (clickjacking a "Trade now" button).
+  // Nobody may frame the dashboard (clickjacking the sign-in or alert settings).
   { key: "X-Frame-Options", value: "DENY" },
   // Send only the origin to other sites, never full URLs.
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

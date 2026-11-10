@@ -20,7 +20,6 @@ import { useCallback, useMemo, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useI18n } from "@/components/i18n/LanguageProvider";
 import { useCandles } from "@/hooks/useCandles";
-import { useDeskAccess } from "@/hooks/useDeskAccess";
 import { useLivePrice } from "@/hooks/useLivePrice";
 import { useNow } from "@/hooks/useNow";
 import { useSignal } from "@/hooks/useSignal";
@@ -28,7 +27,6 @@ import { useSpotBasis } from "@/hooks/useSpotBasis";
 import { useTrackRecord } from "@/hooks/useTrackRecord";
 import { dayStats, shiftCandles } from "@/lib/candles";
 import { useLockedSetup } from "@/hooks/useLockedSetup";
-import { useLivePositions } from "@/hooks/useLivePositions";
 import { useSetupAlerts } from "@/hooks/useSetupAlerts";
 import { ActiveTrades } from "./ActiveTrades";
 import { AlertToggle } from "./AlertToggle";
@@ -47,9 +45,6 @@ import { ScenarioSection, type LotSize, type ScenarioResults } from "./ScenarioS
 import { TechnicalEvidence } from "./TechnicalEvidence";
 import { TickerBar } from "./TickerBar";
 import { TrackRecordPanel } from "./TrackRecordPanel";
-import { TradingDesk } from "./TradingDesk";
-import { ManualTradeButton } from "@/components/trading/ManualTradeButton";
-import { TradeButton } from "@/components/trading/TradeButton";
 import { DEFAULT_MODE, isTradingMode, type TradingMode } from "@/lib/signal/modes";
 import { DEFAULT_STRATEGY, isStrategy, type Strategy } from "@/lib/signal/strategy";
 import { ModeSwitcher } from "./ModeSwitcher";
@@ -86,12 +81,6 @@ export default function Dashboard() {
   const { getAccessToken, userId, status: authStatus } = useAuth();
   const { t, lang } = useI18n();
   const trackRecord = useTrackRecord(getAccessToken, userId);
-  // The trading desk (positions, kill switch, account stats) reads the owner's MT5 account:
-  // only users who may trade get it, and only they make its requests. Sticky per user, so a
-  // failed broker refresh can't take the kill switch away.
-  const deskOn = useDeskAccess();
-  // One poller for the owner's MT5 positions: the trading desk and the Active / Pending panels share it.
-  const positions = useLivePositions(deskOn);
   const [lots, setLots] = useState<LotSize>(0.1);
   // The dashboard renders client-only, so reading the saved mode in the initializer is safe.
   const [mode, setMode] = useState<TradingMode>(readMode);
@@ -138,7 +127,7 @@ export default function Dashboard() {
   const getLivePrice = useCallback(() => live.price, [live.price]);
   const { locked, finished } = useLockedSetup(setupState, signedIn, getLivePrice);
   // Neutral -> Buy/Sell: one notification per new setup; the owner's dashboard also broadcasts it.
-  const alerts = useSetupAlerts({ locked, signedIn, signedOut: authStatus === "signed-out", owner: deskOn, lang, getAccessToken });
+  const alerts = useSetupAlerts({ locked, signedIn, signedOut: authStatus === "signed-out", lang, getAccessToken });
 
   const hourly = useMemo(() => shiftCandles(history.candles, delta ?? 0), [history.candles, delta]);
   const day = useMemo(() => dayStats(hourly), [hourly]);
@@ -164,8 +153,6 @@ export default function Dashboard() {
   // What's on screen is the last signal received: until the new mode's arrives, it's the previous mode's.
   const shownMode = signal.data.mode ?? DEFAULT_MODE;
   const shownStrategy: Strategy = signal.data.setups.strategy ?? DEFAULT_STRATEGY;
-  // Manual Buy/Sell from the scenario cards: the server recomputes the same signal (mode, shift, spot).
-  const manualParams = () => ({ shift: delta, spot: priceAt(Date.now(), 120_000), tradingMode: shownMode, strategy: shownStrategy });
   const full = signal.data.access === "full" ? signal.data : null;
   // The size on screen, but only once it matches the inputs as they are now: for 600 ms plus the
   // fetch after an edit, the signal still carries the previous numbers. The trade dialog must not
@@ -240,17 +227,6 @@ export default function Dashboard() {
               range={locked?.pattern === "range-bounce"}
             />
           }
-          action={
-            locked && (
-              <TradeButton
-                setup={locked}
-                lots={lots}
-                recommendedLots={lockedSizing && !lockedSizing.highRisk ? lockedSizing.lots : undefined}
-                riskBudget={lockedSizing?.riskAmount}
-                getSignalParams={() => ({ shift: delta, spot: priceAt(Date.now(), 120_000), tradingMode: shownMode, strategy: shownStrategy })}
-              />
-            )
-          }
           className="order-1 lg:col-span-5 xl:col-span-4"
         />
         <PriceChart
@@ -273,14 +249,12 @@ export default function Dashboard() {
           preview={!full && signal.data.setups.setup && !("levels" in signal.data.setups.setup) ? signal.data.setups.setup : null}
           price={price}
           sizing={lockedSizing}
-          desk={deskOn ? positions : null}
           className="order-2 lg:order-3 lg:col-span-6"
         />
         <PendingSetups
           setups={signal.data.setups}
           price={price}
           tradeRunning={locked !== null}
-          desk={deskOn ? positions : null}
           className="order-2 lg:order-3 lg:col-span-6"
         />
 
@@ -290,19 +264,8 @@ export default function Dashboard() {
           onLotsChange={setLots}
           results={results}
           preferred={plan.direction === "long" ? "buy" : "sell"}
-          actions={
-            full
-              ? {
-                  buy: <ManualTradeButton side="buy" lots={lots} getSignalParams={manualParams} />,
-                  sell: <ManualTradeButton side="sell" lots={lots} getSignalParams={manualParams} />,
-                }
-              : undefined
-          }
           className="order-2 lg:order-3 lg:col-span-12"
         />
-
-        {/* 3. The owner's account: kill switch, live positions, performance */}
-        {deskOn && <TradingDesk positions={positions} className="order-4 lg:col-span-12" />}
 
         {/* 4. How past calls played out */}
         <TrackRecordPanel state={trackRecord} className="order-5 lg:col-span-12" />

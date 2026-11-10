@@ -7,7 +7,6 @@
  *     place and every gate passes; it triggers if the bar forming now closes inside the entry
  *     zone. Shown with the zone, the stop and target for a fill at the zone's edge, the live
  *     distance to the zone, a countdown to the deciding close, and the conditions.
- *   - The owner's MT5 pending orders (limit/stop), with the setup they were placed for.
  * Range-mode setups (range-engine.ts) list their own conditions: the bar has to reach the
  * level first, then close back inside the zone, plus their confidence score.
  *
@@ -17,11 +16,8 @@ import { CircleCheck, Clock, Hourglass, Info, ListChecks, Target } from "lucide-
 import { LockedOverlay } from "@/components/auth/LockedOverlay";
 import { useI18n } from "@/components/i18n/LanguageProvider";
 import { Panel } from "@/components/ui/Panel";
-import type { LivePositionsState } from "@/hooks/useLivePositions";
 import { cn } from "@/lib/cn";
 import { fmtLevel, fmtUsd, fmtUtcTime } from "@/lib/format";
-import { fmtUtcStamp } from "@/lib/format-money";
-import type { PendingOrder } from "@/lib/mt5-api";
 import type { PendingSetup, PendingSetupInfo, PreviewSetupState, SetupGate, SetupState } from "@/lib/signal/setups/types";
 import { SetupIdLine } from "./ActiveTrades";
 import { ConfidenceBadge, Countdown, LevelGrid, SideBadge, TradeCard } from "./trade-cards";
@@ -33,20 +29,17 @@ interface PendingSetupsProps {
   price: number;
   /** A trade is locked on this device: new triggers don't replace it. */
   tradeRunning: boolean;
-  /** The owner's MT5 pending orders (null for everyone else). */
-  desk: LivePositionsState | null;
   className?: string;
 }
 
 const hasZone = (p: PendingSetup | PendingSetupInfo): p is PendingSetup => "entryZone" in p;
 
-export function PendingSetups({ setups, price, tradeRunning, desk, className }: PendingSetupsProps) {
+export function PendingSetups({ setups, price, tradeRunning, className }: PendingSetupsProps) {
   const { t } = useI18n();
   const a = t.trades;
-  const orders = desk?.data?.orders ?? [];
   // A signal from before pending setups existed has none.
   const pending = setups.pending ?? [];
-  const count = pending.length + orders.length;
+  const count = pending.length;
   const gate = (tf: string) => setups.gates.find((g) => g.tf === tf);
   const anyTrend = setups.gates.some((g) => g.data && g.trend !== "none");
 
@@ -83,9 +76,6 @@ export function PendingSetups({ setups, price, tradeRunning, desk, className }: 
               <PendingPreviewCard key={p.id} setup={p} />
             ),
           )}
-          {orders.map((o) => (
-            <OrderCard key={o.ticket} order={o} />
-          ))}
         </ul>
       )}
     </Panel>
@@ -236,35 +226,6 @@ function PendingPreviewCard({ setup }: { setup: PendingSetupInfo }) {
           items={[a.entry, a.stopLoss, a.takeProfit, a.rr].map((label) => ({ label, value: "0,000.00" }))}
         />
       </LockedOverlay>
-    </TradeCard>
-  );
-}
-
-function OrderCard({ order }: { order: PendingOrder }) {
-  const { t } = useI18n();
-  const a = t.trades;
-  const side = order.side === "buy" ? "long" : "short";
-  return (
-    <TradeCard side={side}>
-      <div className="flex flex-wrap items-center gap-2">
-        <SideBadge side={side} />
-        <span className="text-2xs font-semibold tracking-wide text-fg-3 uppercase">
-          {a.brokerOrder} · {a.orderKind[order.kind]}
-        </span>
-        <span className="num text-2xs text-fg-3">
-          #{order.ticket} · {order.volume.toFixed(2)} lot
-        </span>
-      </div>
-      {order.setupId ? <SetupIdLine id={order.setupId} /> : <p className="mt-1.5 text-xs text-fg-3">{a.manual}</p>}
-      <LevelGrid
-        className="mt-3"
-        items={[
-          { label: a.orderPrice, value: fmtLevel(order.price), strong: true },
-          { label: a.stopLoss, value: order.stopLoss === null ? "—" : fmtLevel(order.stopLoss), tone: "text-bear" },
-          { label: a.takeProfit, value: order.takeProfit === null ? "—" : fmtLevel(order.takeProfit), tone: "text-bull" },
-          { label: a.expires, value: order.expiresAt ? fmtUtcStamp(order.expiresAt) : a.never },
-        ]}
-      />
     </TradeCard>
   );
 }

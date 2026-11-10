@@ -27,13 +27,11 @@ interface ScenarioSectionProps {
   results: ScenarioResults | null;
   /** The signal's side: the card shown first on phones, where only one fits. */
   preferred: "buy" | "sell";
-  /** Manual order buttons for each card (the owner only), rendered under its position bar. */
-  actions?: { buy?: React.ReactNode; sell?: React.ReactNode };
   className?: string;
 }
 
 /** Risk assessment: both sides of a trade opened at the live price, side by side. */
-export function ScenarioSection({ lots, onLotsChange, results, preferred, actions, className }: ScenarioSectionProps) {
+export function ScenarioSection({ lots, onLotsChange, results, preferred, className }: ScenarioSectionProps) {
   const { t } = useI18n();
   const [side, setSide] = useState<"buy" | "sell">(preferred);
   const s = t.scenario;
@@ -110,7 +108,6 @@ export function ScenarioSection({ lots, onLotsChange, results, preferred, action
               now={results.buyNow}
               alternative={results.buyAlternative}
               oz={oz}
-              action={actions?.buy}
               className={cn(side !== "buy" && "max-md:hidden")}
             />
             <ScenarioCard
@@ -118,7 +115,6 @@ export function ScenarioSection({ lots, onLotsChange, results, preferred, action
               now={results.sellNow}
               alternative={results.sellAlternative}
               oz={oz}
-              action={actions?.sell}
               className={cn(side !== "sell" && "max-md:hidden")}
             />
           </div>

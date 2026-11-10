@@ -3,9 +3,7 @@ import { Archivo, IBM_Plex_Mono } from "next/font/google";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { LanguageProvider } from "@/components/i18n/LanguageProvider";
 import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
-import { TradingProvider } from "@/components/trading/TradingProvider";
 import "./globals.css";
-import { Toaster } from "@/components/ui/Toaster";
 
 // Archivo is variable on weight and width; the verdict uses its expanded cut.
 const archivo = Archivo({
@@ -81,8 +79,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-dvh bg-canvas text-fg antialiased" suppressHydrationWarning>
         <LanguageProvider>
           <AuthProvider>
-            <TradingProvider>{children}</TradingProvider>
-            <Toaster />
+            {children}
           </AuthProvider>
         </LanguageProvider>
         <ServiceWorkerRegister />

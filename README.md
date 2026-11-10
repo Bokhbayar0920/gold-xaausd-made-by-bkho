@@ -14,14 +14,14 @@ npm run typecheck   # full check; TypeScript 7's incremental cache can report fa
 
 ## Deploying
 
-The site deploys to Vercel with no special configuration. The MT5 bridge stays on your PC and is reached through a tunnel. See **[DEPLOY.md](DEPLOY.md)** for the step-by-step guide.
+The site deploys to Vercel with no special configuration. See **[DEPLOY.md](DEPLOY.md)** for the step-by-step guide. It analyses and alerts; it doesn't place trades.
 
 ## Installable app (PWA)
 
 The site installs to a phone's home screen (Android: browser menu → **Install app**; iPhone Safari: **Share → Add to Home Screen**).
 
 - **Manifest:** `app/manifest.ts` (served at `/manifest.webmanifest`). Icons are in `public/icons/` and `app/apple-icon.png`, plus the favicon `app/icon.svg`. Regenerate them with `npm run icons` (`scripts/generate-icons.mjs`), or replace the files with your own artwork at the same names and sizes.
-- **Service worker:** `public/sw.js`, hand-written with no plugin, registered in production only (`components/pwa/ServiceWorkerRegister.tsx`). It caches hashed static files and icons. It never caches pages, `/api/*`, other sites or any non-GET request, so prices, signals and trades are always live. Offline, it shows `public/offline.html`. Bump `VERSION` in `sw.js` to clear old caches.
+- **Service worker:** `public/sw.js`, hand-written with no plugin, registered in production only (`components/pwa/ServiceWorkerRegister.tsx`). It caches hashed static files and icons. It never caches pages, `/api/*`, other sites or any non-GET request, so prices and signals are always live. Offline, it shows `public/offline.html`. Bump `VERSION` in `sw.js` to clear old caches.
 - **Phones:** the evidence panels start collapsed (`Panel collapsible`), the what-if section shows one side at a time, and the layout respects the iPhone notch and home bar.
 
 ## Where things live
@@ -55,14 +55,6 @@ The site installs to a phone's home screen (Android: browser menu → **Install 
 | `lib/server/supabase-admin.ts` | Secret-key client and access-token verification (server-only) |
 | `components/auth/*` | Auth provider, sign-in dialog, locked overlay, account button |
 | `supabase/schema.sql` | Table, constraints, indexes and row level security for the track record |
-| `supabase/trading.sql` | `trades` audit table (idempotency), owner-only reads |
-| `python_bridge/main.py` | FastAPI bridge to the local MT5 terminal (status, price, trade) |
-| `app/api/broker/route.ts` | State of the bridge and terminal (owner only) |
-| `app/api/trade/route.ts` | Preview and confirm an order for the active signal |
-| `lib/trading/order-plan.ts` | Pure order planning and every safety rule |
-| `lib/server/mt5-bridge.ts` | Server-side client for the bridge |
-| `lib/server/trading-config.ts` | Allow-list, symbol and size limits |
-| `components/trading/*` | Trading provider, MT5 connection dialog, Trade now button and review dialog |
 | `lib/risk.ts` | Pure risk engine: reward to risk, expected value, 0–100 risk score |
 | `app/api/candles/route.ts` | 7 days of H1 gold candles (Yahoo `GC=F`), cached 60 s |
 | `app/api/macro/route.ts` | Dollar index (`DX-Y.NYB`) and US 10-year yield (`^TNX`), cached 5 min |
@@ -123,44 +115,9 @@ User management and Premium, for one account only: `bukhuu873@gmail.com` (set in
 | `app/api/admin/users/[id]/plan` | `POST { plan }`: grant or revoke Premium |
 | `lib/admin-api.ts` | Request and response types shared with the client |
 
-## MT5 trading (local terminal)
+## The owner
 
-Orders go to the MetaTrader 5 terminal running on this machine, through a small Python bridge (`python_bridge/`, see its README). When the site runs on Vercel, it reaches the bridge through a tunnel (see `python_bridge/README.md`, "Using it from Vercel").
-
-**Setup.**
-1. Install the bridge's requirements and copy `python_bridge/.env.example` to `python_bridge/.env`, setting `BRIDGE_TOKEN`.
-2. Open MT5, log in, and switch on Algo Trading. Start `python python_bridge/main.py`.
-3. In `.env.local`, set `MT5_BRIDGE_TOKEN` (the same value) and `TRADING_ALLOWED_EMAILS` (your sign-in email).
-4. Run `supabase/trading.sql` after `schema.sql`, then restart `npm run dev`.
-
-**Who can trade.** The bridge trades the one account logged in on this machine, so signing in isn't enough. Only emails on `TRADING_ALLOWED_EMAILS` see the **Trade now** button or can call `/api/trade`. An empty list means nobody can. The server checks the account in the database on every request: the email must be confirmed and the account not banned, and when `TRADING_ALLOWED_USER_IDS` is set, the user id must be listed too.
-
-**What happens on Trade now.**
-1. *Preview:* the server recomputes the signal and reads the live quote and symbol rules from the bridge. It plans one order (`lib/trading/order-plan.ts`):
-   - Levels are moved onto MT5's own price. The plan is refused if that price is more than 0.5% from the signal's.
-   - A limit order goes at the zone's midpoint and expires after 48 h. A market order is allowed only while price is inside the zone.
-   - The stop and target (TP1) must be on the correct sides of the live quote. Size is capped by `MAX_ORDER_LOTS`.
-
-   It then has MT5 check the order (`order_check`: margin, symbol rules) without sending it.
-2. *Confirm:* the server repeats all of that and requires the fresh order to match the reviewed one within about $2. It records the attempt under a per-confirmation idempotency key, so a retry can't place a second order (the bridge also ignores repeated ids). Then it sends the order and stores the terminal's answer in `trades`.
-3. If the connection drops mid-send, the result is recorded as unknown, and the user is told to check MT5 before retrying.
-
-**Before real money:** the bridge refuses real accounts until `ALLOW_REAL_ACCOUNT=true` in `python_bridge/.env`. Test on demo first.
-
-### Trading desk (owner only)
-
-Shown on the dashboard only to a user who may trade, with the bridge configured. Everyone else sees nothing and sends no requests. All data is live from MT5; nothing is simulated.
-
-| Panel | Data | Notes |
-|---|---|---|
-| **Live positions** (`LivePositions.tsx`, `hooks/useLivePositions.ts`) | `GET /api/mt5/positions` | Polls every 3 s while positions or orders are open, every 15 s when flat, and not at all while the tab is hidden. Shows XAUUSD positions and pending orders, floating P&L, and today's account P&L against your daily limit |
-| **Performance** (`PerformanceMetrics.tsx`) | `GET /api/mt5/performance?days=` | Win rate, max drawdown, profit factor and trade count from the account's XAUUSD deals (`lib/trading/performance.ts`). This is the *account*; the track record panel is the *signal* |
-| **Kill switch** (`KillSwitch.tsx`) | `POST /api/mt5/emergency-stop`, `/api/mt5/resume` | "Close all & pause trading", after a confirmation. The bridge pauses first, cancels pending orders, then closes every XAUUSD position. While paused, every order is refused until you press Resume |
-| **Max daily drawdown** (in `RiskSettings.tsx`) | sent as `X-Max-Daily-Loss` | Once today's account loss (closed + open, since 00:00 UTC, deposits and credit excluded) reaches it, `/api/trade` refuses new orders. If today's loss can't be measured, it refuses too. The setting is yours to change, so it's a guard against impulse, not a lock: for a hard stop, set `MAX_DAILY_LOSS_PERCENT` on the server, which the setting can't exceed |
-
-**Polling and the tunnel.** On Vercel each poll goes through your tunnel to the bridge. ngrok's free plan has a monthly request allowance, which the kill switch needs too. Polling only runs while the dashboard is visible and backs off when the bridge doesn't answer, so close the tab when you're not watching it.
-
-**If the bridge is unreachable,** the kill switch can't reach MT5 either. Close positions in the MT5 terminal directly.
+The site doesn't place trades: it analyses and alerts. The account in `TRADING_ALLOWED_EMAILS` (the name is from when it could trade) is the site's owner (`lib/server/owner.ts`, checked against the database: confirmed, not banned, and the id in `TRADING_ALLOWED_USER_IDS` when set). The owner gets trade alerts without Premium, and the owner's open dashboard sends each new setup's alert at once (`/api/notifications/dispatch`) instead of waiting for the background job.
 
 ## Trade alerts (`hooks/useSetupAlerts.ts`, `lib/server/alert-dispatch.ts`)
 
@@ -204,7 +161,7 @@ Setup: DEPLOY.md, "Trade alerts".
 
 ## Trade decision: the setup engine (`lib/signal/setups`)
 
-The Buy / Sell / **Саармаг (Хүлээх)** decision, the levels on the chart and what *Trade now* places all come from one place: a pattern engine built from Murphy, Lien, Brooks and Bulkowski. The score, gauge and evidence panels below are context; they don't trigger trades.
+The Buy / Sell / **Саармаг (Хүлээх)** decision, the levels on the chart and the trade alerts all come from one place: a pattern engine built from Murphy, Lien, Brooks and Bulkowski. The score, gauge and evidence panels below are context; they don't trigger setups.
 
 | Setup | Source | Trigger (bar close) | Stop | Target |
 |---|---|---|---|---|
@@ -220,7 +177,6 @@ Shorts are the same rules on the price series turned upside down.
 
 **One setup, locked.** Of the setups still running (neither stop nor target touched since the trigger), the highest timeframe wins. The dashboard locks its entry, stop and target on the device (`hooks/useLockedSetup.ts`) and shows them unchanged until the live price reaches one of them (checked every 100 ms against the WebSocket price) or the server reports that setup closed. A finished setup is never locked again; only then can the next one appear. No setup: *Саармаг (Хүлээх)*, no levels anywhere, and the gate values per timeframe.
 
-**Trading it.** `/api/trade` takes the setup's id and refuses unless it's the server's active setup. It sends a market order with the setup's stop and target (moved only by the broker-vs-spot gap, at most 0.05%), and only while entering now still gives at least 2:1 (`lib/trading/setup-order.ts`).
 
 **Limits.** The candles are Yahoo's COMEX futures, about 10 minutes delayed and shifted onto spot, so short-timeframe setups are detected late; scalp-mode signals are the weakest for it. The 100 ms refresh is the live price and the stop/target check in the browser; candles and signals still refresh on the server's schedule (1–5 minutes), since Yahoo can't be polled every 100 ms. Setup rules turn book wording into numbers (pole ≥ 3 ATR, ADX 20, ...); they're not fitted to past data and there's no backtest.
 
@@ -235,7 +191,6 @@ Shorts are the same rules on the price series turned upside down.
 | Stop beyond zone | 0.25 × 15-min ATR | 0.2 × daily ATR | 0.5 × daily ATR |
 | Target floors | 1.5R / 2.5R | 2R / 3R | 2.5R / 4R |
 | Fundamental | releases within 4 h; macro ignored | releases within 24 h; today's DXY and 10Y | releases within 5 days; 20-day DXY and 10Y trend |
-| Limit order expiry (MT5) | 2 h | 12 h | 5 days |
 
 **Position sizing** (risk agent, `sizePosition` in `lib/signal/agents/risk.ts`). With an account balance and a risk % on the dashboard (saved in the browser), the Risk section recommends a lot size:
 - risk amount = balance × risk % / 100

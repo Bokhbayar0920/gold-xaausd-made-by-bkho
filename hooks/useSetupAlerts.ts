@@ -112,7 +112,6 @@ export function useSetupAlerts({
   locked,
   signedIn,
   signedOut,
-  owner,
   lang,
   getAccessToken,
 }: {
@@ -121,8 +120,6 @@ export function useSetupAlerts({
   signedIn: boolean;
   /** Definitely signed out (not just still loading): this device's push token is removed. */
   signedOut: boolean;
-  /** The account owner's dashboard: it broadcasts new setups. */
-  owner: boolean;
   lang: Lang;
   getAccessToken: () => Promise<string | null>;
 }): SetupAlerts {
@@ -333,10 +330,11 @@ export function useSetupAlerts({
   }, [telegramLink, linked, api]);
 
   // Latest values for the alert effect, without re-running it when they change.
-  const live = useRef({ enabled: false, owner, api });
+  // The owner (settings.owner, from the server) broadcasts new setups from this dashboard.
+  const live = useRef({ enabled: false, owner: false, api });
   useEffect(() => {
-    live.current = { enabled: settings?.enabled ?? false, owner, api };
-  }, [settings?.enabled, owner, api]);
+    live.current = { enabled: settings?.enabled ?? false, owner: settings?.owner ?? false, api };
+  }, [settings?.enabled, settings?.owner, api]);
 
   const id = locked?.id ?? null;
   useEffect(() => {

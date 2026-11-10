@@ -25,17 +25,3 @@ export function parseRisk(text: string): number {
   const clean = text.trim().replace(",", ".");
   return /^\d+(\.\d+)?$/.test(clean) ? Number(clean) : NaN;
 }
-
-/**
- * Does the broker-priced order lose more than the budget at the stop? If so, the
- * largest size (0.01 steps, at most `maxLots`) that fits. `riskAmount` is the
- * broker preview's loss for `volume` lots, so it already reflects the real fill
- * price and the broker's contract size.
- */
-export function fitToBudget(riskAmount: number, volume: number, budget: number, maxLots: number) {
-  // Half a percent of slack absorbs cent rounding in the broker's figures.
-  const over = volume > 0 && riskAmount > budget * 1.005;
-  const perLot = volume > 0 ? riskAmount / volume : 0;
-  const fit = perLot > 0 ? Math.min(maxLots, Math.floor((budget / perLot) * 100 + 1e-9) / 100) : 0;
-  return { over, perLot, fit };
-}

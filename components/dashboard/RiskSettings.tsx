@@ -11,12 +11,10 @@
  * shown for a number the field no longer displays). The signal refetches
  * only after the value has been still for a moment (useDebounced).
  */
-import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useState } from "react";
 import { useI18n } from "@/components/i18n/LanguageProvider";
-import { useDeskAccess } from "@/hooks/useDeskAccess";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { cn } from "@/lib/cn";
-import { DAILY_LOSS_LIMITS } from "@/lib/mt5-api";
 import { SIZING_LIMITS } from "@/lib/signal/agents/risk";
 import { parseBalance, parseRisk, validBalance, validRisk } from "@/lib/sizing-input";
 import type { SizingInput } from "@/lib/types";
@@ -48,7 +46,7 @@ export function readSizing(): SavedSizing {
   }
 }
 
-/** The stored object as-is (it also carries `maxDailyLoss`, which SavedSizing leaves out). */
+/** The stored object as-is (older versions also kept a `maxDailyLoss` there; it's left alone). */
 function readStored(): Record<string, unknown> {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -69,41 +67,6 @@ function writeStored(value: Record<string, unknown>) {
 
 function writeSizing(value: SavedSizing) {
   writeStored({ ...readStored(), ...value });
-}
-
-/* ── Max daily drawdown ─────────────────────────────────────────────────────
- * Saved next to the sizing inputs (same key, field `maxDailyLoss`). Sent with
- * every /api/trade request (X-Max-Daily-Loss); the server refuses new orders
- * once today's account loss reaches it. Kept out of SavedSizing so changing it
- * doesn't refetch the signal. */
-
-const DAILY_LOSS_EVENT = "gold-desk:daily-loss";
-const { min: LOSS_MIN, max: LOSS_MAX, default: LOSS_DEFAULT } = DAILY_LOSS_LIMITS;
-export const validDailyLoss = (n: number) => Number.isFinite(n) && n >= LOSS_MIN && n <= LOSS_MAX;
-
-/** The saved Max daily drawdown in %, or the default (5%) when none is saved. Client only. */
-export function readDailyLoss(): number {
-  const v = readStored().maxDailyLoss;
-  return typeof v === "number" && validDailyLoss(v) ? v : LOSS_DEFAULT;
-}
-
-function writeDailyLoss(n: number) {
-  writeStored({ ...readStored(), maxDailyLoss: n });
-  window.dispatchEvent(new Event(DAILY_LOSS_EVENT));
-}
-
-function subscribeDailyLoss(onChange: () => void) {
-  window.addEventListener(DAILY_LOSS_EVENT, onChange);
-  window.addEventListener("storage", onChange); // other tabs
-  return () => {
-    window.removeEventListener(DAILY_LOSS_EVENT, onChange);
-    window.removeEventListener("storage", onChange);
-  };
-}
-
-/** The saved Max daily drawdown (%), live: updates when the field (or another tab) changes it. */
-export function useDailyLoss(): number {
-  return useSyncExternalStore(subscribeDailyLoss, readDailyLoss, () => LOSS_DEFAULT);
 }
 
 /** The request input, or null until a valid balance exists. */
@@ -146,25 +109,11 @@ export function RiskSettings({ value, onChange, className }: RiskSettingsProps) 
   // The text as typed: "10,000" stays "10,000" while the parsed number goes up.
   const [balanceText, setBalanceText] = useState(value.balance === null ? "" : value.balance.toLocaleString("en-US"));
   const [riskText, setRiskText] = useState(String(value.riskPercent));
-  const [lossText, setLossText] = useState(() => String(readDailyLoss()));
-  const lossId = useId();
-  const lossErrId = useId();
-  // The daily limit only matters to someone who can trade from here (sticky, like the desk).
-  const canTrade = useDeskAccess();
-  // Another tab changed the limit: show its value (this tab's own edits come through onChange).
-  useEffect(() => {
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === STORAGE_KEY) setLossText(String(readDailyLoss()));
-    };
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
-  }, []);
 
   const balance = parseBalance(balanceText);
   const risk = parseRisk(riskText);
   const balanceBad = balance !== null && !validBalance(balance);
   const riskBad = !validRisk(risk);
-  const lossBad = !validDailyLoss(parseRisk(lossText));
 
   /** Save what's valid; report whether sizing should run (both fields valid, a balance entered). */
   const update = (nextBalanceText: string, nextRiskText: string) => {
@@ -192,7 +141,7 @@ export function RiskSettings({ value, onChange, className }: RiskSettingsProps) 
         <InfoTip term={z.label}>{z.tip}</InfoTip>
       </span>
 
-      <div className={cn("grid w-full grid-cols-2 gap-3 sm:w-auto", canTrade ? "sm:grid-cols-[11rem_9rem_10rem]" : "sm:grid-cols-[11rem_9rem]")}>
+      <div className="grid w-full grid-cols-2 gap-3 sm:w-auto sm:grid-cols-[11rem_9rem]">
         <div className="min-w-0">
           <label htmlFor={ids.balance} className="text-2xs text-fg-3">
             {z.balance}
@@ -255,38 +204,6 @@ export function RiskSettings({ value, onChange, className }: RiskSettingsProps) 
           </p>
         </div>
 
-        {canTrade && (
-          <div className="min-w-0">
-            <label htmlFor={lossId} className="flex items-center gap-1 text-2xs text-fg-3">
-              {z.dailyLoss}
-              <InfoTip term={z.dailyLoss}>{z.dailyLossTip}</InfoTip>
-            </label>
-            <div className="relative mt-1">
-              <input
-                id={lossId}
-                type="text"
-                inputMode="decimal"
-                autoComplete="off"
-                value={lossText}
-                onChange={(e) => {
-                  setLossText(e.target.value);
-                  const n = parseRisk(e.target.value);
-                  // A typo keeps the last good limit in force rather than switching it off.
-                  if (validDailyLoss(n)) writeDailyLoss(n);
-                }}
-                aria-invalid={lossBad}
-                aria-describedby={lossErrId}
-                className={cn(input, "pr-7", lossBad ? "border-bear" : "border-line")}
-              />
-              <span aria-hidden className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-fg-3">
-                %
-              </span>
-            </div>
-            <p id={lossErrId} aria-live="polite" className="mt-1 text-2xs text-bear empty:hidden">
-              {lossBad ? z.dailyLossError(String(LOSS_MIN), String(LOSS_MAX)) : ""}
-            </p>
-          </div>
-        )}
       </div>
 
       {/* Not a live region: it changes on every keystroke. The lot size itself is announced in the card. */}

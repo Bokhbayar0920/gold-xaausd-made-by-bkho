@@ -1,10 +1,9 @@
 "use client";
 
-import { Landmark, LogOut, ShieldCheck, UserRound } from "lucide-react";
+import { LogOut, ShieldCheck, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useI18n } from "@/components/i18n/LanguageProvider";
-import { useTrading } from "@/components/trading/TradingProvider";
 import type { AdminMeResponse } from "@/lib/admin-api";
 import { useAuth } from "./AuthProvider";
 
@@ -44,7 +43,6 @@ function useIsAdmin(): boolean {
 /** Sign-in button, or the signed-in email with a sign-out control. */
 export function AccountButton() {
   const { status, email, openAuth, signOut } = useAuth();
-  const { openBrokerSettings } = useTrading();
   const { t } = useI18n();
   const isAdmin = useIsAdmin();
   if (status === "disabled" || status === "loading") return null;
@@ -67,15 +65,6 @@ export function AccountButton() {
             <span className="sr-only sm:not-sr-only">{t.admin.navLink}</span>
           </Link>
         )}
-        <button
-          type="button"
-          onClick={openBrokerSettings}
-          title={t.account.broker}
-          className="inline-flex items-center gap-1 rounded p-2.5 text-fg-3 hover:text-fg sm:px-1.5 sm:py-1"
-        >
-          <Landmark aria-hidden className="size-4 sm:size-3.5" />
-          <span className="sr-only sm:not-sr-only">{t.account.broker}</span>
-        </button>
         <button
           type="button"
           onClick={() => signOut()}

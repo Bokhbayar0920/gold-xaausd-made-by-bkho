@@ -1,6 +1,6 @@
 /**
  * POST /api/notifications/dispatch  { setup }
- * Authorization: Bearer <access token> of the account owner (a user who may trade).
+ * Authorization: Bearer <access token> of the site owner (lib/server/owner.ts).
  *
  * The owner's open dashboard reports the setup it just locked, so alerts go out without
  * waiting for the next background run (/api/cron/setup-alerts). The setup is checked field
@@ -11,7 +11,7 @@ import { parseAlertSetup } from "@/lib/alerts";
 import { dispatchSetupAlert } from "@/lib/server/alert-dispatch";
 import { fail, noStore } from "@/lib/server/notify-route";
 import { verifyRequestUser } from "@/lib/server/supabase-admin";
-import { canTrade } from "@/lib/server/trading-config";
+import { isOwner } from "@/lib/server/owner";
 
 /** Each user's recent sends: a stuck client can't flood everyone's phones. */
 const recent = new Map<string, number[]>();
@@ -19,7 +19,7 @@ const recent = new Map<string, number[]>();
 export async function POST(request: Request) {
   const user = await verifyRequestUser(request);
   if (!user) return fail("SIGN_IN", "Sign in first.", 401);
-  if (!(await canTrade(user))) return fail("NOT_ALLOWED", "Only the account owner's dashboard sends alerts.", 403);
+  if (!(await isOwner(user))) return fail("NOT_ALLOWED", "Only the account owner's dashboard sends alerts.", 403);
   const body = (await request.json().catch(() => null)) as { setup?: unknown } | null;
   const setup = parseAlertSetup(body?.setup);
   if (!setup) return fail("BAD_REQUEST", "That isn't a valid setup.", 400);

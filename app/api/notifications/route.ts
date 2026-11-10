@@ -15,7 +15,7 @@ import { fail, noStore, premiumRequired, readSettings, signedIn } from "@/lib/se
 export async function GET(request: Request) {
   const gate = await signedIn(request);
   if ("response" in gate) return gate.response;
-  return Response.json(await readSettings(gate.admin, gate.user.id), { headers: noStore });
+  return Response.json(await readSettings(gate.admin, gate.user), { headers: noStore });
 }
 
 export async function PATCH(request: Request) {
@@ -34,5 +34,5 @@ export async function PATCH(request: Request) {
     console.error("[notifications]", error.message);
     return fail("FAILED", "Couldn't save the setting.", 502);
   }
-  return Response.json(await readSettings(gate.admin, gate.user.id), { headers: noStore });
+  return Response.json(await readSettings(gate.admin, gate.user), { headers: noStore });
 }
