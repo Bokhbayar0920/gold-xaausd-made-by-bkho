@@ -25,7 +25,7 @@ import type { LivePosition } from "@/lib/mt5-api";
 import { OZ_PER_LOT } from "@/lib/risk";
 import type { SetupInfo } from "@/lib/signal/setups/types";
 import type { PositionSizing } from "@/lib/types";
-import { LevelGrid, LiveDot, ProgressTrack, SideBadge, TradeCard } from "./trade-cards";
+import { ConfidenceBadge, LevelGrid, LiveDot, ProgressTrack, SideBadge, TradeCard } from "./trade-cards";
 
 interface ActiveTradesProps {
   /** The setup locked on this device (signed in). */
@@ -111,6 +111,7 @@ function SignalTradeCard({
           <div className="flex flex-wrap items-center gap-2">
             <SideBadge side={setup.side} />
             <span className="text-2xs font-semibold tracking-wide text-fg-3 uppercase">{a.signalTrade}</span>
+            {setup.confidence && <ConfidenceBadge confidence={setup.confidence} />}
           </div>
           <p className="mt-1.5 text-sm font-semibold text-fg">
             {setup.tf} · {d.pattern[setup.pattern](long)}

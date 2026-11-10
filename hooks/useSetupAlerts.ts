@@ -349,6 +349,8 @@ export function useSetupAlerts({
     } catch {}
 
     if (locked.levels.rewardToRisk < MIN_ALERT_RR || !isFreshTrigger(locked, Date.now())) return;
+    // Alerts are "High-Probability" by name: Strict Trend setups only, never Active / Range bounces.
+    if (locked.pattern === "range-bounce") return;
     const now = live.current;
     if (now.enabled && browserPermission() === "granted") {
       showNotification(ALERT_TITLE, alertBody(locked), locked.id).catch(() => {

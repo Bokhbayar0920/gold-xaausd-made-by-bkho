@@ -28,9 +28,19 @@ const TONE: Record<TipKind, { box: string; title: string }> = {
   sell: { box: "border-risk/30 bg-risk/10", title: "text-risk" },
 };
 
-export function BeginnerTip({ recommendation, className }: { recommendation: Recommendation; className?: string }) {
+export function BeginnerTip({
+  recommendation,
+  range = false,
+  className,
+}: {
+  recommendation: Recommendation;
+  /** The trade is a range bounce (Active / Range mode): no "the algorithm sees a trend". */
+  range?: boolean;
+  className?: string;
+}) {
   const { t } = useI18n();
   const kind = KIND[recommendation];
+  const text = range && kind !== "hold" ? t.advisor[kind === "buy" ? "rangeBuy" : "rangeSell"] : t.advisor[kind];
   const tone = TONE[kind];
 
   return (
@@ -44,7 +54,7 @@ export function BeginnerTip({ recommendation, className }: { recommendation: Rec
         <span aria-hidden className="mr-1.5">
           💡
         </span>
-        <span className={cn("font-semibold", tone.title)}>{t.advisor.title}:</span> {t.advisor[kind]}
+        <span className={cn("font-semibold", tone.title)}>{t.advisor.title}:</span> {text}
       </p>
     </aside>
   );

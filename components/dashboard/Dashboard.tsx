@@ -50,11 +50,23 @@ import { TrackRecordPanel } from "./TrackRecordPanel";
 import { TradingDesk } from "./TradingDesk";
 import { TradeButton } from "@/components/trading/TradeButton";
 import { DEFAULT_MODE, isTradingMode, type TradingMode } from "@/lib/signal/modes";
+import { DEFAULT_STRATEGY, isStrategy, type Strategy } from "@/lib/signal/strategy";
 import { ModeSwitcher } from "./ModeSwitcher";
 import { readSizing, RiskSettings, toSizingInput, useDebounced, type SavedSizing } from "./RiskSettings";
+import { StrategySwitcher } from "./StrategySwitcher";
 import { VerdictPanel } from "./VerdictPanel";
 
 const MODE_KEY = "gold-desk:mode";
+const STRATEGY_KEY = "gold-desk:strategy";
+
+function readStrategy(): Strategy {
+  try {
+    const saved = window.localStorage.getItem(STRATEGY_KEY);
+    return isStrategy(saved) ? saved : DEFAULT_STRATEGY;
+  } catch {
+    return DEFAULT_STRATEGY;
+  }
+}
 
 function readMode(): TradingMode {
   try {
@@ -90,6 +102,16 @@ export default function Dashboard() {
       // Private mode: the choice lasts until reload.
     }
   };
+  // Mode A Strict Trend (default) or Mode B Active / Range: which setup engine the setups come from.
+  const [strategy, setStrategy] = useState<Strategy>(readStrategy);
+  const changeStrategy = (next: Strategy) => {
+    setStrategy(next);
+    try {
+      window.localStorage.setItem(STRATEGY_KEY, next);
+    } catch {
+      // Private mode: the choice lasts until reload.
+    }
+  };
 
   // Balance and risk % for the risk agent's lot size. Saved in localStorage by RiskSettings;
   // the signal refetches only once the numbers have been still for 600 ms.
@@ -107,7 +129,7 @@ export default function Dashboard() {
   // The signal uses the same shift, and the live spot at fetch time, so its
   // levels and text match the chart and ticker.
   const { priceAt } = live;
-  const signal = useSignal(delta, { getSpot: () => priceAt(Date.now(), 120_000), getAccessToken, userId, mode, sizing });
+  const signal = useSignal(delta, { getSpot: () => priceAt(Date.now(), 120_000), getAccessToken, userId, mode, strategy, sizing });
 
   // The one setup on screen: locked on this device until the live price reaches its stop or target.
   const setupState = signal.status === "ready" ? signal.data.setups : null;
@@ -140,6 +162,7 @@ export default function Dashboard() {
   const { market, plan, technicals, fundamentals, reasoning, score } = signal.data;
   // What's on screen is the last signal received: until the new mode's arrives, it's the previous mode's.
   const shownMode = signal.data.mode ?? DEFAULT_MODE;
+  const shownStrategy: Strategy = signal.data.setups.strategy ?? DEFAULT_STRATEGY;
   const full = signal.data.access === "full" ? signal.data : null;
   // The size on screen, but only once it matches the inputs as they are now: for 600 ms plus the
   // fetch after an edit, the signal still carries the previous numbers. The trade dialog must not
@@ -186,6 +209,7 @@ export default function Dashboard() {
 
         {/* 0. How the user trades: changes every level below */}
         <ModeSwitcher mode={mode} onChange={changeMode} updating={shownMode !== mode} />
+        <StrategySwitcher strategy={strategy} onChange={changeStrategy} updating={shownStrategy !== strategy} />
         <RiskSettings
           value={sizingInputs}
           onChange={(next, active) => {
@@ -205,8 +229,14 @@ export default function Dashboard() {
           price={price}
           asOf={signal.data.generatedAt}
           mode={shownMode}
+          strategy={shownStrategy}
           sizing={lockedSizing}
-          advisor={<BeginnerTip recommendation={locked ? (locked.side === "long" ? "buy" : "sell") : "hold"} />}
+          advisor={
+            <BeginnerTip
+              recommendation={locked ? (locked.side === "long" ? "buy" : "sell") : "hold"}
+              range={locked?.pattern === "range-bounce"}
+            />
+          }
           action={
             locked && (
               <TradeButton
@@ -214,7 +244,7 @@ export default function Dashboard() {
                 lots={lots}
                 recommendedLots={lockedSizing && !lockedSizing.highRisk ? lockedSizing.lots : undefined}
                 riskBudget={lockedSizing?.riskAmount}
-                getSignalParams={() => ({ shift: delta, spot: priceAt(Date.now(), 120_000), tradingMode: shownMode })}
+                getSignalParams={() => ({ shift: delta, spot: priceAt(Date.now(), 120_000), tradingMode: shownMode, strategy: shownStrategy })}
               />
             )
           }

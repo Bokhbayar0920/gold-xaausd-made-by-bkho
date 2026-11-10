@@ -5,10 +5,12 @@
  * Long/Short badge, the level grid, the stop-to-target progress track and a
  * per-second countdown. Presentational only; the panels decide what goes in.
  */
-import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Gauge } from "lucide-react";
 import { useI18n } from "@/components/i18n/LanguageProvider";
+import { InfoTip } from "@/components/ui/InfoTip";
 import { useNow } from "@/hooks/useNow";
 import { cn } from "@/lib/cn";
+import type { Confidence } from "@/lib/signal/setups/types";
 
 export type TradeSide = "long" | "short";
 
@@ -131,6 +133,39 @@ export function LiveDot({ label }: { label: string }) {
         <span className="relative inline-flex size-2 rounded-full bg-bull" />
       </span>
       {label}
+    </span>
+  );
+}
+
+/**
+ * Range engine's confidence: "Confidence 72/100" with the checklist behind it in a tip.
+ * Always says it is a checklist score, not a win probability.
+ */
+export function ConfidenceBadge({ confidence, className }: { confidence: Confidence; className?: string }) {
+  const { t } = useI18n();
+  const r = t.range;
+  const fmt = (key: Confidence["parts"][number]["key"], v: number) =>
+    key === "room" || key === "width" ? v.toFixed(1) : key === "touches" ? String(v) : v.toFixed(0);
+  const tone = confidence.score >= 75 ? "border-bull/40 bg-bull/10 text-bull" : "border-risk/40 bg-risk/10 text-risk";
+  return (
+    <span className={cn("inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-2xs font-semibold", tone, className)}>
+      <Gauge aria-hidden className="size-3" />
+      <span className="num">
+        {r.confidence} {confidence.score}/100
+      </span>
+      <InfoTip term={r.confidence}>
+        <span className="block">{r.confidenceTip}</span>
+        <span className="mt-1.5 block space-y-0.5">
+          {confidence.parts.map((p) => (
+            <span key={p.key} className="flex justify-between gap-3">
+              <span>{r.part[p.key](fmt(p.key, p.value))}</span>
+              <span className="num shrink-0">
+                {p.points}/{p.max}
+              </span>
+            </span>
+          ))}
+        </span>
+      </InfoTip>
     </span>
   );
 }

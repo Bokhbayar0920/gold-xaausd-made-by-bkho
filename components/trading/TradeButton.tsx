@@ -10,6 +10,7 @@ import { fitToBudget } from "@/lib/sizing-input";
 import { fmtPrice, fmtUsd } from "@/lib/format";
 import type { TradeConfirmResponse, TradePreviewResponse, TradeRequest } from "@/lib/trading-api";
 import type { TradingMode } from "@/lib/signal/modes";
+import type { Strategy } from "@/lib/signal/strategy";
 import type { ActiveSetup } from "@/lib/signal/setups/types";
 import { useTrading } from "./TradingProvider";
 
@@ -23,7 +24,7 @@ interface TradeButtonProps {
   /** The user's risk budget in $ for this trade (from position sizing), checked against the real order. */
   riskBudget?: number;
   /** The same shift and live spot the dashboard uses for the signal. */
-  getSignalParams: () => { shift: number | null; spot: number | null; tradingMode: TradingMode };
+  getSignalParams: () => { shift: number | null; spot: number | null; tradingMode: TradingMode; strategy?: Strategy };
 }
 
 /**
@@ -108,7 +109,7 @@ function TradeDialog({
   maxLots: number;
   riskBudget?: number;
   symbol: string;
-  getSignalParams: () => { shift: number | null; spot: number | null; tradingMode: TradingMode };
+  getSignalParams: () => { shift: number | null; spot: number | null; tradingMode: TradingMode; strategy?: Strategy };
   onClose: () => void;
 }) {
   const { call } = useTrading();

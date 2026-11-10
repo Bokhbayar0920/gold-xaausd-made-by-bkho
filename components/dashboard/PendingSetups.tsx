@@ -8,6 +8,8 @@
  *     zone. Shown with the zone, the stop and target for a fill at the zone's edge, the live
  *     distance to the zone, a countdown to the deciding close, and the conditions.
  *   - The owner's MT5 pending orders (limit/stop), with the setup they were placed for.
+ * Range-mode setups (range-engine.ts) list their own conditions: the bar has to reach the
+ * level first, then close back inside the zone, plus their confidence score.
  *
  * Signed out: which setups are waiting and when they're decided; no prices (the server strips them).
  */
@@ -22,7 +24,7 @@ import { fmtUtcStamp } from "@/lib/format-money";
 import type { PendingOrder } from "@/lib/mt5-api";
 import type { PendingSetup, PendingSetupInfo, PreviewSetupState, SetupGate, SetupState } from "@/lib/signal/setups/types";
 import { SetupIdLine } from "./ActiveTrades";
-import { Countdown, LevelGrid, SideBadge, TradeCard } from "./trade-cards";
+import { ConfidenceBadge, Countdown, LevelGrid, SideBadge, TradeCard } from "./trade-cards";
 
 interface PendingSetupsProps {
   /** The setup engine's answer for the current mode (full, or the signed-out preview). */
@@ -103,7 +105,10 @@ function CardHeader({ setup }: { setup: PendingSetupInfo }) {
             {setup.tf} · {t.decision.pattern[setup.pattern](long)}
           </span>
         </div>
-        <p className="mt-1 text-2xs text-fg-3">{t.decision.source[setup.pattern]}</p>
+        <p className="mt-1 flex flex-wrap items-center gap-2 text-2xs text-fg-3">
+          {t.decision.source[setup.pattern]}
+          {setup.confidence && <ConfidenceBadge confidence={setup.confidence} />}
+        </p>
         <SetupIdLine id={setup.id} />
       </div>
       <span className="num inline-flex items-center gap-1.5 rounded-md bg-raised px-2 py-1 text-xs text-fg-2">
@@ -126,17 +131,43 @@ function PendingCard({ setup, price, gate }: { setup: PendingSetup; price: numbe
   const inZone = before <= 0 && !past;
   const zoneText = toOpen ? a.zoneOpen(fmtLevel(from), long) : `${fmtLevel(from)} – ${fmtLevel(to)}`;
 
-  const conditions: { ok: boolean | null; text: string }[] = [
-    { ok: null, text: a.condClose(setup.tf, fmtLevel(from), long) },
-    ...(!toOpen ? [{ ok: null, text: a.condCap(fmtLevel(to), long) }] : []),
-    { ok: null, text: a.condTime(fmtUtcTime(setup.closesAt)) },
-    ...(gate?.data
-      ? [
-          { ok: gate.trend === (long ? "up" : "down") && gate.adxRising, text: a.condTrend(setup.directionTf, long, gate.adx === null ? "—" : gate.adx.toFixed(0)) },
-          { ok: (gate.tradeAdx ?? 0) > 20, text: a.condAdx(setup.tf, gate.tradeAdx === null ? "—" : gate.tradeAdx.toFixed(0)) },
-        ]
-      : []),
-  ];
+  const r = t.range;
+  const rangeSetup = setup.pattern === "range-bounce";
+  const conditions: { ok: boolean | null; text: string }[] = rangeSetup
+    ? [
+        ...(setup.touch !== undefined ? [{ ok: null, text: r.condTouch(setup.tf, fmtLevel(setup.touch), long) }] : []),
+        { ok: null, text: r.condClose(fmtLevel(from), fmtLevel(to), long) },
+        { ok: null, text: a.condTime(fmtUtcTime(setup.closesAt)) },
+        ...(gate?.data
+          ? [
+              {
+                ok: (gate.tradeAdx ?? 99) < 20,
+                text: r.condAdx(setup.tf, gate.tradeAdx === null ? "—" : gate.tradeAdx.toFixed(0)),
+              },
+              { ok: gate.trend !== (long ? "down" : "up"), text: r.condDir(setup.directionTf) },
+            ]
+          : []),
+        ...(setup.confidence
+          ? [{ ok: setup.confidence.score >= 60, text: r.condConfidence(String(setup.confidence.score)) }]
+          : []),
+      ]
+    : [
+        { ok: null, text: a.condClose(setup.tf, fmtLevel(from), long) },
+        ...(!toOpen ? [{ ok: null, text: a.condCap(fmtLevel(to), long) }] : []),
+        { ok: null, text: a.condTime(fmtUtcTime(setup.closesAt)) },
+        ...(gate?.data
+          ? [
+              {
+                ok: gate.trend === (long ? "up" : "down") && gate.adxRising,
+                text: a.condTrend(setup.directionTf, long, gate.adx === null ? "—" : gate.adx.toFixed(0)),
+              },
+              {
+                ok: (gate.tradeAdx ?? 0) > 20,
+                text: a.condAdx(setup.tf, gate.tradeAdx === null ? "—" : gate.tradeAdx.toFixed(0)),
+              },
+            ]
+          : []),
+      ];
 
   return (
     <TradeCard side={setup.side}>
@@ -200,7 +231,10 @@ function PendingPreviewCard({ setup }: { setup: PendingSetupInfo }) {
           <p className="text-2xs text-fg-3">{a.zone}</p>
           <p className="num mt-0.5 text-base font-semibold">0,000.00 – 0,000.00</p>
         </div>
-        <LevelGrid className="mt-3" items={[a.entry, a.stopLoss, a.takeProfit, a.rr].map((label) => ({ label, value: "0,000.00" }))} />
+        <LevelGrid
+          className="mt-3"
+          items={[a.entry, a.stopLoss, a.takeProfit, a.rr].map((label) => ({ label, value: "0,000.00" }))}
+        />
       </LockedOverlay>
     </TradeCard>
   );

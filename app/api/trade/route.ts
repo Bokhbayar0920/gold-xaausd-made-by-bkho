@@ -97,7 +97,7 @@ export async function POST(request: Request) {
 
   try {
     const [signal, market, account] = await Promise.all([
-      computeSignal({ shift: body.shift ?? undefined, spot: body.spot ?? undefined, mode: tradingMode }),
+      computeSignal({ shift: body.shift ?? undefined, spot: body.spot ?? undefined, mode: tradingMode, strategy: body.strategy }),
       getQuote(TRADING_SYMBOL),
       // Pause state and today's P&L. Needed when a daily limit is set (no answer = no order);
       // otherwise only used to explain a pause up front (the bridge refuses paused orders anyway).

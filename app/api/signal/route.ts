@@ -1,5 +1,5 @@
 /**
- * GET /api/signal?shift=<spot − futures>&spot=<live spot price>
+ * GET /api/signal?shift=<spot − futures>&spot=<live spot price>&mode=<scalp|day|swing>&strategy=<trend|range>
  * Authorization: Bearer <Supabase access token>   (optional)
  *
  * The trading signal: verdict, entry zone, stop, targets, scenario models,
@@ -14,6 +14,8 @@
  *
  * `shift` puts the futures history onto spot and `spot` is the live price,
  * both measured by the client, so levels and text match the screen.
+ * `strategy` picks the setup engine: trend (Strict Trend, the default) or range
+ * (Active / Range-bound, lib/signal/setups/range-engine.ts).
  *
  * X-Account-Balance and X-Risk-Percent (optional headers, not query params, so
  * the balance stays out of request logs) make the risk agent add a lot size.

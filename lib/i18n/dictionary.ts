@@ -776,6 +776,7 @@ const en = {
       "perfect-order": (long: boolean): string => (long ? "Perfect order (bullish)" : "Perfect order (bearish)"),
       "spike-high1": (long: boolean): string => (long ? "Breakout spike, first pullback (High 1)" : "Breakdown spike, first pullback (Low 1)"),
       "high2-ema": (long: boolean): string => (long ? "High 2 pullback to the 20 EMA" : "Low 2 rally to the 20 EMA"),
+      "range-bounce": (long: boolean): string => (long ? "Range bounce off support" : "Range rejection at resistance"),
     } satisfies Record<SetupPattern, (long: boolean) => string>,
     source: {
       flag: "Murphy · Bulkowski",
@@ -783,6 +784,7 @@ const en = {
       "perfect-order": "Kathy Lien",
       "spike-high1": "Al Brooks",
       "high2-ema": "Al Brooks",
+      "range-bounce": "Murphy · Brooks",
     } satisfies Record<SetupPattern, string>,
     triggered: (tf: string, dirTf: string, time: string) => `${tf} chart, trend confirmed on ${dirTf} · triggered ${time}`,
     entry: "Entry",
@@ -794,6 +796,48 @@ const en = {
     lockedNote: "Locked on this device until price reaches the stop loss or take profit. Later signals don't change it.",
     finished: (target: boolean): string => (target ? "The last setup reached its take profit." : "The last setup reached its stop loss."),
     signIn: "Sign in to see the setup's entry, stop loss and take profit.",
+  },
+
+  strategy: {
+    label: "Strategy",
+    explain:
+      "Strict Trend trades only confirmed trends, with the four books' patterns: few setups, the most selective. Active / Range also trades sideways markets: a bounce off a tested support or resistance while ADX is below 20, when its confidence checklist scores 60 or more. More setups, less selective. Alerts go out for Strict Trend setups only.",
+    name: { trend: "Strict Trend", range: "Active / Range" } as Record<"trend" | "range", string>,
+    tip: {
+      trend: "Default. Only with a confirmed trend (ADX above 20 and rising).",
+      range: "Sideways markets: bounces off support and resistance while ADX is below 20.",
+    } as Record<"trend" | "range", string>,
+    rangeNote: "Range mode: more setups in sideways markets, less selective than Strict Trend. Confidence is a checklist score, not a win probability. No alerts are sent for range setups.",
+  },
+
+  range: {
+    waitHeadline: "No range bounce right now",
+    waitBody: "No chart shows a clean sideways range with price rejecting its support or resistance at a bar close. No entry, stop loss or take profit until one does.",
+    gateRange: (support: string, resistance: string, ts: number, tr: number): string => `Range ${support} – ${resistance} · support tested ${ts}×, resistance ${tr}×`,
+    gateRangeHidden: (ts: number, tr: number): string => `Range found · support tested ${ts}×, resistance ${tr}×`,
+    gateNoRange: "No clean range",
+    gateAdx: (adx: string): string => `chart ADX ${adx}`,
+    rule:
+      "A range trade needs: the chart's ADX below 20, a support or resistance tested at least twice, a rejection candle there at the bar close, reward at least twice the risk after spread, a confidence score of 60 or more, and no confirmed trend on the higher chart against it.",
+    confidence: "Confidence",
+    confidenceTip: "A checklist score: fixed points for each condition. It is not a measured probability of winning.",
+    part: {
+      touches: (v: string): string => `Level tested ${v}×`,
+      adx: (v: string): string => `ADX ${v} (quiet market)`,
+      rejection: (v: string): string => `Closed ${v}% of the way up its bar (rejection)`,
+      room: (v: string): string => `Reward ${v}× the risk`,
+      rsi: (v: string): string => `RSI ${v} at the level`,
+      width: (v: string): string => `Range ${v} ATR wide`,
+    } as Record<"touches" | "adx" | "rejection" | "room" | "rsi" | "width", (v: string) => string>,
+    condTouch: (tf: string, price: string, long: boolean): string =>
+      long ? `A ${tf} bar dips to ${price} or lower (tests the support)` : `A ${tf} bar rises to ${price} or higher (tests the resistance)`,
+    condClose: (from: string, to: string, long: boolean): string =>
+      long ? `…and closes back up between ${from} and ${to}, in the upper half of the bar` : `…and closes back down between ${from} and ${to}, in the lower half of the bar`,
+    condAdx: (tf: string, adx: string): string => `The ${tf} chart's ADX stays below 20 (now ${adx})`,
+    condDir: (dirTf: string): string => `The ${dirTf} chart doesn't turn into a trend against it`,
+    condConfidence: (n: string): string => `Confidence at least 60 (${n} at the zone's edge)`,
+    stopNote: "The stop sits below the bar's low: a deeper dip moves it with it.",
+    triggered: (tf: string, dirTf: string, time: string): string => `${tf} chart in a range, no trend against it on ${dirTf} · triggered ${time}`,
   },
 
   trades: {
@@ -899,6 +943,8 @@ const en = {
     hold: "The market is currently unpredictable. The safest thing to do right now is to wait and protect your money.",
     buy: "The algorithm sees an upward trend. If you decide to Buy, please make sure your 'Stop loss' is set in your broker app to prevent large losses if the market suddenly drops.",
     sell: "The algorithm sees a downward trend. If you decide to Sell, remember to use proper position sizing and always set a 'Stop loss'.",
+    rangeBuy: "Price bounced off the bottom of a sideways range. Range trades are less selective than trend trades: keep the size small and always set the 'Stop loss', because ranges do break.",
+    rangeSell: "Price turned down at the top of a sideways range. Range trades are less selective than trend trades: keep the size small and always set the 'Stop loss', because ranges do break.",
   },
 
   tip: {
@@ -1672,6 +1718,7 @@ const mn: Dict = {
       "perfect-order": (long: boolean) => (long ? "Төгс дараалал (өсөх)" : "Төгс дараалал (буурах)"),
       "spike-high1": (long: boolean) => (long ? "Цөмрөлтийн огцом өсөлт, анхны буцалт (High 1)" : "Цөмрөлтийн огцом уналт, анхны буцалт (Low 1)"),
       "high2-ema": (long: boolean) => (long ? "20 EMA руу High 2 буцалт" : "20 EMA руу Low 2 буцалт"),
+      "range-bounce": (long: boolean) => (long ? "Хүрээний дэмжлэгээс ойх" : "Хүрээний эсэргүүцлээс буцах"),
     } satisfies Record<SetupPattern, (long: boolean) => string>,
     source: {
       flag: "Murphy · Bulkowski",
@@ -1679,6 +1726,7 @@ const mn: Dict = {
       "perfect-order": "Kathy Lien",
       "spike-high1": "Al Brooks",
       "high2-ema": "Al Brooks",
+      "range-bounce": "Murphy · Brooks",
     } satisfies Record<SetupPattern, string>,
     triggered: (tf: string, dirTf: string, time: string) => `${tf} график, чиг хандлагыг ${dirTf} баталсан · ${time}-д идэвхжсэн`,
     entry: "Орох үнэ",
@@ -1690,6 +1738,48 @@ const mn: Dict = {
     lockedNote: "Үнэ алдагдал зогсоох эсвэл ашиг авах түвшинд хүртэл энэ төхөөрөмж дээр түгжигдсэн. Дараагийн дохио үүнийг өөрчлөхгүй.",
     finished: (target: boolean) => (target ? "Өмнөх загвар ашиг авах түвшинд хүрсэн." : "Өмнөх загвар алдагдал зогсоох түвшинд хүрсэн."),
     signIn: "Загварын орох үнэ, алдагдал зогсоох, ашиг авахыг харахын тулд нэвтэрнэ үү.",
+  },
+
+  strategy: {
+    label: "Стратеги",
+    explain:
+      "Хатуу чиг хандлага нь зөвхөн батлагдсан чиг хандлагатай үед дөрвөн номын загвараар арилжаална: цөөн загвар, хамгийн сонгомол. Идэвхтэй / Хүрээ нь хажуу тийш хөдөлж буй зах зээлд ч арилжаална: ADX 20-оос доош үед шалгагдсан дэмжлэг эсвэл эсэргүүцлээс ойлт, итгэлийн шалгуур 60 ба түүнээс дээш оноо авбал. Илүү олон загвар, бага сонгомол. Мэдэгдэл зөвхөн Хатуу чиг хандлагын загварт илгээгдэнэ.",
+    name: { trend: "Хатуу чиг хандлага", range: "Идэвхтэй / Хүрээ" },
+    tip: {
+      trend: "Үндсэн. Зөвхөн батлагдсан чиг хандлагатай үед (ADX 20-оос дээш, өсөж буй).",
+      range: "Хажуу тийш зах зээл: ADX 20-оос доош үед дэмжлэг, эсэргүүцлээс ойлт.",
+    },
+    rangeNote: "Хүрээний горим: хажуу тийш зах зээлд илүү олон загвар, Хатуу чиг хандлагаас бага сонгомол. Итгэлийн оноо бол шалгуурын оноо, ялах магадлал биш. Хүрээний загварт мэдэгдэл илгээхгүй.",
+  },
+
+  range: {
+    waitHeadline: "Одоогоор хүрээний ойлт алга",
+    waitBody: "Аль ч графикт цэвэр хажуу тийш хүрээ үүсэж, лааны хаалтаар дэмжлэг эсвэл эсэргүүцлээс буцсан зүйл алга. Ийм загвар гарах хүртэл орох үнэ, алдагдал зогсоох, ашиг авах түвшин харуулахгүй.",
+    gateRange: (support: string, resistance: string, ts: number, tr: number) => `Хүрээ ${support} – ${resistance} · дэмжлэг ${ts}×, эсэргүүцэл ${tr}× шалгагдсан`,
+    gateRangeHidden: (ts: number, tr: number) => `Хүрээ илэрсэн · дэмжлэг ${ts}×, эсэргүүцэл ${tr}× шалгагдсан`,
+    gateNoRange: "Цэвэр хүрээ алга",
+    gateAdx: (adx: string) => `графикийн ADX ${adx}`,
+    rule:
+      "Хүрээний арилжаанд: графикийн ADX 20-оос доош, дор хаяж хоёр удаа шалгагдсан дэмжлэг эсвэл эсэргүүцэл, лааны хаалтаар тэнд буцалт, спрэдийн дараа ашиг эрсдэлийн 2 дахин, итгэлийн оноо 60 ба түүнээс дээш, дээд графикт эсрэг чиглэлийн батлагдсан чиг хандлага байхгүй байх шаардлагатай.",
+    confidence: "Итгэл",
+    confidenceTip: "Шалгуурын оноо: нөхцөл бүрт тогтмол оноо. Энэ нь хэмжсэн ялах магадлал биш.",
+    part: {
+      touches: (v: string) => `Түвшин ${v}× шалгагдсан`,
+      adx: (v: string) => `ADX ${v} (тайван зах зээл)`,
+      rejection: (v: string) => `Лаа өөрийн хүрээний ${v}%-д хаагдсан (буцалт)`,
+      room: (v: string) => `Ашиг эрсдэлийн ${v}×`,
+      rsi: (v: string) => `Түвшин дээрх RSI ${v}`,
+      width: (v: string) => `Хүрээний өргөн ${v} ATR`,
+    },
+    condTouch: (tf: string, price: string, long: boolean) =>
+      long ? `${tf} лаа ${price} буюу түүнээс доош унах (дэмжлэгийг шалгах)` : `${tf} лаа ${price} буюу түүнээс дээш өгсөх (эсэргүүцлийг шалгах)`,
+    condClose: (from: string, to: string, long: boolean) =>
+      long ? `…тэгээд ${from}–${to} хооронд, лааны дээд хагаст буцаж хаагдах` : `…тэгээд ${from}–${to} хооронд, лааны доод хагаст буцаж хаагдах`,
+    condAdx: (tf: string, adx: string) => `${tf} графикийн ADX 20-оос доош хэвээр (одоо ${adx})`,
+    condDir: (dirTf: string) => `${dirTf} график эсрэг чиглэлд чиг хандлага болохгүй байх`,
+    condConfidence: (n: string) => `Итгэл дор хаяж 60 (бүсийн захад ${n})`,
+    stopNote: "Алдагдал зогсоох нь лааны доод цэгээс доор байна: илүү гүн унавал хамт доошилно.",
+    triggered: (tf: string, dirTf: string, time: string) => `${tf} график хүрээнд, ${dirTf} дээр эсрэг чиг хандлага алга · ${time}-д идэвхжсэн`,
   },
 
   trades: {
@@ -1797,6 +1887,8 @@ const mn: Dict = {
     hold: "Одоогоор зах зээлийн чиглэл тодорхойгүй байна. Арилжаанд орохгүй хүлээж, мөнгөө хамгаалах нь хамгийн зөв сонголт юм.",
     buy: "Систем өсөх хандлагыг харж байна. Хэрэв та 'Авах' үйлдэл хийвэл, гэнэтийн уналтаас сэргийлж брокерын апп дээрээ заавал 'Stop loss' (Алдагдал зогсоох) тохируулаарай.",
     sell: "Систем унах хандлагыг харж байна. Хэрэв та 'Зарах' үйлдэл хийхээр шийдсэн бол, хэмжээгээ (Lot) багаар сонгож, заавал 'Stop loss' тавиарай.",
+    rangeBuy: "Үнэ хажуу тийш хүрээний доод хэсгээс ойсон байна. Хүрээний арилжаа чиг хандлагын арилжаанаас бага сонгомол: хэмжээгээ бага байлгаж, заавал 'Stop loss' тавиарай, учир нь хүрээ эвдэрдэг.",
+    rangeSell: "Үнэ хажуу тийш хүрээний дээд хэсгээс буцсан байна. Хүрээний арилжаа чиг хандлагын арилжаанаас бага сонгомол: хэмжээгээ бага байлгаж, заавал 'Stop loss' тавиарай, учир нь хүрээ эвдэрдэг.",
   },
 
   tip: {

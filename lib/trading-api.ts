@@ -1,5 +1,6 @@
 /** Request and response shapes of /api/broker and /api/trade. */
 import type { OrderType, PlannedOrder } from "./trading/order-plan";
+import type { Strategy } from "./signal/strategy";
 import type { TradingMode } from "./signal/modes";
 
 /** GET /api/broker: state of the local MT5 bridge and terminal. */
@@ -41,6 +42,8 @@ export interface TradeRequest {
   spot: number | null;
   /** The trading mode on screen (scalp, day, swing): its levels are what gets traded. */
   tradingMode?: TradingMode;
+  /** The setup engine on screen (trend or range): the setup is looked up in that engine's answer. */
+  strategy?: Strategy;
   /** Required for confirm: one key per confirmation, so a retry can't double-trade. */
   idempotencyKey?: string;
   /** Required for confirm: the order the user reviewed. */

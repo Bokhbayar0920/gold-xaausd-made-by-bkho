@@ -11,8 +11,26 @@ import type { ChartTimeframe } from "../../candles";
  *   perfect-order   Lien, "Perfect Order": 10 > 20 > 50 > 100 > 200 SMAs, enter 5 bars later; target 2x risk
  *   spike-high1     Brooks ch. 2, 7: strong breakout spike, first pullback (High 1), measured-move target
  *   high2-ema       Brooks ch. 17, 25: two-legged pullback to the 20 EMA (High 2), leg 1 = leg 2 target
+ * And, from the Active / Range-bound engine (range-engine.ts) only:
+ *   range-bounce    Murphy ch. 4 (support and resistance), Brooks (trading ranges): a rejection
+ *                   candle at a tested support (long) or resistance (short), target the other side
  */
-export type SetupPattern = "flag" | "false-breakout" | "perfect-order" | "spike-high1" | "high2-ema";
+export type SetupPattern = "flag" | "false-breakout" | "perfect-order" | "spike-high1" | "high2-ema" | "range-bounce";
+
+/**
+ * Range engine only: how many of its conditions line up, 0-100. A checklist score with
+ * fixed points per item, NOT a measured probability of winning.
+ */
+export interface Confidence {
+  score: number;
+  parts: {
+    key: "touches" | "adx" | "rejection" | "room" | "rsi" | "width";
+    points: number;
+    max: number;
+    /** The reading behind the points: touches, ADX, close location in its bar %, R:R, RSI, width in ATR. */
+    value: number;
+  }[];
+}
 export type SetupSide = "long" | "short";
 
 export interface SetupLevels {
@@ -39,6 +57,8 @@ export interface SetupInfo {
 
 export interface ActiveSetup extends SetupInfo {
   levels: SetupLevels;
+  /** Range engine only. */
+  confidence?: Confidence;
 }
 
 /** Why a trading chart has or hasn't a trend, for the Wait explanation. */
@@ -53,6 +73,11 @@ export interface SetupGate {
   tradeAdx: number | null;
   /** False when this timeframe's candles couldn't be loaded. */
   data: boolean;
+  /**
+   * Range engine only: the range found on this chart (null: none). Prices are null in the
+   * signed-out preview.
+   */
+  range?: { support: number | null; resistance: number | null; supportTouches: number; resistanceTouches: number; widthAtr: number } | null;
 }
 
 /**
@@ -77,12 +102,17 @@ export interface PendingSetup {
   entryZone: { from: number; to: number; toOpen: boolean };
   /** Entry, stop and target for a close at `entryZone.from` (the stop and target barely move inside the zone). */
   levels: SetupLevels;
+  /** Range engine only: the price the bar's low (long) or high (short) has to reach first, and the score at `from`. */
+  touch?: number;
+  confidence?: Confidence;
 }
 
 /** Signed-out view of a pending setup: what and when, no prices. */
-export type PendingSetupInfo = Omit<PendingSetup, "entryZone" | "levels">;
+export type PendingSetupInfo = Omit<PendingSetup, "entryZone" | "levels" | "touch">;
 
 export interface SetupState {
+  /** Which engine answered; absent means Strict Trend (lib/signal/setups/engine.ts). */
+  strategy?: "trend" | "range";
   /** "active": one live setup. "wait": no trend strong enough, or no qualifying pattern. */
   status: "active" | "wait";
   setup: ActiveSetup | null;

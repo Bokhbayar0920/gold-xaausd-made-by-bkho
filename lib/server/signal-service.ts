@@ -9,6 +9,8 @@ import type { ChartTimeframe } from "../candles";
 import { parseSizing } from "../signal/agents/risk";
 import { generateSignal } from "../signal/engine";
 import { evaluateSetups, timeframesFor } from "../signal/setups/engine";
+import { evaluateRangeSetups } from "../signal/setups/range-engine";
+import { DEFAULT_STRATEGY, isStrategy, type Strategy } from "../signal/strategy";
 import type { SetupState } from "../signal/setups/types";
 import { basisFrom, type ServerBasis, type SpotTrade } from "./spot-basis";
 import { DEFAULT_MODE, isTradingMode, type TradingMode } from "../signal/modes";
@@ -71,13 +73,16 @@ async function setupBars(mode: TradingMode): Promise<Partial<Record<ChartTimefra
 }
 
 export async function computeSignal(
-  params: URLSearchParams | { shift?: unknown; spot?: unknown; mode?: unknown },
+  params: URLSearchParams | { shift?: unknown; spot?: unknown; mode?: unknown; strategy?: unknown },
   /** Balance and risk % (raw header strings are fine): adds a lot size when both are valid. */
   sizing?: { balance: unknown; riskPercent: unknown },
 ): Promise<FullSignal> {
-  const read = (k: "shift" | "spot" | "mode") => (params instanceof URLSearchParams ? params.get(k) : params[k]);
+  const read = (k: "shift" | "spot" | "mode" | "strategy") => (params instanceof URLSearchParams ? params.get(k) : params[k]);
   const rawMode = read("mode");
   const mode: TradingMode = isTradingMode(rawMode) ? rawMode : DEFAULT_MODE;
+  // Strict Trend (engine.ts) unless the caller picked Active / Range (range-engine.ts).
+  const rawStrategy = read("strategy");
+  const strategy: Strategy = isStrategy(rawStrategy) ? rawStrategy : DEFAULT_STRATEGY;
   const [gold, daily, macro, { trend, ...candles }, bars] = await Promise.all([
     getGoldHourly(),
     getGoldDaily(),
@@ -105,7 +110,8 @@ export async function computeSignal(
     candlesAsOf: gold.asOf,
   });
   const now = new Date();
-  return { ...signal, setups: evaluateSetups({ mode, bars, now, shift }) };
+  const setups = strategy === "range" ? evaluateRangeSetups({ mode, bars, now, shift }) : evaluateSetups({ mode, bars, now, shift });
+  return { ...signal, setups };
 }
 
 /**

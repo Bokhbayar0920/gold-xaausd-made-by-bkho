@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ApiError, SignalResponse } from "@/lib/market-api";
 import type { SizingInput } from "@/lib/types";
 import { DEFAULT_MODE, type TradingMode } from "@/lib/signal/modes";
+import { DEFAULT_STRATEGY, type Strategy } from "@/lib/signal/strategy";
 
 /** Levels move when the mode's entry candle closes: M5 for scalps, M30 for day trades, H4 for swings. */
 const REFRESH_MS: Record<TradingMode, number> = { scalp: 60_000, day: 2 * 60_000, swing: 5 * 60_000 };
@@ -24,6 +25,8 @@ interface Options {
   graceMs?: number;
   /** Scalp, day trade or swing. Changing it refetches; the last signal stays on screen meanwhile. */
   mode?: TradingMode;
+  /** Which setup engine: Strict Trend (default) or Active / Range. Changing it refetches. */
+  strategy?: Strategy;
   /** Override the mode's refresh interval. */
   refreshMs?: number;
   /**
@@ -43,7 +46,7 @@ interface Options {
  */
 export function useSignal(
   shift: number | null,
-  { getSpot, getAccessToken, userId = null, graceMs = 3000, mode = DEFAULT_MODE, refreshMs, sizing = null }: Options = {},
+  { getSpot, getAccessToken, userId = null, graceMs = 3000, mode = DEFAULT_MODE, strategy = DEFAULT_STRATEGY, refreshMs, sizing = null }: Options = {},
 ): SignalState {
   const [state, setState] = useState<SignalState>({ status: "loading" });
   const [graceOver, setGraceOver] = useState(false);
@@ -77,6 +80,7 @@ export function useSignal(
       try {
         const params = new URLSearchParams();
         params.set("mode", mode);
+        if (strategy !== DEFAULT_STRATEGY) params.set("strategy", strategy);
         if (shiftKey !== null) params.set("shift", String(shiftKey));
         const spot = getSpot?.();
         if (spot != null) params.set("spot", spot.toFixed(2));
@@ -114,7 +118,7 @@ export function useSignal(
     };
     // getSpot and getAccessToken are read at fetch time; userId triggers the refetch.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, shiftKey, refreshMs, userId, mode, sizingKey]);
+  }, [ready, shiftKey, refreshMs, userId, mode, strategy, sizingKey]);
 
   return state;
 }
