@@ -8,12 +8,18 @@
  * (Telegram and FCM push, through lib/server/alert-dispatch.ts, shared with
  * the owner's open dashboard so nothing is sent twice). Only setups that triggered within their freshness window
  * (lib/alerts.ts isFreshTrigger) are announced.
+ *
+ * First, on the same prices, the users' saved trades (lib/server/user-trades.ts): a trade whose
+ * stop or target the price reached is closed and its owner gets one Telegram alert. That part
+ * needs no futures basis (saved levels are spot prices) and runs even when the setup part can't.
  */
 import { timingSafeEqual } from "node:crypto";
 import { MIN_ALERT_RR, isFreshTrigger } from "@/lib/alerts";
 import { dispatchSetupAlert, fcmConfigured, telegramConfigured } from "@/lib/server/alert-dispatch";
 import { computeBackgroundSetups } from "@/lib/server/signal-service";
 import { parseTrades } from "@/lib/server/spot-basis";
+import { getSupabaseAdmin } from "@/lib/server/supabase-admin";
+import { checkTradeLevels, type TradeCheckResult } from "@/lib/server/user-trades";
 import type { ActiveSetup } from "@/lib/signal/setups/types";
 
 export const maxDuration = 60;
@@ -32,20 +38,33 @@ function authorized(request: Request): boolean {
 export async function POST(request: Request) {
   if (SECRET.length < 32) return fail("NOT_CONFIGURED", "CRON_SECRET is missing or shorter than 32 characters.", 503);
   if (!authorized(request)) return fail("UNAUTHORIZED", "Wrong or missing secret.", 401);
-  if (!telegramConfigured && !fcmConfigured) {
-    return Response.json({ ok: true, skipped: "no alert channels configured" }, { headers: noStore });
-  }
 
   const body = (await request.json().catch(() => null)) as { trades?: unknown } | null;
   const trades = parseTrades(body?.trades);
   if (!trades) return fail("BAD_REQUEST", "trades must be an array of [unixMs, price] pairs.", 400);
 
   const now = new Date();
+
+  // Saved trades' stop and target. Its own failure is logged and reported, not fatal.
+  let levels: TradeCheckResult | { error: string } | null = null;
+  const admin = getSupabaseAdmin();
+  if (admin) {
+    try {
+      levels = await checkTradeLevels(admin, trades, now.getTime());
+    } catch (err) {
+      console.error("[cron/setup-alerts] trade levels:", err);
+      levels = { error: "The saved-trade check failed. See the server log." };
+    }
+  }
+
+  if (!telegramConfigured && !fcmConfigured) {
+    return Response.json({ ok: true, levels, skipped: "no alert channels configured" }, { headers: noStore });
+  }
   try {
     const { basis, states } = await computeBackgroundSetups(trades, now);
     if (!basis) {
       // No live spot (relay idle, market closed): levels would be in futures terms, so nothing is sent.
-      return Response.json({ ok: true, skipped: "no spot price" }, { headers: noStore });
+      return Response.json({ ok: true, levels, skipped: "no spot price" }, { headers: noStore });
     }
 
     // The same setup can be active in two modes (15m is in scalp and day): alert it once.
@@ -64,6 +83,7 @@ export async function POST(request: Request) {
         basis: { delta: Math.round(basis.delta * 100) / 100, matched: basis.matched, spot: basis.spot },
         modes: Object.fromEntries(Object.entries(states).map(([m, s]) => [m, s?.status === "active" ? s.setup?.id : "wait"])),
         alerts: results,
+        levels,
       },
       { headers: noStore },
     );

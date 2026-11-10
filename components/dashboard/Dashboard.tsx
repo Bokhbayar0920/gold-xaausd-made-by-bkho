@@ -27,6 +27,7 @@ import { useSpotBasis } from "@/hooks/useSpotBasis";
 import { useTrackRecord } from "@/hooks/useTrackRecord";
 import { dayStats, shiftCandles } from "@/lib/candles";
 import { useLockedSetup } from "@/hooks/useLockedSetup";
+import { useSavedTrades } from "@/hooks/useSavedTrades";
 import { useSetupAlerts } from "@/hooks/useSetupAlerts";
 import { ActiveTrades } from "./ActiveTrades";
 import { AlertToggle } from "./AlertToggle";
@@ -129,6 +130,9 @@ export default function Dashboard() {
   const { locked, finished } = useLockedSetup(setupState, signedIn, getLivePrice);
   // Neutral -> Buy/Sell: one notification per new setup; the owner's dashboard also broadcasts it.
   const alerts = useSetupAlerts({ locked, signedIn, signedOut: authStatus === "signed-out", lang, getAccessToken });
+  // Trades saved for background TP / SL alerts (Premium, like every alert).
+  const savedTrades = useSavedTrades({ enabled: signedIn && alerts.premium, getAccessToken });
+  const alertsReady = alerts.enabled && (alerts.settings?.telegram.linked ?? false);
 
   const hourly = useMemo(() => shiftCandles(history.candles, delta ?? 0), [history.candles, delta]);
   const day = useMemo(() => dayStats(hourly), [hourly]);
@@ -247,6 +251,8 @@ export default function Dashboard() {
           preview={!full && signal.data.setups.setup && !("levels" in signal.data.setups.setup) ? signal.data.setups.setup : null}
           price={price}
           sizing={lockedSizing}
+          saved={savedTrades}
+          alertsReady={alertsReady}
           className="order-2 lg:order-3 lg:col-span-6"
         />
         <PendingSetups
@@ -265,6 +271,8 @@ export default function Dashboard() {
             setSizingInputs(next);
             setSizingActive(true);
           }}
+          tradeStore={savedTrades}
+          premiumHint={signedIn && alerts.settings !== null && !alerts.premium}
           className="order-2 lg:order-3 lg:col-span-12"
         />
 

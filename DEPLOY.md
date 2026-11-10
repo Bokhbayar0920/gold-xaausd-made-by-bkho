@@ -109,6 +109,8 @@ Supabase → **SQL Editor** → **New query** → paste all of `supabase/alerts.
 
 It also removes the old `push_subscriptions` table. Row level security is on with no policies, so browsers can't read these tables. The app reaches them only through the service role key. Running the file again is safe.
 
+Then do the same with `supabase/user-trades.sql`. It creates `user_trades`: the trades users save for TP / SL price alerts (see "Saved trades" below).
+
 ### 2. Firebase (push notifications)
 
 1. Go to <https://console.firebase.google.com>, then **Add project**, and name it e.g. `gold-desk`. Google Analytics isn't needed.
@@ -191,6 +193,7 @@ If the relay isn't deployed yet, follow `relay/README.md` → "Deploy" first. Th
   - `status 503`: `CRON_SECRET` is missing in Vercel.
   - `"skipped":"no spot price"`: the market is closed.
 - **A sent alert:** Vercel → Logs, search `alert.sent`. Each line shows recipients plus Telegram and push counts (sent, failed, removed).
+- **Saved trades:** each cron response has a `levels` part: open trades checked, closed this run, and Telegram alerts sent, skipped, retried or failed. Vercel → Logs, search `trades.levels`.
 - **Problems:**
   - "Push isn't set up on the server yet": a `NEXT_PUBLIC_FIREBASE_*` value is missing (redeploy after adding it), or `FIREBASE_SERVICE_ACCOUNT` isn't valid.
   - "Telegram isn't set up on the server yet": `TELEGRAM_BOT_TOKEN` is missing.
@@ -207,6 +210,8 @@ Banned accounts never get alerts. Revoking Premium stops alerts from the next se
 - If it isn't set, the prompt says to contact the admin.
 
 There's no payment system yet: Premium is whatever `/admin` grants.
+
+**Saved trades (TP / SL alerts).** In Active trades (**Save for TP/SL alerts** on the signal trade) or the position calculator (**Save as active trade**), a Premium user saves a trade's entry, stop loss and take profit. Every cron run compares the relay's last 30 minutes of spot prices (one a second) with each open trade, from when it was saved. The first price at or through the SL or TP closes the trade and sends one Telegram message: "Alert: XAU/USD hit your TP at 4,100.40". The trade then shows under **Recently closed**. **Close** on a saved trade stops it being watched. It's the same rules as setup alerts: Premium (or the admin / owner), the 🔔 on and Telegram connected; otherwise the trade still closes, without a message. Each alert goes out once, also when two runs overlap. A failed send is retried on the next runs (3 tries within an hour). Prices are only checked while the relay's cron runs (step 5): with the relay down, a level touched in that gap is found on the next run only if it's still in the last 30 minutes.
 
 **Cost.** The free plans cover it:
 

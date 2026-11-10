@@ -13,6 +13,8 @@ export const ALERT_TITLE = "🚨 XAU/USD High-Probability Trade Alert";
 export const MIN_ALERT_RR = 2;
 
 const PATTERNS: readonly SetupPattern[] = ["flag", "false-breakout", "perfect-order", "spike-high1", "high2-ema"];
+/** A setup id: "<timeframe>:<pattern>:<side>:<trigger bar UNIX seconds>". */
+export const SETUP_ID_PATTERN = /^[0-9A-Za-z]{2,3}:[a-z0-9-]{3,20}:(long|short):\d{6,12}$/;
 
 /** "[BUY] Entry: 4,111.14 | SL: 4,086.14 | TP: 4,186.14 (R:R 3.0)" */
 export function alertBody(setup: ActiveSetup): string {
@@ -64,7 +66,7 @@ export function telegramMessage(setup: ActiveSetup, lang: Lang): string {
 export function parseAlertSetup(v: unknown): ActiveSetup | null {
   const s = v as Partial<ActiveSetup> | null;
   if (!s || typeof s !== "object") return null;
-  if (typeof s.id !== "string" || !/^[0-9A-Za-z]{2,3}:[a-z0-9-]{3,20}:(long|short):\d{6,12}$/.test(s.id)) return null;
+  if (typeof s.id !== "string" || !SETUP_ID_PATTERN.test(s.id)) return null;
   if (s.side !== "long" && s.side !== "short") return null;
   if (!isChartTimeframe(s.tf) || !isChartTimeframe(s.directionTf)) return null;
   if (!PATTERNS.includes(s.pattern as SetupPattern)) return null;

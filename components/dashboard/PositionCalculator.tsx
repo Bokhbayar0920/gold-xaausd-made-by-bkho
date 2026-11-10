@@ -12,6 +12,8 @@
  *         risk agent's recommended size, and the 1:2 / 1:3 targets are priced from the stop.
  *
  * Pure arithmetic in the browser: it works signed out too (no setup levels, only Custom).
+ * With alert access (Premium), "Save as active trade" stores the levels for the background
+ * TP / SL check (hooks/useSavedTrades.ts); the trade then shows in Active trades.
  */
 import { Calculator, CircleCheck, CircleX, RotateCcw, TriangleAlert } from "lucide-react";
 import { useId, useState } from "react";
@@ -23,9 +25,11 @@ import { cn } from "@/lib/cn";
 import { fmtPrice } from "@/lib/format";
 import { calculatePosition, entryCutoffs, evaluateLateEntry, type LateEntry, type LateStatus } from "@/lib/position-calculator";
 import { SIZING_LIMITS } from "@/lib/signal/agents/risk";
+import type { SavedTrades } from "@/hooks/useSavedTrades";
 import type { PendingSetup } from "@/lib/signal/setups/types";
 import { parseBalance, parsePrice, parseRisk, validBalance, validRisk } from "@/lib/sizing-input";
 import { writeSizing, type SavedSizing } from "./RiskSettings";
+import { SaveTradeButton } from "./saved-trade-controls";
 import { LiveDot, SideBadge } from "./trade-cards";
 
 const STORAGE_KEY = "gold-desk:calculator";
@@ -97,10 +101,14 @@ interface PositionCalculatorProps {
   /** Balance and risk %, shared with the sizing strip. */
   sizing: SavedSizing;
   onSizingChange: (value: SavedSizing) => void;
+  /** Saving trades for TP / SL alerts; null when signed out or without alert access. */
+  tradeStore: SavedTrades | null;
+  /** Signed in without alert access: say that saving is Premium. */
+  premiumHint: boolean;
   className?: string;
 }
 
-export function PositionCalculator({ locked, pending, price, sizing, onSizingChange, className }: PositionCalculatorProps) {
+export function PositionCalculator({ locked, pending, price, sizing, onSizingChange, tradeStore, premiumHint, className }: PositionCalculatorProps) {
   const { t } = useI18n();
   const c = t.calculator;
   const ids = {
@@ -549,6 +557,27 @@ export function PositionCalculator({ locked, pending, price, sizing, onSizingCha
                   ))}
                 </tbody>
               </table>
+
+              {tradeStore && result.target && entry !== null && stop !== null && target !== null ? (
+                <SaveTradeButton
+                  // A fresh button (and message) for new levels; the live entry moving doesn't count.
+                  key={`${result.side}|${live ? "live" : entry}|${stop}|${target}`}
+                  label={t.saved.save}
+                  onSave={() =>
+                    tradeStore.save({
+                      side: result.side,
+                      entry,
+                      stopLoss: stop,
+                      takeProfit: target,
+                      lots: result.lots,
+                      // Linked to the setup only while its levels are used as they are.
+                      setupId: current && !edited && !live ? current.id : null,
+                    })
+                  }
+                />
+              ) : (
+                premiumHint && result.target && <p className="text-xs text-fg-3">{t.saved.premium}</p>
+              )}
             </div>
           ) : (
             !late?.past && <p className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-sm text-fg-3">{emptyMessage}</p>

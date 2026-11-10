@@ -7,20 +7,27 @@
  *     "set and forget" trade the setup engine triggered. Priced against the live spot every
  *     tick; P&L per ounce, in R (multiples of the risk), and in dollars when the user's lot
  *     size is known.
+ *   - Saved trades (Premium, hooks/useSavedTrades.ts): trades the user saved, from here or the
+ *     position calculator, watched in the background for their TP / SL (a Telegram alert, and
+ *     the trade closes). Each can be closed by hand. The signal trade, once saved, stays one
+ *     card. Below them, the trades closed in the last week and how.
  *
  * Signed out: the active setup's name stays, its levels don't (the server never sends them).
  */
-import { Activity, CircleCheck, Hash, Lock } from "lucide-react";
+import { Activity, BellRing, CircleCheck, CircleX, Hash, Lock, X } from "lucide-react";
 import { LockedOverlay } from "@/components/auth/LockedOverlay";
 import { useI18n } from "@/components/i18n/LanguageProvider";
 import { Panel } from "@/components/ui/Panel";
 import type { LockedSetup } from "@/hooks/useLockedSetup";
+import type { SavedTrades } from "@/hooks/useSavedTrades";
 import { cn } from "@/lib/cn";
-import { fmtLevel, fmtSigned, fmtUsd, fmtUtcTime } from "@/lib/format";
+import { fmtLevel, fmtPrice, fmtSigned, fmtUsd, fmtUtcTime } from "@/lib/format";
 import { pnlTone } from "@/lib/format-money";
 import { OZ_PER_LOT } from "@/lib/risk";
 import type { SetupInfo } from "@/lib/signal/setups/types";
 import type { PositionSizing } from "@/lib/types";
+import type { SavedTrade, TradeSide } from "@/lib/user-trades";
+import { CloseTradeButton, SaveTradeButton } from "./saved-trade-controls";
 import { ConfidenceBadge, LevelGrid, LiveDot, ProgressTrack, SideBadge, TradeCard } from "./trade-cards";
 
 interface ActiveTradesProps {
@@ -32,13 +39,23 @@ interface ActiveTradesProps {
   price: number;
   /** Lot size for the locked setup, when the user entered a balance and risk %. */
   sizing?: PositionSizing;
+  /** The user's saved trades; null when signed out or without alert access. */
+  saved: SavedTrades | null;
+  /** The bell is on and Telegram linked: TP / SL alerts can reach the user. */
+  alertsReady: boolean;
   className?: string;
 }
 
-export function ActiveTrades({ locked, preview, price, sizing, className }: ActiveTradesProps) {
+export function ActiveTrades({ locked, preview, price, sizing, saved, alertsReady, className }: ActiveTradesProps) {
   const { t } = useI18n();
   const a = t.trades;
-  const count = locked || preview ? 1 : 0;
+  const all = saved?.trades ?? [];
+  const open = all.filter((x) => x.status === "open");
+  // The signal trade, once saved, stays one card (with its saved badge and Close).
+  const signalSaved = locked ? (open.find((x) => x.setupId === locked.id) ?? null) : null;
+  const others = open.filter((x) => x !== signalSaved);
+  const closed = all.filter((x) => x.status === "closed").slice(0, 5);
+  const count = (locked || preview ? 1 : 0) + others.length;
 
   return (
     <Panel
@@ -58,26 +75,56 @@ export function ActiveTrades({ locked, preview, price, sizing, className }: Acti
         <p className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-sm text-fg-3">{a.activeEmpty}</p>
       ) : (
         <ul className="space-y-3">
-          {locked && <SignalTradeCard setup={locked} price={price} sizing={sizing} />}
+          {locked && <SignalTradeCard setup={locked} price={price} sizing={sizing} saved={saved} savedTrade={signalSaved} />}
           {!locked && preview && <PreviewTradeCard setup={preview} />}
+          {saved && others.map((trade) => <SavedTradeCard key={trade.id} trade={trade} price={price} saved={saved} />)}
         </ul>
       )}
+      {saved && open.length > 0 && (
+        <p className="mt-3 flex items-start gap-1.5 text-xs text-fg-3">
+          <BellRing aria-hidden className={cn("mt-0.5 size-3.5 shrink-0", alertsReady ? "text-bull" : "text-risk")} />
+          {alertsReady ? t.saved.watching : t.saved.alertsOff}
+        </p>
+      )}
+      {closed.length > 0 && <ClosedList trades={closed} />}
     </Panel>
   );
 }
 
-function SignalTradeCard({ setup, price, sizing }: { setup: LockedSetup; price: number; sizing?: PositionSizing }) {
+/** Where a trade stands at the live price: per ounce, in R, and how far toward the target or stop. */
+function livePnl(side: TradeSide, entry: number, stop: number, target: number, price: number) {
+  const perOz = (side === "long" ? 1 : -1) * (price - entry);
+  const risk = Math.abs(entry - stop);
+  return {
+    perOz,
+    r: risk > 0 ? perOz / risk : 0,
+    state: Math.abs(perOz) < 0.005 ? ("flat" as const) : perOz > 0 ? ("profit" as const) : ("loss" as const),
+    toTarget: Math.min(100, (perOz / Math.abs(target - entry)) * 100),
+    toStop: Math.min(100, (-perOz / risk) * 100),
+  };
+}
+
+function SignalTradeCard({
+  setup,
+  price,
+  sizing,
+  saved,
+  savedTrade,
+}: {
+  setup: LockedSetup;
+  price: number;
+  sizing?: PositionSizing;
+  saved: SavedTrades | null;
+  /** This setup's open saved trade, once saved. */
+  savedTrade: SavedTrade | null;
+}) {
   const { t } = useI18n();
   const a = t.trades;
   const d = t.decision;
   const long = setup.side === "long";
-  const dir = long ? 1 : -1;
   const { entry, stopLoss, takeProfit, rewardToRisk } = setup.levels;
-  const perOz = dir * (price - entry);
-  const risk = Math.abs(entry - stopLoss);
-  const r = risk > 0 ? perOz / risk : 0;
-  const state = Math.abs(perOz) < 0.005 ? "flat" : perOz > 0 ? "profit" : "loss";
-  const toward = perOz >= 0 ? a.toTarget(Math.min(100, (perOz / Math.abs(takeProfit - entry)) * 100).toFixed(0)) : a.toStop(Math.min(100, (-perOz / risk) * 100).toFixed(0));
+  const { perOz, r, state, toTarget, toStop } = livePnl(setup.side, entry, stopLoss, takeProfit, price);
+  const toward = perOz >= 0 ? a.toTarget(toTarget.toFixed(0)) : a.toStop(toStop.toFixed(0));
 
   return (
     <TradeCard side={setup.side} label={`${a.signalTrade}: ${d.pattern[setup.pattern](long)}`}>
@@ -126,7 +173,133 @@ function SignalTradeCard({ setup, price, sizing }: { setup: LockedSetup; price: 
         <Lock aria-hidden className="mt-0.5 size-3 shrink-0" />
         {d.lockedNote}
       </p>
+
+      {saved && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+          {savedTrade ? (
+            <>
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-bull">
+                <BellRing aria-hidden className="size-3.5" />
+                {t.saved.tracked}
+              </span>
+              <CloseTradeButton trade={savedTrade} price={price} close={saved.close} />
+            </>
+          ) : (
+            <SaveTradeButton
+              label={t.saved.track}
+              onSave={() => saved.save({ side: setup.side, entry, stopLoss, takeProfit, lots: sizing?.lots ?? null, setupId: setup.id })}
+            />
+          )}
+        </div>
+      )}
     </TradeCard>
+  );
+}
+
+/** "09:42 UTC" today, "Nov 9, 09:42 UTC" before. */
+function when(iso: string): string {
+  const d = new Date(iso);
+  const today = new Date().toISOString().slice(0, 10) === iso.slice(0, 10);
+  return today ? fmtUtcTime(iso) : `${new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(d)}, ${fmtUtcTime(iso)}`;
+}
+
+/** A trade the user saved, watched in the background until its stop or target (or Close). */
+function SavedTradeCard({ trade, price, saved }: { trade: SavedTrade; price: number; saved: SavedTrades }) {
+  const { t } = useI18n();
+  const a = t.trades;
+  const s = t.saved;
+  const { entry, stopLoss, takeProfit, lots } = trade;
+  const { perOz, r, state, toTarget, toStop } = livePnl(trade.side, entry, stopLoss, takeProfit, price);
+  const toward = perOz >= 0 ? a.toTarget(toTarget.toFixed(0)) : a.toStop(toStop.toFixed(0));
+  const rr = Math.abs(takeProfit - entry) / Math.abs(entry - stopLoss);
+
+  return (
+    <TradeCard side={trade.side} label={`${s.title}: ${trade.side === "long" ? a.long : a.short} ${fmtPrice(entry)}`}>
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <SideBadge side={trade.side} />
+            <span className="text-2xs font-semibold tracking-wide text-fg-3 uppercase">{s.title}</span>
+          </div>
+          {trade.setupId ? <SetupIdLine id={trade.setupId} /> : <p className="mt-1.5 text-xs text-fg-2">{s.custom}</p>}
+          <p className="mt-0.5 text-2xs text-fg-3">{s.savedAt(when(trade.createdAt))}</p>
+        </div>
+        <div className="text-right">
+          <p className="text-2xs text-fg-3">{a.floating}</p>
+          <p className={cn("num text-lg leading-tight font-semibold", pnlTone(perOz))}>{a.rMultiple(fmtSigned(r, 2))}</p>
+          <p className={cn("num text-xs", pnlTone(perOz))}>{a.perOz(fmtSigned(perOz))}</p>
+          {lots !== null && <p className={cn("num text-xs", pnlTone(perOz))}>{a.money(fmtUsd(perOz * lots * OZ_PER_LOT), lots.toFixed(2))}</p>}
+        </div>
+      </div>
+
+      <LevelGrid
+        className="mt-3"
+        items={[
+          { label: a.entry, value: fmtLevel(entry) },
+          { label: a.current, value: fmtLevel(price), strong: true, tone: pnlTone(perOz) },
+          { label: a.stopLoss, value: fmtLevel(stopLoss), tone: "text-bear" },
+          { label: a.takeProfit, value: fmtLevel(takeProfit), tone: "text-bull" },
+        ]}
+      />
+      <ProgressTrack side={trade.side} entry={entry} stop={stopLoss} target={takeProfit} price={price} label={toward} />
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-xs">
+        <span className={cn("inline-flex items-center gap-1.5 font-medium", pnlTone(perOz))}>
+          <CircleCheck aria-hidden className="size-3.5" />
+          {a.status[state]} · {toward}
+        </span>
+        <span className="num text-fg-3">
+          {a.rr} {rr.toFixed(1)} : 1
+        </span>
+      </div>
+      <div className="mt-3 flex justify-end border-t border-line pt-3">
+        <CloseTradeButton trade={trade} price={price} close={saved.close} />
+      </div>
+    </TradeCard>
+  );
+}
+
+/** The last trades that closed: at the target, at the stop, or by hand. */
+function ClosedList({ trades }: { trades: SavedTrade[] }) {
+  const { t } = useI18n();
+  const s = t.saved;
+  return (
+    <div className="mt-4">
+      <h3 className="text-2xs font-semibold tracking-wide text-fg-3 uppercase">{s.recent}</h3>
+      <ul className="mt-1.5 divide-y divide-line">
+        {trades.map((tr) => {
+          const Icon = tr.closeReason === "tp" ? CircleCheck : tr.closeReason === "sl" ? CircleX : X;
+          const tone = tr.closeReason === "tp" ? "text-bull" : tr.closeReason === "sl" ? "text-bear" : "text-fg-3";
+          const reason =
+            tr.closeReason === "tp"
+              ? s.reason.tp(fmtPrice(tr.closePrice ?? tr.takeProfit))
+              : tr.closeReason === "sl"
+                ? s.reason.sl(fmtPrice(tr.closePrice ?? tr.stopLoss))
+                : s.reason.manual;
+          return (
+            <li key={tr.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 text-xs">
+              <span className="inline-flex items-center gap-2">
+                <SideBadge side={tr.side} />
+                <span className="num text-fg-2">{fmtPrice(tr.entry)}</span>
+              </span>
+              <span className={cn("inline-flex items-center gap-1 font-medium", tone)}>
+                <Icon aria-hidden className="size-3.5" />
+                {reason}
+              </span>
+              <span className="num inline-flex items-center gap-1 text-fg-3">
+                {tr.closedAt ? when(tr.closedAt) : ""}
+                {tr.alert === "sent" && (
+                  <>
+                    {" · "}
+                    <BellRing aria-hidden className="size-3" />
+                    {s.alertSent}
+                  </>
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 

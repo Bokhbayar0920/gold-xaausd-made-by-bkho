@@ -55,6 +55,8 @@ The site installs to a phone's home screen (Android: browser menu → **Install 
 | `lib/server/supabase-admin.ts` | Secret-key client and access-token verification (server-only) |
 | `components/auth/*` | Auth provider, sign-in dialog, locked overlay, account button |
 | `supabase/schema.sql` | Table, constraints, indexes and row level security for the track record |
+| `supabase/user-trades.sql` | Saved trades for TP / SL alerts (`user_trades`) |
+| `app/api/trades/*`, `lib/server/user-trades.ts` | Save, list and close saved trades; the background TP / SL check |
 | `lib/risk.ts` | Pure risk engine: reward to risk, expected value, 0–100 risk score |
 | `app/api/candles/route.ts` | 7 days of H1 gold candles (Yahoo `GC=F`), cached 60 s |
 | `app/api/macro/route.ts` | Dollar index (`DX-Y.NYB`) and US 10-year yield (`^TNX`), cached 5 min |
@@ -158,6 +160,7 @@ Setup: DEPLOY.md, "Trade alerts".
   - `/status` and `/stop` work in the chat.
   - The panel polls until the link appears.
 - **Data:** `supabase/alerts.sql`. Row level security is on with no policies, so only the server, using the service role key, reads or writes these tables.
+- **Saved trades (TP / SL alerts):** a Premium user saves a trade from Active trades or the position calculator (`/api/trades`, `supabase/user-trades.sql`). On every cron run, `lib/server/user-trades.ts` compares the relay's recent spot prices with each open trade. The first price at or through its stop or target closes it, with an update that only matches while it's still open, and sends one Telegram message ("Alert: XAU/USD hit your TP at …"). Each send attempt is claimed first, so overlapping runs never alert twice; failures are retried up to 3 times. **Close** marks a trade closed by hand, so it stops being watched.
 
 ## Trade decision: the setup engine (`lib/signal/setups`)
 
