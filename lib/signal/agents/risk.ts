@@ -49,16 +49,24 @@ export function parseSizing(balance: unknown, riskPercent: unknown): SizingInput
   return { balance: b, riskPercent: p };
 }
 
+/**
+ * Lots that risk at most `riskAmount` dollars when each lot loses `riskPerLot`: rounded down
+ * to the 0.01 step, held between MIN_LOT (highRisk: even that risks more) and MAX_LOTS (capped).
+ */
+export function lotsForRisk(riskAmount: number, riskPerLot: number): { lots: number; highRisk: boolean; capped: boolean } {
+  // The epsilon keeps float noise (0.3 -> 0.2999...) from losing a step.
+  const floored = Math.floor((riskAmount / riskPerLot) * 100 + 1e-9) / 100;
+  const highRisk = floored < MIN_LOT;
+  const capped = floored > MAX_LOTS;
+  return { lots: r2(highRisk ? MIN_LOT : capped ? MAX_LOTS : floored), highRisk, capped };
+}
+
 /** The recommended size for a stop `stopDistance` dollars per ounce from the entry. */
 export function sizePosition(stopDistance: number, input: SizingInput): PositionSizing | undefined {
   if (!(stopDistance > 0) || !Number.isFinite(stopDistance)) return undefined;
   const riskAmount = (input.balance * input.riskPercent) / 100;
   const riskPerLot = stopDistance * OZ_PER_LOT;
-  // Round down to the 0.01 step. The epsilon keeps float noise (0.3 -> 0.2999...) from losing a step.
-  const floored = Math.floor((riskAmount / riskPerLot) * 100 + 1e-9) / 100;
-  const highRisk = floored < MIN_LOT;
-  const capped = floored > MAX_LOTS;
-  const lots = r2(highRisk ? MIN_LOT : capped ? MAX_LOTS : floored);
+  const { lots, highRisk, capped } = lotsForRisk(riskAmount, riskPerLot);
   const actualRisk = r2(lots * riskPerLot);
   return {
     balance: input.balance,

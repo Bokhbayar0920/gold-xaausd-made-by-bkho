@@ -31,6 +31,7 @@ import { useSetupAlerts } from "@/hooks/useSetupAlerts";
 import { ActiveTrades } from "./ActiveTrades";
 import { AlertToggle } from "./AlertToggle";
 import { PendingSetups } from "./PendingSetups";
+import { PositionCalculator } from "./PositionCalculator";
 import { sizePosition } from "@/lib/signal/agents/risk";
 import { GOLD_SYMBOL } from "@/lib/finnhub";
 import { fmtSigned } from "@/lib/format";
@@ -154,9 +155,6 @@ export default function Dashboard() {
   const shownMode = signal.data.mode ?? DEFAULT_MODE;
   const shownStrategy: Strategy = signal.data.setups.strategy ?? DEFAULT_STRATEGY;
   const full = signal.data.access === "full" ? signal.data : null;
-  // The size on screen, but only once it matches the inputs as they are now: for 600 ms plus the
-  // fetch after an edit, the signal still carries the previous numbers. The trade dialog must not
-  // open at a size for an old balance or risk %.
   // Lot size for the locked setup: the user's balance and risk % over its stop distance.
   const lockedSizing = locked && sizingNow ? sizePosition(Math.abs(locked.levels.entry - locked.levels.stopLoss), sizingNow) : undefined;
 
@@ -256,6 +254,18 @@ export default function Dashboard() {
           price={price}
           tradeRunning={locked !== null}
           className="order-2 lg:order-3 lg:col-span-6"
+        />
+        {/* 1c. How big to trade it: lots from the risk, entry and stop (filled from the setups above) */}
+        <PositionCalculator
+          locked={locked}
+          pending={full ? full.setups.pending : []}
+          price={price}
+          sizing={sizingInputs}
+          onSizingChange={(next) => {
+            setSizingInputs(next);
+            setSizingActive(true);
+          }}
+          className="order-2 lg:order-3 lg:col-span-12"
         />
 
         {/* 2. What if I buy / sell now? */}

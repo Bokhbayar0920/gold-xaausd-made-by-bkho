@@ -65,7 +65,8 @@ function writeStored(value: Record<string, unknown>) {
   }
 }
 
-function writeSizing(value: SavedSizing) {
+/** Save the inputs (the position calculator edits the same values). */
+export function writeSizing(value: SavedSizing) {
   writeStored({ ...readStored(), ...value });
 }
 
@@ -109,6 +110,14 @@ export function RiskSettings({ value, onChange, className }: RiskSettingsProps) 
   // The text as typed: "10,000" stays "10,000" while the parsed number goes up.
   const [balanceText, setBalanceText] = useState(value.balance === null ? "" : value.balance.toLocaleString("en-US"));
   const [riskText, setRiskText] = useState(String(value.riskPercent));
+  // Changed elsewhere (the position calculator): show the new value, unless the text already means it.
+  const [shown, setShown] = useState(value);
+  if (shown !== value) {
+    setShown(value);
+    if (value.balance !== shown.balance && parseBalance(balanceText) !== value.balance)
+      setBalanceText(value.balance === null ? "" : value.balance.toLocaleString("en-US"));
+    if (value.riskPercent !== shown.riskPercent && parseRisk(riskText) !== value.riskPercent) setRiskText(String(value.riskPercent));
+  }
 
   const balance = parseBalance(balanceText);
   const risk = parseRisk(riskText);
