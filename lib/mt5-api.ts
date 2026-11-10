@@ -76,9 +76,11 @@ export interface TodayPnl {
   /** realized + floating. */
   total: number;
   /**
-   * total as a % of the balance at the start of the day (negative = loss), with today's
-   * deposits and withdrawals taken out. Null when it can't be computed (no starting
-   * balance); a daily limit then refuses new orders rather than assume no loss.
+   * total as a % of the balance at the start of the day plus deposits/withdrawals made
+   * before the day's first trade (negative = loss). So an account funded today is measured
+   * against its deposit, and money added after trading began can't dilute a loss. Null when
+   * there's nothing to measure against; a daily limit then refuses new orders rather than
+   * assume no loss.
    */
   percent: number | null;
   /** UTC ISO start of the day used. */

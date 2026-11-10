@@ -119,7 +119,11 @@ export async function POST(request: Request) {
     }
     // Daily loss limit: today's realized + floating result for the whole account, since 00:00 UTC.
     if (account && lossLimit !== null && account.today.percent === null) {
-      return error("DAILY_LOSS_UNKNOWN", "Today's loss can't be measured (no starting balance), so the daily limit blocks new orders.", 409);
+      return error(
+        "DAILY_LOSS_UNKNOWN",
+        "Today's loss can't be measured: the account had no balance at the start of the day or before today's first trade. The daily limit blocks new orders until it can.",
+        409,
+      );
     }
     if (account && lossLimit !== null && account.today.percent !== null && account.today.percent <= -lossLimit) {
       return error(

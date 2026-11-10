@@ -258,8 +258,20 @@ export interface BridgePositions {
     expires_at: string | null;
     from_app: boolean;
   }>;
-  /** percent is null when there's no starting balance to measure against. */
-  today: { realized: number; floating: number; total: number; percent: number | null; since: string; approximate: boolean };
+  /**
+   * percent is null when there's nothing to measure against. base_balance: what percent is
+   * measured against (start of day + deposits before the first trade); older bridges omit it.
+   */
+  today: {
+    realized: number;
+    floating: number;
+    total: number;
+    percent: number | null;
+    since: string;
+    approximate: boolean;
+    start_balance?: number;
+    base_balance?: number;
+  };
   halt: BridgeHalt;
   time: string;
 }

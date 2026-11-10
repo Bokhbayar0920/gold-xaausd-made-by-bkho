@@ -641,14 +641,23 @@ def positions():
         ]
         # Today for the whole account: closed deals since 00:00 UTC plus what's open now.
         # Floating comes from the positions, not equity - balance: equity includes broker
-        # credit, which would hide a loss. Deposits and withdrawals made today are taken out
-        # of the starting balance; credit never moves the balance.
+        # credit, which would hide a loss. Credit never moves the balance.
         day_start = int(time.time() // 86400 * 86400)
         today, approximate = deals_since(day_start)
         realized = sum(deal_amount(d) for _, d in today if d.type not in TRANSFER_TYPES and d.type != mt5.DEAL_TYPE_CREDIT)
         transfers = sum(deal_amount(d) for _, d in today if d.type in TRANSFER_TYPES)
         floating = sum(p.profit + p.swap for p in (mt5.positions_get() or ()))
         start_balance = account.balance - realized - transfers
+        # What today's % is measured against: the start-of-day balance plus deposits and
+        # withdrawals made BEFORE the day's first trade. So an account opened and funded today
+        # (start balance 0) is measured against its deposit, while money added after trading
+        # began can't dilute a loss already taken.
+        base_balance = start_balance
+        for _, d in today:
+            if d.type in (mt5.DEAL_TYPE_BUY, mt5.DEAL_TYPE_SELL):
+                break
+            if d.type in TRANSFER_TYPES:
+                base_balance += deal_amount(d)
         total = realized + floating
         return {
             "currency": account.currency,
@@ -661,8 +670,10 @@ def positions():
                 "realized": round(realized, 2),
                 "floating": round(floating, 2),
                 "total": round(total, 2),
-                # None when there's no starting balance: a daily limit then refuses orders.
-                "percent": round(total / start_balance * 100, 3) if start_balance > 0 else None,
+                # None when there's nothing to measure against: a daily limit then refuses orders.
+                "percent": round(total / base_balance * 100, 3) if base_balance > 0 else None,
+                "start_balance": round(start_balance, 2),
+                "base_balance": round(base_balance, 2),
                 "since": iso(day_start),
                 "approximate": approximate,
             },
