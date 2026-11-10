@@ -89,6 +89,22 @@ async function showNotification(title: string, body: string, tag: string): Promi
   else new Notification(title, options);
 }
 
+const DISPATCH_RETRIES_MS = [5_000, 20_000, 60_000];
+
+/**
+ * The owner's broadcast of a new setup (/api/notifications/dispatch). The setup is already
+ * marked as alerted on this device, so a failed send (network, or 502: nothing delivered) is
+ * retried a few times here. The server sends each setup once, so a retry can't double it;
+ * a refusal (4xx) isn't retried.
+ */
+function broadcast(api: <T>(path: string, method: string, body?: unknown) => Promise<T>, setup: LockedSetup, attempt = 0) {
+  api("/api/notifications/dispatch", "POST", { setup }).catch((err: { status?: number }) => {
+    const refused = typeof err?.status === "number" && err.status >= 400 && err.status < 500 && err.status !== 429;
+    const wait = DISPATCH_RETRIES_MS[attempt];
+    if (!refused && wait !== undefined) window.setTimeout(() => broadcast(api, setup, attempt + 1), wait);
+  });
+}
+
 /**
  * Trade alerts for the signed-in user: the bell (on/off for every channel, saved on the
  * server), Firebase push on this device, and the Telegram link.
@@ -337,8 +353,11 @@ export function useSetupAlerts({
   }, [settings?.enabled, settings?.owner, api]);
 
   const id = locked?.id ?? null;
+  // Wait for the settings: a setup seen before they arrive would be marked as done with
+  // owner = false, and the owner's dashboard would never broadcast it.
+  const ready = settings !== null;
   useEffect(() => {
-    if (!locked || !signedIn) return;
+    if (!locked || !signedIn || !ready) return;
     if (sentRef.current === null) sentRef.current = readSent();
     if (sentRef.current.includes(locked.id)) return; // once per setup
     sentRef.current = [locked.id, ...sentRef.current].slice(0, 100);
@@ -356,10 +375,10 @@ export function useSetupAlerts({
       });
     }
     // The owner's dashboard broadcasts to everyone, whatever its own bell says.
-    if (now.owner) now.api("/api/notifications/dispatch", "POST", { setup: locked }).catch(() => {});
-    // Only a new setup id matters here; the rest is read from `live`.
+    if (now.owner) broadcast(now.api, locked);
+    // Only a new setup id (once the settings are in) matters here; the rest is read from `live`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, signedIn]);
+  }, [id, signedIn, ready]);
 
   const device: DeviceStatus =
     !fcmClientConfigured || settings?.push.available === false
