@@ -190,15 +190,15 @@ export function PositionCalculator({ locked, pending, price, sizing, onSizingCha
     writeCalculator(next);
   };
 
-  // Balance and risk % as typed; they follow edits made in the sizing strip.
-  const [balanceText, setBalanceText] = useState(() => amountText(sizing.balance));
-  const [riskText, setRiskText] = useState(() => String(sizing.riskPercent));
-  const [shown, setShown] = useState(sizing);
-  if (shown !== sizing) {
-    setShown(sizing);
-    if (sizing.balance !== shown.balance && parseBalance(balanceText) !== sizing.balance) setBalanceText(amountText(sizing.balance));
-    if (sizing.riskPercent !== shown.riskPercent && parseRisk(riskText) !== sizing.riskPercent) setRiskText(String(sizing.riskPercent));
-  }
+  // Balance and risk %: the shared values (the sizing strip edits the same ones), shown and used
+  // as they are, except while a field here is being typed in. That text is a draft: leaving the
+  // field drops it, so a typo here can't leave this panel on a different balance than the strip
+  // shows (it used to keep its own copy, which a mistyped entry could leave stuck on "enter your
+  // balance").
+  const [draft, setDraft] = useState<{ balance?: string; risk?: string }>({});
+  const balanceText = draft.balance ?? amountText(sizing.balance);
+  const riskText = draft.risk ?? String(sizing.riskPercent);
+  const dropDraft = (key: "balance" | "risk") => setDraft(({ [key]: _, ...rest }) => rest);
   /** Shares a valid balance or risk % (an empty balance clears it); a typo stays local. */
   const share = (next: Partial<SavedSizing>) => {
     const value = { ...sizing, ...next };
@@ -291,11 +291,12 @@ export function PositionCalculator({ locked, pending, price, sizing, onSizingCha
                   placeholder="10,000"
                   value={balanceText}
                   onChange={(e) => {
-                    setBalanceText(e.target.value);
-                    const b = parseBalance(e.target.value);
+                    const text = e.target.value;
+                    setDraft((d) => ({ ...d, balance: text }));
+                    const b = parseBalance(text);
                     if (b === null || validBalance(b)) share({ balance: b });
                   }}
-                  onBlur={() => balanceOk && setBalanceText(amountText(balance))}
+                  onBlur={() => dropDraft("balance")}
                   aria-invalid={balanceBad}
                   aria-describedby={ids.balanceErr}
                   className={cn(input, "pl-6", balanceBad ? "border-bear" : "border-line")}
@@ -329,10 +330,12 @@ export function PositionCalculator({ locked, pending, price, sizing, onSizingCha
                       autoComplete="off"
                       value={riskText}
                       onChange={(e) => {
-                        setRiskText(e.target.value);
-                        const r = parseRisk(e.target.value);
+                        const text = e.target.value;
+                        setDraft((d) => ({ ...d, risk: text }));
+                        const r = parseRisk(text);
                         if (validRisk(r)) share({ riskPercent: r });
                       }}
+                      onBlur={() => dropDraft("risk")}
                       aria-invalid={riskBad}
                       aria-describedby={ids.riskErr}
                       className={cn(input, "pr-7", riskBad ? "border-bear" : "border-line")}
@@ -386,7 +389,7 @@ export function PositionCalculator({ locked, pending, price, sizing, onSizingCha
                       type="button"
                       aria-pressed={risk === p}
                       onClick={() => {
-                        setRiskText(String(p));
+                        dropDraft("risk");
                         share({ riskPercent: p });
                       }}
                       className={cn(chip(risk === p, true), "num")}
