@@ -56,3 +56,61 @@ export async function botUsername(): Promise<string | null> {
   }
   return username;
 }
+
+/**
+ * TELEGRAM_WEBHOOK_SECRET: Telegram sends it back in a header with every update. It allows
+ * only A-Z a-z 0-9 _ - (1-256 characters); this app asks for at least 24.
+ */
+const WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET?.trim() ?? "";
+export const webhookSecret = WEBHOOK_SECRET;
+export const webhookSecretStatus: "ok" | "missing" | "short" | "bad-chars" = !WEBHOOK_SECRET
+  ? "missing"
+  : !/^[A-Za-z0-9_-]+$/.test(WEBHOOK_SECRET) || WEBHOOK_SECRET.length > 256
+    ? "bad-chars"
+    : WEBHOOK_SECRET.length < 24
+      ? "short"
+      : "ok";
+
+export interface WebhookInfo {
+  url: string;
+  pendingUpdates: number;
+  lastError: string | null;
+  /** UTC ISO. */
+  lastErrorAt: string | null;
+}
+
+/** What Telegram has on file for this bot's webhook (getWebhookInfo). */
+export async function webhookInfo(): Promise<WebhookInfo | { error: string }> {
+  if (!telegramConfigured) return { error: "TELEGRAM_BOT_TOKEN is missing or malformed." };
+  try {
+    const res = await call("getWebhookInfo", {});
+    const body = (await res.json()) as {
+      ok?: boolean;
+      description?: string;
+      result?: { url?: string; pending_update_count?: number; last_error_message?: string; last_error_date?: number };
+    };
+    if (!body.ok || !body.result) return { error: body.description ?? `HTTP ${res.status}` };
+    const r = body.result;
+    return {
+      url: r.url ?? "",
+      pendingUpdates: r.pending_update_count ?? 0,
+      lastError: r.last_error_message ?? null,
+      lastErrorAt: r.last_error_date ? new Date(r.last_error_date * 1000).toISOString() : null,
+    };
+  } catch {
+    return { error: "Couldn't reach Telegram." };
+  }
+}
+
+/** Point the bot at `url` with the secret header (setWebhook). Messages only: no other update types. */
+export async function setWebhook(url: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!telegramConfigured) return { ok: false, error: "TELEGRAM_BOT_TOKEN is missing or malformed." };
+  if (webhookSecretStatus !== "ok") return { ok: false, error: "TELEGRAM_WEBHOOK_SECRET is missing, shorter than 24 characters, or has characters other than A-Z a-z 0-9 _ -." };
+  try {
+    const res = await call("setWebhook", { url, secret_token: WEBHOOK_SECRET, allowed_updates: ["message"] });
+    const body = (await res.json()) as { ok?: boolean; description?: string };
+    return body.ok ? { ok: true } : { ok: false, error: body.description ?? `HTTP ${res.status}` };
+  } catch {
+    return { ok: false, error: "Couldn't reach Telegram." };
+  }
+}

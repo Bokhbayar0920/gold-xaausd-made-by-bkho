@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Admin dashboard: user list and Premium management.
+ * Admin dashboard: user list and Premium management, and the trade-alert setup check.
  *
  * Security lives on the server: proxy.ts and app/admin/layout.tsx redirect
  * anyone but the admin, and every /api/admin/* route re-checks the caller
@@ -25,6 +25,7 @@ import type {
   Plan,
 } from "@/lib/admin-api";
 import { cn } from "@/lib/cn";
+import { NotificationsSetup } from "./NotificationsSetup";
 import type { Dict } from "@/lib/i18n/dictionary";
 
 type Result<T> = { ok: true; data: T } | { ok: false; status: number; error: string };
@@ -218,6 +219,9 @@ export function AdminDashboard() {
           />
           <SummaryCard label={a.summary.free} value={data ? rows.length - premium : null} note={data?.hasMore ? a.summary.onPage : null} />
         </section>
+
+        {/* Trade alerts: is Telegram and Firebase set up? */}
+        <NotificationsSetup />
 
         {/* User management */}
         <section aria-labelledby="users-title" className="mt-px bg-panel">

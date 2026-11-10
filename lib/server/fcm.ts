@@ -15,22 +15,28 @@ interface ServiceAccount {
   privateKey: string;
 }
 
-function readServiceAccount(): ServiceAccount | null {
-  const raw = process.env.FIREBASE_SERVICE_ACCOUNT?.trim();
-  if (!raw) return null;
+/** Why the key can't be used, if it can't: shown on the admin page's setup check. */
+export type ServiceAccountProblem = "missing" | "not-json" | "incomplete" | null;
+
+function readServiceAccount(): { account: ServiceAccount | null; problem: ServiceAccountProblem } {
+  // Pasted with surrounding quotes is a common slip: take them off.
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT?.trim().replace(/^(['"])([\s\S]*)\1$/, "$2").trim();
+  if (!raw) return { account: null, problem: "missing" };
   try {
-    const json = raw.startsWith("{") ? raw : Buffer.from(raw, "base64").toString("utf8");
+    const json = raw.startsWith("{") ? raw : Buffer.from(raw.replace(/\s+/g, ""), "base64").toString("utf8");
     const v = JSON.parse(json) as { project_id?: string; client_email?: string; private_key?: string };
-    if (!v.project_id || !v.client_email || !v.private_key) return null;
-    return { projectId: v.project_id, clientEmail: v.client_email, privateKey: v.private_key.replace(/\\n/g, "\n") };
+    if (!v.project_id || !v.client_email || !v.private_key) return { account: null, problem: "incomplete" };
+    return { account: { projectId: v.project_id, clientEmail: v.client_email, privateKey: v.private_key.replace(/\\n/g, "\n") }, problem: null };
   } catch {
     console.error("[fcm] FIREBASE_SERVICE_ACCOUNT isn't valid JSON (or base64 JSON).");
-    return null;
+    return { account: null, problem: "not-json" };
   }
 }
 
-const account = readServiceAccount();
+const { account, problem: accountProblem } = readServiceAccount();
 export const fcmConfigured = account !== null;
+export const serviceAccountProblem = accountProblem;
+export const serviceAccountProject = account?.projectId ?? null;
 
 let app: App | null = null;
 function firebaseApp(): App {
@@ -87,4 +93,21 @@ export async function sendFcm(tokens: string[], msg: PushMessage): Promise<{ sen
     }
   }
   return out;
+}
+
+/**
+ * Does Google accept the key, and is the FCM API on for its project? A dry-run send to a
+ * made-up token: "invalid token" means authentication and the API both worked; anything
+ * else (bad key, API disabled, wrong project) comes back as the error. Nothing is delivered.
+ */
+export async function verifyFcm(): Promise<{ ok: true } | { ok: false; code: string; message: string }> {
+  if (!fcmConfigured) return { ok: false, code: serviceAccountProblem ?? "missing", message: "FIREBASE_SERVICE_ACCOUNT isn't usable." };
+  try {
+    await getMessaging(firebaseApp()).send({ token: "gold-desk-setup-check-not-a-real-token", notification: { title: "check" } }, true);
+    return { ok: true };
+  } catch (err) {
+    const code = (err as { code?: string }).code ?? "unknown";
+    if (code === "messaging/invalid-argument" || DEAD.has(code)) return { ok: true };
+    return { ok: false, code, message: err instanceof Error ? err.message.slice(0, 300) : String(err) };
+  }
 }

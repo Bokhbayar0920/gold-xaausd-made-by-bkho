@@ -142,15 +142,22 @@ It also removes the old `push_subscriptions` table. Row level security is on wit
 ### 3. Telegram bot
 
 1. In Telegram, open **@BotFather** and send `/newbot`. Pick a name and a username ending in `bot`. The token it replies with is `TELEGRAM_BOT_TOKEN`, and the username (without `@`) is `TELEGRAM_BOT_USERNAME`.
-2. Make a webhook secret:
+2. Make a webhook secret (Telegram allows only `A-Z a-z 0-9 _ -`; this one qualifies):
    ```powershell
    node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"   # -> TELEGRAM_WEBHOOK_SECRET
    ```
-3. Do the Vercel step below first, so the webhook URL exists. Then tell Telegram where to send messages by opening this in a browser on one line, with your values filled in:
-   ```
-   https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN>/setWebhook?url=https://<your-app>.vercel.app/api/telegram/webhook&secret_token=<TELEGRAM_WEBHOOK_SECRET>&allowed_updates=["message"]
-   ```
-   It should answer `{"ok":true,"result":true,"description":"Webhook was set"}`. To check later, open `https://api.telegram.org/bot<TOKEN>/getWebhookInfo`: `last_error_message` should be empty.
+   Without it the webhook refuses every message (`503 Not configured: TELEGRAM_WEBHOOK_SECRET is missing.`), so the bot can't reply, not even to `/start`.
+3. Do the Vercel step below first (and redeploy), then point Telegram at the webhook. Either:
+   - **Admin page (easiest):** open `/admin` → **Trade alerts setup** → **Connect the webhook**. It sends the right URL and the secret, and the card shows what Telegram has on file, including its last delivery error. The same card checks every variable below.
+   - **By hand:** your address is the production domain under Vercel → Project → Domains (for this repo's default, `https://gold-xaausd-made-by-bkho.vercel.app`). In PowerShell:
+     ```powershell
+     $token  = "<TELEGRAM_BOT_TOKEN>"
+     $secret = "<TELEGRAM_WEBHOOK_SECRET>"
+     curl.exe -s "https://api.telegram.org/bot$token/setWebhook" -d "url=https://gold-xaausd-made-by-bkho.vercel.app/api/telegram/webhook" -d "secret_token=$secret" -d 'allowed_updates=["message"]'
+     curl.exe -s "https://api.telegram.org/bot$token/getWebhookInfo"
+     ```
+     The first should answer `{"ok":true,"result":true,"description":"Webhook was set"}`; in the second, `url` is your webhook and `last_error_message` is absent.
+4. Connect your account: dashboard → 🔔 → **Connect Telegram** → **Start**. If Start doesn't link (some Telegram apps open the bot without sending the code), send the `/connect <code>` line shown in the panel to the bot instead.
 
 ### 4. Vercel
 
@@ -196,7 +203,7 @@ If the relay isn't deployed yet, follow `relay/README.md` → "Deploy" first. Th
 - **Problems:**
   - "Push isn't set up on the server yet": a `NEXT_PUBLIC_FIREBASE_*` value is missing (redeploy after adding it), or `FIREBASE_SERVICE_ACCOUNT` isn't valid.
   - "Telegram isn't set up on the server yet": `TELEGRAM_BOT_TOKEN` is missing.
-  - The bot never answers `/start`: run `getWebhookInfo`. A 401 there means `secret_token` doesn't match `TELEGRAM_WEBHOOK_SECRET`.
+  - The bot never answers `/start`: check `/admin` → Trade alerts setup (or `getWebhookInfo`). `503` in the last error: `TELEGRAM_WEBHOOK_SECRET` or the token is missing in Vercel (or not redeployed yet). `401`: the secret Telegram has doesn't match `TELEGRAM_WEBHOOK_SECRET`: press **Connect the webhook** again. No URL: the webhook was never set.
 
 **Who gets alerts.** Users who switched the 🔔 on and are allowed to, checked again at every send (`lib/server/alert-access.ts`):
 

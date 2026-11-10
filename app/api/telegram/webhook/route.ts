@@ -6,7 +6,11 @@
  * Private chats only:
  *   /start <code>  links this chat to the Gold Desk account that made the code
  *                  (POST /api/notifications/telegram); codes are one-time, 15 minutes
+ *   /connect <code> the same, typed by hand (when a Telegram app opens the bot without
+ *                  sending the code)
  *   /start         explains how to connect
+ * Linking needs that one-time code, never a user id: ids aren't secret, so anyone could
+ * otherwise attach their chat to someone else's account and receive its alerts.
  *   /stop          unlinks this chat
  *   /status        says whether this chat is linked and alerts are on
  * Alerts are Premium only (lib/server/alert-access.ts): a code from an account that lost
@@ -19,17 +23,27 @@ import { timingSafeEqual } from "node:crypto";
 import { DICTIONARIES, type Lang } from "@/lib/i18n/dictionary";
 import { userAllowed } from "@/lib/server/alert-access";
 import { getSupabaseAdmin } from "@/lib/server/supabase-admin";
-import { sendTelegram, telegramConfigured } from "@/lib/server/telegram";
+import { sendTelegram, telegramConfigured, webhookSecret, webhookSecretStatus } from "@/lib/server/telegram";
 
-const SECRET = process.env.TELEGRAM_WEBHOOK_SECRET?.trim() ?? "";
 const ok = () => Response.json({ ok: true });
 
 function authorized(request: Request): boolean {
-  if (SECRET.length < 24) return false;
+  if (webhookSecretStatus !== "ok") return false;
   const given = Buffer.from(request.headers.get("x-telegram-bot-api-secret-token") ?? "");
-  const want = Buffer.from(SECRET);
+  const want = Buffer.from(webhookSecret);
   return given.length === want.length && timingSafeEqual(given, want);
 }
+
+/** Why the route can't take updates, if it can't (names only, never values). Shown in the 503 and the log. */
+const notConfigured = !telegramConfigured
+  ? "TELEGRAM_BOT_TOKEN is missing or malformed."
+  : webhookSecretStatus === "missing"
+    ? "TELEGRAM_WEBHOOK_SECRET is missing."
+    : webhookSecretStatus === "short"
+      ? "TELEGRAM_WEBHOOK_SECRET is shorter than 24 characters."
+      : webhookSecretStatus === "bad-chars"
+        ? "TELEGRAM_WEBHOOK_SECRET may only use A-Z a-z 0-9 _ - (Telegram's rule)."
+        : null;
 
 interface Update {
   message?: {
@@ -43,7 +57,10 @@ const both = (pick: (t: (typeof DICTIONARIES)["en"]["telegramBot"]) => string) =
   `${pick(DICTIONARIES.en.telegramBot)}\n\n${pick(DICTIONARIES.mn.telegramBot)}`;
 
 export async function POST(request: Request) {
-  if (!telegramConfigured || SECRET.length < 24) return Response.json({ error: "Not configured." }, { status: 503 });
+  if (notConfigured) {
+    console.error("[telegram/webhook] refusing updates:", notConfigured, "Set it in Vercel and redeploy.");
+    return Response.json({ error: `Not configured: ${notConfigured}` }, { status: 503 });
+  }
   if (!authorized(request)) return Response.json({ error: "Forbidden." }, { status: 401 });
   const admin = getSupabaseAdmin();
   if (!admin) return Response.json({ error: "No database." }, { status: 503 });
@@ -52,11 +69,13 @@ export async function POST(request: Request) {
   const msg = update?.message;
   const chatId = msg?.chat?.id;
   if (!msg?.text || typeof chatId !== "number" || msg.chat?.type !== "private") return ok();
-  const [command, arg] = msg.text.trim().split(/\s+/, 2);
+  // "/start@GoldDeskBot abc" in some clients: the command without the bot's name.
+  const [rawCommand, arg] = msg.text.trim().split(/\s+/, 2);
+  const command = rawCommand.replace(/@\w+$/, "").toLowerCase();
   const reply = (text: string) => sendTelegram(chatId, text).catch(() => null);
 
   try {
-    if (command === "/start" && arg) {
+    if ((command === "/start" || command === "/connect") && arg) {
       const code = /^[A-Za-z0-9_-]{16,64}$/.test(arg) ? arg : null;
       const { data } = code
         ? await admin.from("notification_preferences").select("user_id, lang, telegram_link_expires_at").eq("telegram_link_code", code).maybeSingle()

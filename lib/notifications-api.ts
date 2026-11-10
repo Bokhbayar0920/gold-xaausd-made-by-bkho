@@ -32,8 +32,10 @@ export interface NotificationSettingsPatch {
   lang?: Lang;
 }
 
-/** POST /api/notifications/telegram: open this link to connect Telegram. */
+/** POST /api/notifications/telegram: open this link to connect Telegram (or send "/connect <code>" to the bot). */
 export interface TelegramLinkResponse {
   url: string;
+  /** The one-time code inside the link, for typing "/connect <code>" by hand. */
+  code: string;
   expiresAt: string;
 }

@@ -4,7 +4,8 @@
  *   POST   /api/notifications/telegram  -> { url, expiresAt }
  *          A one-time link, t.me/<bot>?start=<code>, valid 15 minutes. Opening it and
  *          pressing Start sends "/start <code>" to the bot; the webhook
- *          (/api/telegram/webhook) then links that chat to this user.
+ *          (/api/telegram/webhook) then links that chat to this user. Sending
+ *          "/connect <code>" by hand does the same.
  *   DELETE /api/notifications/telegram  -> NotificationSettings (unlinked)
  *
  * Authorization: Bearer <access token>. A link needs Premium (403 PREMIUM_REQUIRED);
@@ -36,7 +37,7 @@ export async function POST(request: Request) {
     console.error("[notifications/telegram]", error.message);
     return fail("FAILED", "Couldn't create the link.", 502);
   }
-  return Response.json({ url: `https://t.me/${bot}?start=${code}`, expiresAt } satisfies TelegramLinkResponse, { headers: noStore });
+  return Response.json({ url: `https://t.me/${bot}?start=${code}`, code, expiresAt } satisfies TelegramLinkResponse, { headers: noStore });
 }
 
 export async function DELETE(request: Request) {

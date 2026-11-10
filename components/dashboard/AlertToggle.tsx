@@ -23,6 +23,31 @@ const MARGIN = 8;
 /** Where "Upgrade to Premium" leads (a pricing or checkout page). Unset: the panel says to contact the admin. */
 const UPGRADE_URL = /^https?:\/\//.test(process.env.NEXT_PUBLIC_UPGRADE_URL ?? "") ? process.env.NEXT_PUBLIC_UPGRADE_URL! : null;
 
+/** A command to send by hand, with a copy button. */
+function CopyCommand({ text, copy, copied }: { text: string; copy: string; copied: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <div className="flex items-center gap-1.5">
+      <code className="num min-w-0 flex-1 truncate rounded bg-raised px-2 py-1 text-2xs text-fg select-all">{text}</code>
+      <button
+        type="button"
+        onClick={() =>
+          navigator.clipboard
+            ?.writeText(text)
+            .then(() => {
+              setDone(true);
+              window.setTimeout(() => setDone(false), 1500);
+            })
+            .catch(() => {})
+        }
+        className={actionClass}
+      >
+        {done ? copied : copy}
+      </button>
+    </div>
+  );
+}
+
 const actionClass =
   "inline-flex items-center rounded-md border border-line-strong bg-raised px-2 py-1 text-xs text-fg-2 transition-colors hover:text-fg disabled:opacity-50";
 
@@ -224,6 +249,8 @@ export function AlertToggle({ alerts, className }: { alerts: SetupAlerts; classN
                       <a href={telegramLink.url} target="_blank" rel="noopener noreferrer" className={actionClass}>
                         {a.telegramOpen}
                       </a>
+                      <p className="pt-1 leading-relaxed text-fg-3">{a.telegramManual}</p>
+                      <CopyCommand text={`/connect ${telegramLink.code}`} copy={a.copy} copied={a.copied} />
                     </div>
                   ) : (
                     <button type="button" disabled={busy} onClick={() => void alerts.connectTelegram()} className={cn(actionClass, "mt-2")}>
