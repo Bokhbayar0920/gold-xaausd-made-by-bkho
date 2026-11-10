@@ -3,6 +3,7 @@
 import { ArrowDownRight, ArrowUpRight, CircleCheck, CircleX, LoaderCircle, TriangleAlert, X, Zap } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useI18n } from "@/components/i18n/LanguageProvider";
+import { toast } from "@/components/ui/Toaster";
 import { cn } from "@/lib/cn";
 import { readDailyLoss } from "@/components/dashboard/RiskSettings";
 import { DAILY_LOSS_HEADER } from "@/lib/mt5-api";
@@ -76,6 +77,7 @@ export function TradeButton({ setup, lots, recommendedLots, riskBudget, getSigna
           maxLots={data.maxLots}
           riskBudget={riskBudget}
           symbol={data.symbol}
+          pinRequired={data.pinRequired === true}
           getSignalParams={getSignalParams}
           onClose={() => setOpen(false)}
         />
@@ -95,20 +97,30 @@ type Step =
   | { kind: "review"; preview: TradePreviewResponse; key: string }
   | { kind: "result"; result: TradeConfirmResponse };
 
-function TradeDialog({
+/**
+ * Review and place one order: the locked setup (`setup`), or a manual Buy/Sell from a
+ * "Buy now / Sell now" card (`manual`: that card's stop loss and take profit 1, computed on
+ * the server). Preview first (MT5 checks margin and stops, nothing is sent), then confirm,
+ * with the trade PIN when the server requires one. The result also shows as a toast.
+ */
+export function TradeDialog({
   setup,
+  manual,
   defaultLots,
   maxLots,
   riskBudget,
   symbol,
+  pinRequired = false,
   getSignalParams,
   onClose,
 }: {
-  setup: ActiveSetup;
+  setup?: ActiveSetup;
+  manual?: "buy" | "sell";
   defaultLots: number;
   maxLots: number;
   riskBudget?: number;
   symbol: string;
+  pinRequired?: boolean;
   getSignalParams: () => { shift: number | null; spot: number | null; tradingMode: TradingMode; strategy?: Strategy };
   onClose: () => void;
 }) {
@@ -120,6 +132,7 @@ function TradeDialog({
   const [step, setStep] = useState<Step>({ kind: "setup" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ message: string; code: string } | null>(null);
+  const [pin, setPin] = useState("");
   // Synchronous guard: two clicks a few ms apart both run before React re-renders the disabled button.
   const inFlight = useRef(false);
 
@@ -130,7 +143,7 @@ function TradeDialog({
 
   const request = (mode: TradeRequest["mode"], extra: Partial<TradeRequest> = {}): TradeRequest => ({
     mode,
-    setupId: setup.id,
+    ...(setup ? { setupId: setup.id } : { manual }),
     orderType: "market",
     lots: Number(lots),
     ...getSignalParams(),
@@ -157,18 +170,28 @@ function TradeDialog({
     const res = await call<TradeConfirmResponse>("/api/trade", {
       method: "POST",
       headers: limitHeader(),
-      body: JSON.stringify(request("confirm", { idempotencyKey: key, previewed: preview.order })),
+      body: JSON.stringify(request("confirm", { idempotencyKey: key, previewed: preview.order, ...(pinRequired ? { pin } : {}) })),
     });
     inFlight.current = false;
     setBusy(false);
-    if ("data" in res) setStep({ kind: "result", result: res.data });
-    else {
+    if ("data" in res) {
+      setStep({ kind: "result", result: res.data });
+      const r = res.data;
+      const placed = r.status === "placed";
+      toast({
+        kind: placed ? "success" : "error",
+        title: placed ? t.trade.toastPlaced(isBuy, String(preview.order.volume)) : r.status === "failed" ? t.trade.toastUnknown : t.trade.toastRejected,
+        body: [r.message, r.orderId ? `#${r.orderId}` : ""].filter(Boolean).join(" "),
+      });
+    } else {
       setError({ message: res.error, code: res.code });
+      if (res.code.startsWith("PIN_")) setPin("");
+      else toast({ kind: "error", title: t.trade.toastFailed, body: res.error });
       if (res.code === "LEVELS_CHANGED") setStep({ kind: "setup" });
     }
   };
 
-  const isBuy = setup.side === "long";
+  const isBuy = setup ? setup.side === "long" : manual === "buy";
   const Dir = isBuy ? ArrowUpRight : ArrowDownRight;
 
   return (
@@ -192,7 +215,7 @@ function TradeDialog({
 
         {step.kind === "setup" && (
           <div className="mt-4 space-y-4">
-            <p className="text-xs leading-relaxed text-fg-2">{t.trade.setupNote}</p>
+            <p className="text-xs leading-relaxed text-fg-2">{manual ? t.trade.manualNote : t.trade.setupNote}</p>
             <div>
               <label htmlFor={`${titleId}-lots`} className="text-xs text-fg-2">
                 Size in lots <span className="text-fg-3">(your limit: {maxLots})</span>
@@ -237,6 +260,10 @@ function TradeDialog({
               <dd className="num text-right text-bear">−{fmtUsd(step.preview.order.riskAmount)}</dd>
               <dt className="text-fg-3">Gain at target</dt>
               <dd className="num text-right text-bull">+{fmtUsd(step.preview.order.rewardAmount)}</dd>
+              <dt className="text-fg-3">{t.trade.rr}</dt>
+              <dd className={cn("num text-right", step.preview.order.rewardAmount >= 2 * step.preview.order.riskAmount ? "text-fg" : "text-risk")}>
+                {(step.preview.order.rewardAmount / step.preview.order.riskAmount).toFixed(2)} : 1
+              </dd>
               <dt className="text-fg-3">Margin (MT5 check)</dt>
               <dd className="num text-right text-fg-2">
                 {fmtUsd(step.preview.check.margin)} <span className="text-fg-3">of {fmtUsd(step.preview.check.marginFreeAfter + step.preview.check.margin)} free</span>
@@ -268,13 +295,30 @@ function TradeDialog({
               {step.preview.order.offset >= 0 ? "+" : "−"}
               {Math.abs(step.preview.order.offset).toFixed(2)}). Amounts assume a USD account.
             </p>
+            {pinRequired && (
+              <div className="mt-4">
+                <label htmlFor={`${titleId}-pin`} className="text-xs text-fg-2">
+                  {t.trade.pin}
+                </label>
+                <input
+                  id={`${titleId}-pin`}
+                  type="password"
+                  autoComplete="off"
+                  value={pin}
+                  onChange={(e) => setPin(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && pin.length >= 4 && !busy && confirm(step.preview, step.key)}
+                  className="num mt-1 w-full rounded-md border border-line bg-canvas px-3 py-2 text-base tracking-widest text-fg outline-none focus:border-focus sm:text-sm"
+                />
+                <p className="mt-1 text-2xs text-fg-3">{t.trade.pinHint}</p>
+              </div>
+            )}
             <div className="mt-4 flex gap-2">
               <button type="button" disabled={busy} onClick={() => setStep({ kind: "setup" })} className="rounded-md border border-line-strong px-4 py-2 text-sm text-fg-2 hover:text-fg">
                 Back
               </button>
               <button
                 type="button"
-                disabled={busy}
+                disabled={busy || (pinRequired && pin.length < 4)}
                 onClick={() => confirm(step.preview, step.key)}
                 className={cn(
                   "flex flex-1 items-center justify-center gap-2 rounded-md py-2 text-sm font-semibold disabled:opacity-70",

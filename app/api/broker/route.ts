@@ -7,6 +7,7 @@
  * details are only shown to users on TRADING_ALLOWED_EMAILS.
  */
 import { BridgeError, getBridgeStatus, isBridgeConfigured } from "@/lib/server/mt5-bridge";
+import { pinRequired } from "@/lib/server/trade-pin";
 import { verifyRequestUser } from "@/lib/server/supabase-admin";
 import { SERVER_MAX_LOTS, TRADING_SYMBOL, canTrade, isTradingListConfigured } from "@/lib/server/trading-config";
 import type { BrokerStatusResponse, TradeErrorResponse } from "@/lib/trading-api";
@@ -52,6 +53,7 @@ export async function GET(request: Request) {
     const s = await getBridgeStatus();
     const body: BrokerStatusResponse = {
       ...base,
+      pinRequired,
       connected: s.connected,
       ready: s.connected && s.trading_enabled === true,
       message: s.message,

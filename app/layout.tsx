@@ -5,6 +5,7 @@ import { LanguageProvider } from "@/components/i18n/LanguageProvider";
 import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
 import { TradingProvider } from "@/components/trading/TradingProvider";
 import "./globals.css";
+import { Toaster } from "@/components/ui/Toaster";
 
 // Archivo is variable on weight and width; the verdict uses its expanded cut.
 const archivo = Archivo({
@@ -81,6 +82,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <LanguageProvider>
           <AuthProvider>
             <TradingProvider>{children}</TradingProvider>
+            <Toaster />
           </AuthProvider>
         </LanguageProvider>
         <ServiceWorkerRegister />

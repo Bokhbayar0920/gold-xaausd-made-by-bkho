@@ -15,6 +15,8 @@ interface ScenarioCardProps {
   now: ScenarioResult;
   alternative: ScenarioResult & { label: string };
   oz: number;
+  /** Shown under the position bar: the owner's manual Buy/Sell button. */
+  action?: React.ReactNode;
   className?: string;
 }
 
@@ -81,7 +83,7 @@ function ProfitLoss({ result, oz }: { result: ScenarioResult; oz: number }) {
 }
 
 /** "What if I buy now?" or "What if I sell now?", priced at the live market. */
-export function ScenarioCard({ side, now, alternative, oz, className }: ScenarioCardProps) {
+export function ScenarioCard({ side, now, alternative, oz, action, className }: ScenarioCardProps) {
   const { t } = useI18n();
   const s = t.scenario;
   const riskStyle = useRiskStyle();
@@ -117,6 +119,8 @@ export function ScenarioCard({ side, now, alternative, oz, className }: Scenario
           <div className="mt-6">
             <PositionBar result={now} oz={oz} />
           </div>
+
+          {action}
 
           <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-5 xl:grid-cols-3">
             <Metric

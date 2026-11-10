@@ -48,6 +48,7 @@ import { TechnicalEvidence } from "./TechnicalEvidence";
 import { TickerBar } from "./TickerBar";
 import { TrackRecordPanel } from "./TrackRecordPanel";
 import { TradingDesk } from "./TradingDesk";
+import { ManualTradeButton } from "@/components/trading/ManualTradeButton";
 import { TradeButton } from "@/components/trading/TradeButton";
 import { DEFAULT_MODE, isTradingMode, type TradingMode } from "@/lib/signal/modes";
 import { DEFAULT_STRATEGY, isStrategy, type Strategy } from "@/lib/signal/strategy";
@@ -163,6 +164,8 @@ export default function Dashboard() {
   // What's on screen is the last signal received: until the new mode's arrives, it's the previous mode's.
   const shownMode = signal.data.mode ?? DEFAULT_MODE;
   const shownStrategy: Strategy = signal.data.setups.strategy ?? DEFAULT_STRATEGY;
+  // Manual Buy/Sell from the scenario cards: the server recomputes the same signal (mode, shift, spot).
+  const manualParams = () => ({ shift: delta, spot: priceAt(Date.now(), 120_000), tradingMode: shownMode, strategy: shownStrategy });
   const full = signal.data.access === "full" ? signal.data : null;
   // The size on screen, but only once it matches the inputs as they are now: for 600 ms plus the
   // fetch after an edit, the signal still carries the previous numbers. The trade dialog must not
@@ -287,6 +290,14 @@ export default function Dashboard() {
           onLotsChange={setLots}
           results={results}
           preferred={plan.direction === "long" ? "buy" : "sell"}
+          actions={
+            full
+              ? {
+                  buy: <ManualTradeButton side="buy" lots={lots} getSignalParams={manualParams} />,
+                  sell: <ManualTradeButton side="sell" lots={lots} getSignalParams={manualParams} />,
+                }
+              : undefined
+          }
           className="order-2 lg:order-3 lg:col-span-12"
         />
 

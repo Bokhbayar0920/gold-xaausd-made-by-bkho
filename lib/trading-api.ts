@@ -18,6 +18,8 @@ export interface BrokerStatusResponse {
   symbol: string;
   /** min(server cap, bridge cap) per order. */
   maxLots: number;
+  /** Orders need the trade PIN (TRADE_PIN on the server). Only for allowed users. */
+  pinRequired?: boolean;
   /** Only for allowed users. */
   account?: {
     login: number;
@@ -33,7 +35,14 @@ export interface BrokerStatusResponse {
 export interface TradeRequest {
   mode: "preview" | "confirm";
   /** The active setup the user is looking at (its id); the server refuses if it isn't the active one. */
-  setupId: string;
+  setupId?: string;
+  /**
+   * Instead of a setup: a manual market order from a "Buy now / Sell now" card, with that
+   * card's stop loss and take profit 1 (recomputed on the server). Exactly one of setupId / manual.
+   */
+  manual?: "buy" | "sell";
+  /** Confirm only: the trade PIN, when the server has TRADE_PIN set (BrokerStatusResponse.pinRequired). */
+  pin?: string;
   /** Setups always trade at market; kept for older clients and ignored. */
   orderType?: OrderType;
   lots: number;

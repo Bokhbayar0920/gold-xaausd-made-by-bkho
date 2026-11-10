@@ -33,10 +33,38 @@ export interface SetupOrderInput {
 const fail = (code: string, message: string): PlanResult => ({ ok: false, code, message });
 
 export function planSetupOrder(input: SetupOrderInput): PlanResult {
-  const { setup, quote, spec } = input;
+  const { setup, ...rest } = input;
+  return planMarketOrder({
+    ...rest,
+    side: setup.side,
+    stopLoss: setup.levels.stopLoss,
+    takeProfit: setup.levels.takeProfit,
+    minRewardToRisk: MIN_REWARD_TO_RISK,
+    source: "setup",
+  });
+}
+
+export interface MarketOrderInput extends Omit<SetupOrderInput, "setup"> {
+  side: "long" | "short";
+  /** Levels in the signal's terms (live spot); moved by the broker offset like a setup's. */
+  stopLoss: number;
+  takeProfit: number;
+  /** Refuse when entering now gives less. 0 = any (a manual trade: the user decides). */
+  minRewardToRisk: number;
+  /** For the wording of refusals. */
+  source: "setup" | "manual";
+}
+
+/**
+ * One market order with a fixed stop and target, at today's price. Used for the active setup
+ * (planSetupOrder: 2:1 minimum) and for a manual trade from a "Buy now / Sell now" card (the
+ * card's stop and target 1; no minimum, the user decides). Same broker-offset and level checks.
+ */
+export function planMarketOrder(input: MarketOrderInput): PlanResult {
+  const { quote, spec } = input;
   if (!(quote.bid > 0 && quote.ask >= quote.bid)) return fail("NO_QUOTE", "The broker didn't return a valid price.");
 
-  const long = setup.side === "long";
+  const long = input.side === "long";
   const mid = (quote.bid + quote.ask) / 2;
   const offset = mid - input.signalPrice;
   if (Math.abs(offset) > input.signalPrice * (input.maxDeviation ?? 0.0005)) {
@@ -48,19 +76,24 @@ export function planSetupOrder(input: SetupOrderInput): PlanResult {
 
   const p = 10 ** spec.digits;
   const round = (x: number) => Math.round(x * p) / p;
-  const stopLoss = round(setup.levels.stopLoss + offset);
-  const takeProfit = round(setup.levels.takeProfit + offset);
+  const stopLoss = round(input.stopLoss + offset);
+  const takeProfit = round(input.takeProfit + offset);
   const fill = long ? quote.ask : quote.bid;
 
   const stopOk = long ? stopLoss < quote.bid : stopLoss > quote.ask;
   const targetOk = long ? takeProfit > quote.ask : takeProfit < quote.bid;
-  if (!stopOk) return fail("STOP_INVALID", "Price has already reached the stop loss. This setup is over.");
-  if (!targetOk) return fail("TARGET_INVALID", "Price has already reached the take profit. This setup is over.");
+  const manual = input.source === "manual";
+  if (!stopOk) {
+    return fail("STOP_INVALID", manual ? "Price is already past this card's stop loss. Wait for the levels to refresh." : "Price has already reached the stop loss. This setup is over.");
+  }
+  if (!targetOk) {
+    return fail("TARGET_INVALID", manual ? "Price is already past this card's take profit. Wait for the levels to refresh." : "Price has already reached the take profit. This setup is over.");
+  }
 
   const risk = Math.abs(fill - stopLoss);
   const reward = Math.abs(takeProfit - fill);
   const rr = reward / risk;
-  if (!(rr >= MIN_REWARD_TO_RISK)) {
+  if (!(rr >= input.minRewardToRisk)) {
     return fail(
       "TOO_LATE",
       `Price has moved since the setup triggered: entering now gives ${rr.toFixed(1)}:1, under the 2:1 minimum. Wait for the next setup.`,

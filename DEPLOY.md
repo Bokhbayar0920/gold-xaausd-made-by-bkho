@@ -65,6 +65,7 @@ On the import screen, or later under **Project → Settings → Environment Vari
 | `TRADING_ALLOWED_USER_IDS` | Optional, recommended: that account's User UID |
 | `MT5_SYMBOL`, `MAX_ORDER_LOTS` | Optional (defaults `XAUUSD`, `1`) |
 | `MAX_DAILY_LOSS_PERCENT` | Optional: a ceiling for the daily loss limit, e.g. `5` |
+| `TRADE_PIN` | Optional, recommended: a PIN asked for on every order (Trade button and the manual Buy/Sell buttons), checked on the server; 5 wrong tries lock orders for 15 minutes. Tick **Sensitive** |
 
 Changing a variable takes effect on the next deployment: **Deployments → ⋯ → Redeploy**.
 
