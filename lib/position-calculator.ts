@@ -97,6 +97,24 @@ export interface LateEntry {
 }
 
 /**
+ * The furthest entries a plan allows: where the R:R left drops to 1:1 (the cutoff, halfway
+ * between SL and TP) and to 1:1.5 (the end of "Optimal"). Solving (TP − p) / (p − SL) = k
+ * gives p = (TP + k·SL) / (1 + k) for buys and sells alike. Rounded to the cent toward the
+ * stop, so an entry at the shown price still gets at least that R:R. Null when a level is
+ * missing or stop = target.
+ */
+export function entryCutoffs(stop: number, target: number): { side: "long" | "short"; cutoff: number; optimal: number } | null {
+  if (![stop, target].every((n) => Number.isFinite(n) && n > 0) || Math.abs(target - stop) < 0.01) return null;
+  const side = target > stop ? "long" : "short";
+  const at = (k: number) => {
+    const cents = ((target + k * stop) / (1 + k)) * 100;
+    // Toward the stop; the epsilon keeps float noise (408499.9999…) from costing a whole cent.
+    return (side === "long" ? Math.floor(cents + 1e-9) : Math.ceil(cents - 1e-9)) / 100;
+  };
+  return { side, cutoff: at(LATE_MIN_RR), optimal: at(LATE_OPTIMAL_RR) };
+}
+
+/**
  * Re-checks a planned trade at the current price (a late entry). The direction comes from the
  * plan's stop and target, never from the price, so a price through the stop reads as "past the
  * stop" rather than as a trade the other way. Null when a level is missing or stop = target.

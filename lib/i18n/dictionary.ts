@@ -573,6 +573,9 @@ const en = {
     } satisfies Record<LateStatus, { title: string; text: string }>,
     pastStop: "The price is already past the stop loss: this setup is invalidated.",
     pastTarget: "The price has already reached the take profit: the move is over.",
+    cutoff: (price: string) =>
+      `For this setup, the absolute cutoff price (1:1 R:R) is ${price}. Do not enter if the price passes this level.`,
+    optimalCutoff: (price: string, long: boolean) => `Optimal entry (1:1.5 or better) remains ${long ? "below" : "above"} ${price}.`,
   },
 
   gauge: {
@@ -1479,6 +1482,8 @@ const mn: Dict = {
     },
     pastStop: "Үнэ алдагдал зогсоох түвшнийг аль хэдийн давсан: энэ загвар хүчингүй болсон.",
     pastTarget: "Үнэ ашиг авах түвшинд аль хэдийн хүрсэн: хөдөлгөөн дууссан.",
+    cutoff: (price) => `Энэ загварын орох эцсийн үнэ (R:R 1:1): ${price}. Үнэ үүнийг давбал бүү ор.`,
+    optimalCutoff: (price, long) => `Тохиромжтой орох үнэ (R:R 1:1.5 ба түүнээс сайн): ${price} ба түүнээс ${long ? "доош" : "дээш"}.`,
   },
 
   gauge: {

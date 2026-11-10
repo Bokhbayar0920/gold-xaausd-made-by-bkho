@@ -21,7 +21,7 @@ import { Panel } from "@/components/ui/Panel";
 import type { LockedSetup } from "@/hooks/useLockedSetup";
 import { cn } from "@/lib/cn";
 import { fmtPrice } from "@/lib/format";
-import { calculatePosition, evaluateLateEntry, type LateEntry, type LateStatus } from "@/lib/position-calculator";
+import { calculatePosition, entryCutoffs, evaluateLateEntry, type LateEntry, type LateStatus } from "@/lib/position-calculator";
 import { SIZING_LIMITS } from "@/lib/signal/agents/risk";
 import type { PendingSetup } from "@/lib/signal/setups/types";
 import { parseBalance, parsePrice, parseRisk, validBalance, validRisk } from "@/lib/sizing-input";
@@ -223,6 +223,8 @@ export function PositionCalculator({ locked, pending, price, sizing, onSizingCha
     riskAmount !== null && entry !== null && stop !== null && !late?.past ? calculatePosition(riskAmount, entry, stop, target) : null;
   // A target on the wrong side of the entry (a late entry reports that as its status instead).
   const targetWrong = !live && result !== null && target !== null && !targetBad && result.target === null;
+  // How far the price may run before this plan stops being worth entering (from SL and TP alone).
+  const cutoffs = stop !== null && target !== null && !stopBad && !targetBad && !targetWrong ? entryCutoffs(stop, target) : null;
   const atStop = entry !== null && stop !== null && entry > 0 && stop > 0 && Math.abs(entry - stop) < 0.01;
   // Past the stop or target, the late-entry badge says why there is nothing to size.
   const emptyMessage = atStop ? c.sameLevels : saved.mode === "percent" && !balanceOk ? c.needBalance : c.needInputs;
@@ -452,6 +454,19 @@ export function PositionCalculator({ locked, pending, price, sizing, onSizingCha
               {live && target === null && <p className="text-2xs text-fg-3">{c.needTarget}</p>}
             </div>
           </div>
+
+          {cutoffs && (
+            <div className="space-y-1 rounded-lg border border-line bg-raised/40 px-3 py-2 text-xs text-fg-2">
+              <p className="flex items-start gap-2">
+                <CircleX aria-hidden className="mt-0.5 size-3.5 shrink-0 text-bear" />
+                <span>{c.cutoff(fmtPrice(cutoffs.cutoff))}</span>
+              </p>
+              <p className="flex items-start gap-2">
+                <CircleCheck aria-hidden className="mt-0.5 size-3.5 shrink-0 text-bull" />
+                <span>{c.optimalCutoff(fmtPrice(cutoffs.optimal), cutoffs.side === "long")}</span>
+              </p>
+            </div>
+          )}
 
           <div className="flex min-h-7 flex-wrap items-center gap-x-3 gap-y-2 text-xs text-fg-3">
             {result && (
