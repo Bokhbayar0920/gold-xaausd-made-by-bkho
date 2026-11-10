@@ -23,7 +23,7 @@ import { Panel } from "@/components/ui/Panel";
 import type { LockedSetup } from "@/hooks/useLockedSetup";
 import { cn } from "@/lib/cn";
 import { fmtPrice } from "@/lib/format";
-import { calculatePosition, entryCutoffs, evaluateLateEntry, type LateEntry, type LateStatus } from "@/lib/position-calculator";
+import { PIP, calculatePosition, entryCutoffs, evaluateLateEntry, type LateEntry, type LateStatus } from "@/lib/position-calculator";
 import { SIZING_LIMITS } from "@/lib/signal/agents/risk";
 import type { SavedTrades } from "@/hooks/useSavedTrades";
 import type { PendingSetup } from "@/lib/signal/setups/types";
@@ -235,7 +235,31 @@ export function PositionCalculator({ locked, pending, price, sizing, onSizingCha
   const cutoffs = stop !== null && target !== null && !stopBad && !targetBad && !targetWrong ? entryCutoffs(stop, target) : null;
   const atStop = entry !== null && stop !== null && entry > 0 && stop > 0 && Math.abs(entry - stop) < 0.01;
   // Past the stop or target, the late-entry badge says why there is nothing to size.
-  const emptyMessage = atStop ? c.sameLevels : saved.mode === "percent" && !balanceOk ? c.needBalance : c.needInputs;
+  // What stops a lot size (or saving), spelled out item by item. Never a single "enter your
+  // balance" in place of the results: the lot size panel and Save stay, with this list above.
+  const issues: string[] = [];
+  if (saved.mode === "percent") {
+    if (balance === null) issues.push(c.issue.balance);
+    else if (balanceBad) issues.push(c.fieldError(t.sizing.balance, t.sizing.balanceError));
+    if (riskBad) issues.push(c.fieldError(c.riskPercent, t.sizing.riskError(String(SIZING_LIMITS.minRiskPercent), String(SIZING_LIMITS.maxRiskPercent))));
+  } else if (fixed === null) issues.push(c.issue.fixed);
+  else if (fixedBad) issues.push(c.fieldError(c.fixedAmount, c.fixedError));
+  if (!live) {
+    if (entry === null) issues.push(c.issue.entry);
+    else if (entryBad) issues.push(c.fieldError(c.entry, c.priceError));
+  }
+  if (stop === null) issues.push(c.issue.stop);
+  else if (stopBad) issues.push(c.fieldError(c.stop, c.priceError));
+  else if (atStop) issues.push(c.sameLevels);
+  // Saving also needs a take profit beyond the entry (a late entry past a level shows its badge instead).
+  if (tradeStore && !late?.past) {
+    if (target === null) issues.push(c.issue.target);
+    else if (targetBad) issues.push(c.fieldError(c.takeProfit, c.priceError));
+    else if (targetWrong) issues.push(c.targetError);
+  }
+  // The stop distance alone needs only the two prices.
+  const distance = entry !== null && stop !== null && !entryBad && !stopBad && !atStop ? Math.round(Math.abs(entry - stop) * 100) / 100 : null;
+  const canSave = result !== null && result.target !== null && entry !== null && stop !== null && target !== null && !late?.past;
 
   const input =
     "num w-full rounded-md border bg-raised px-3 py-2 text-base text-fg outline-none focus:border-focus sm:py-1.5 sm:text-sm";
@@ -495,79 +519,101 @@ export function PositionCalculator({ locked, pending, price, sizing, onSizingCha
           </div>
         </div>
 
-        {/* Result */}
+        {/* Result: always the same panel, with "—" until there's a number, and what's missing above it. */}
         <div className="min-w-0 space-y-3">
           {late && <LateBadge late={late} />}
-          {result && riskAmount !== null ? (
-            <div className="space-y-3">
-              <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line">
-                <div className="bg-raised/40 p-3">
-                  <dt className="text-2xs text-fg-3">{c.lotSize}</dt>
-                  <dd className="num mt-0.5 text-2xl font-semibold text-fg">{t.sizing.lot(result.lots.toFixed(2))}</dd>
-                  <dd className="num mt-0.5 text-2xs text-fg-3">{c.lotExact(result.exactLots.toFixed(4))}</dd>
-                </div>
-                <div className="bg-raised/40 p-3">
-                  <dt className="text-2xs text-fg-3">{c.totalRisk}</dt>
-                  <dd className={cn("num mt-0.5 text-lg font-semibold", result.belowMinimum ? "text-risk" : "text-bear")}>{money(result.actualRisk)}</dd>
-                  {balanceOk && (
-                    <dd className="num mt-0.5 text-2xs text-fg-3">{c.ofBalance(((result.actualRisk / balance) * 100).toFixed(2))}</dd>
-                  )}
-                </div>
-                <div className="bg-raised/40 p-3">
-                  <dt className="text-2xs text-fg-3">{c.profit2}</dt>
-                  <dd className="num mt-0.5 text-lg font-semibold text-bull">+{money(result.targets[0].profit)}</dd>
-                </div>
-                <div className="bg-raised/40 p-3">
-                  <dt className="text-2xs text-fg-3">{c.slDistance}</dt>
-                  <dd className="num mt-0.5 text-base font-semibold text-fg sm:text-lg">
-                    {c.slValue(money(result.stopDistance), String(result.stopPips))}
-                  </dd>
-                </div>
-              </dl>
+          {issues.length > 0 && (
+            <div className="rounded-lg border border-risk/40 bg-risk/10 px-3 py-2 text-xs text-risk">
+              <p className="flex items-center gap-2 font-semibold">
+                <TriangleAlert aria-hidden className="size-3.5 shrink-0" />
+                {c.stillNeeded}
+              </p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-5 text-fg-2 marker:text-risk">
+                {issues.map((issue) => (
+                  <li key={issue}>{issue}</li>
+                ))}
+              </ul>
+            </div>
+          )}
 
-              {result.belowMinimum && (
-                <p role="alert" className="flex items-start gap-2 rounded-lg border border-risk/40 bg-risk/10 px-3 py-2 text-xs text-risk">
-                  <TriangleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-                  {c.belowMinimum(money(result.actualRisk), money(riskAmount))}
-                </p>
+          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line">
+            <div className="bg-raised/40 p-3">
+              <dt className="text-2xs text-fg-3">{c.lotSize}</dt>
+              <dd className={cn("num mt-0.5 text-2xl font-semibold", result ? "text-fg" : "text-fg-3")}>
+                {result ? t.sizing.lot(result.lots.toFixed(2)) : "—"}
+              </dd>
+              {result && <dd className="num mt-0.5 text-2xs text-fg-3">{c.lotExact(result.exactLots.toFixed(4))}</dd>}
+            </div>
+            <div className="bg-raised/40 p-3">
+              <dt className="text-2xs text-fg-3">{c.totalRisk}</dt>
+              <dd className={cn("num mt-0.5 text-lg font-semibold", !result ? "text-fg-3" : result.belowMinimum ? "text-risk" : "text-bear")}>
+                {result ? money(result.actualRisk) : "—"}
+              </dd>
+              {result && balanceOk && (
+                <dd className="num mt-0.5 text-2xs text-fg-3">{c.ofBalance(((result.actualRisk / balance) * 100).toFixed(2))}</dd>
               )}
-              {result.capped && <p className="text-xs text-risk">{t.sizing.capped}</p>}
+            </div>
+            <div className="bg-raised/40 p-3">
+              <dt className="text-2xs text-fg-3">{c.profit2}</dt>
+              <dd className={cn("num mt-0.5 text-lg font-semibold", result ? "text-bull" : "text-fg-3")}>
+                {result ? `+${money(result.targets[0].profit)}` : "—"}
+              </dd>
+            </div>
+            <div className="bg-raised/40 p-3">
+              <dt className="text-2xs text-fg-3">{c.slDistance}</dt>
+              <dd className={cn("num mt-0.5 text-base font-semibold sm:text-lg", distance !== null ? "text-fg" : "text-fg-3")}>
+                {distance !== null ? c.slValue(money(distance), String(Math.round(distance / PIP))) : "—"}
+              </dd>
+            </div>
+          </dl>
 
-              <table className="w-full text-sm">
-                <caption className="pb-1.5 text-left text-2xs text-fg-3">{c.targetsTitle}</caption>
-                <tbody className="divide-y divide-line">
-                  {result.target && (
-                    <tr>
-                      <th scope="row" className="py-1.5 text-left text-xs font-medium text-fg-2">
-                        {c.yourTarget} <span className="num text-fg-3">1:{rrText(result.target.rr)}</span>
-                      </th>
-                      <td className="num py-1.5 text-right text-fg">{fmtPrice(result.target.price)}</td>
-                      <td className="num py-1.5 text-right text-bull">
-                        <span className="sr-only">{c.profit} </span>+{money(result.target.profit)}
-                      </td>
-                    </tr>
-                  )}
-                  {result.targets.map((tp) => (
-                    <tr key={tp.rr}>
-                      <th scope="row" className="py-1.5 text-left text-xs font-medium text-fg-2">
-                        {c.target(tp.rr)}
-                      </th>
-                      <td className="num py-1.5 text-right text-fg">{fmtPrice(tp.price)}</td>
-                      <td className="num py-1.5 text-right text-bull">
-                        <span className="sr-only">{c.profit} </span>+{money(tp.profit)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          {result && riskAmount !== null && result.belowMinimum && (
+            <p role="alert" className="flex items-start gap-2 rounded-lg border border-risk/40 bg-risk/10 px-3 py-2 text-xs text-risk">
+              <TriangleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+              {c.belowMinimum(money(result.actualRisk), money(riskAmount))}
+            </p>
+          )}
+          {result?.capped && <p className="text-xs text-risk">{t.sizing.capped}</p>}
 
-              {tradeStore && result.target && entry !== null && stop !== null && target !== null ? (
-                <SaveTradeButton
-                  // A fresh button (and message) for new levels; the live entry moving doesn't count.
-                  key={`${result.side}|${live ? "live" : entry}|${stop}|${target}`}
-                  label={t.saved.save}
-                  onSave={() =>
-                    tradeStore.save({
+          {result && (
+            <table className="w-full text-sm">
+              <caption className="pb-1.5 text-left text-2xs text-fg-3">{c.targetsTitle}</caption>
+              <tbody className="divide-y divide-line">
+                {result.target && (
+                  <tr>
+                    <th scope="row" className="py-1.5 text-left text-xs font-medium text-fg-2">
+                      {c.yourTarget} <span className="num text-fg-3">1:{rrText(result.target.rr)}</span>
+                    </th>
+                    <td className="num py-1.5 text-right text-fg">{fmtPrice(result.target.price)}</td>
+                    <td className="num py-1.5 text-right text-bull">
+                      <span className="sr-only">{c.profit} </span>+{money(result.target.profit)}
+                    </td>
+                  </tr>
+                )}
+                {result.targets.map((tp) => (
+                  <tr key={tp.rr}>
+                    <th scope="row" className="py-1.5 text-left text-xs font-medium text-fg-2">
+                      {c.target(tp.rr)}
+                    </th>
+                    <td className="num py-1.5 text-right text-fg">{fmtPrice(tp.price)}</td>
+                    <td className="num py-1.5 text-right text-bull">
+                      <span className="sr-only">{c.profit} </span>+{money(tp.profit)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+
+          {tradeStore ? (
+            <SaveTradeButton
+              // A fresh button (and message) for new levels; the live entry moving doesn't count.
+              key={`${result?.side}|${live ? "live" : entry}|${stop}|${target}`}
+              label={t.saved.save}
+              disabled={!canSave}
+              onSave={async () =>
+                canSave
+                  ? tradeStore.save({
                       side: result.side,
                       entry,
                       stopLoss: stop,
@@ -576,14 +622,11 @@ export function PositionCalculator({ locked, pending, price, sizing, onSizingCha
                       // Linked to the setup only while its levels are used as they are.
                       setupId: current && !edited && !live ? current.id : null,
                     })
-                  }
-                />
-              ) : (
-                premiumHint && result.target && <p className="text-xs text-fg-3">{t.saved.premium}</p>
-              )}
-            </div>
+                  : "failed"
+              }
+            />
           ) : (
-            !late?.past && <p className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-sm text-fg-3">{emptyMessage}</p>
+            premiumHint && <p className="text-xs text-fg-3">{t.saved.premium}</p>
           )}
           <p className="text-2xs text-fg-3">{c.pipNote}</p>
         </div>

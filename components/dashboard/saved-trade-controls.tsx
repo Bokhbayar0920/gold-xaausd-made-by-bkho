@@ -12,8 +12,11 @@ import { cn } from "@/lib/cn";
 import { fmtPrice } from "@/lib/format";
 import { MAX_OPEN_TRADES, type SavedTrade } from "@/lib/user-trades";
 
-/** Saves a trade; the result stays next to the button until the levels change (the parent's key). */
-export function SaveTradeButton({ label, onSave }: { label: string; onSave: () => Promise<SaveOutcome> }) {
+/**
+ * Saves a trade; the result stays next to the button until the levels change (the parent's key).
+ * `disabled`: shown but not usable yet (the parent says what's missing).
+ */
+export function SaveTradeButton({ label, onSave, disabled = false }: { label: string; onSave: () => Promise<SaveOutcome>; disabled?: boolean }) {
   const { t } = useI18n();
   const s = t.saved;
   const [state, setState] = useState<"idle" | "saving" | SaveOutcome>("idle");
@@ -34,12 +37,12 @@ export function SaveTradeButton({ label, onSave }: { label: string; onSave: () =
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <button
         type="button"
-        disabled={state === "saving"}
+        disabled={disabled || state === "saving"}
         onClick={async () => {
           setState("saving");
           setState(await onSave());
         }}
-        className="inline-flex items-center gap-1.5 rounded-md border border-line bg-raised px-2.5 py-1.5 text-xs font-medium text-fg hover:border-focus disabled:opacity-60"
+        className="inline-flex items-center gap-1.5 rounded-md border border-line bg-raised px-2.5 py-1.5 text-xs font-medium text-fg hover:border-focus disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-line"
       >
         <BellPlus aria-hidden className="size-3.5" />
         {state === "saving" ? s.saving : label}
