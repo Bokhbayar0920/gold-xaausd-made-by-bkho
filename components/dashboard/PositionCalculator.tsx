@@ -13,7 +13,7 @@
  *
  * Pure arithmetic in the browser: it works signed out too (no setup levels, only Custom).
  */
-import { Calculator, RotateCcw, TriangleAlert } from "lucide-react";
+import { Calculator, CircleCheck, CircleX, RotateCcw, TriangleAlert } from "lucide-react";
 import { useId, useState } from "react";
 import { useI18n } from "@/components/i18n/LanguageProvider";
 import { InfoTip } from "@/components/ui/InfoTip";
@@ -21,12 +21,12 @@ import { Panel } from "@/components/ui/Panel";
 import type { LockedSetup } from "@/hooks/useLockedSetup";
 import { cn } from "@/lib/cn";
 import { fmtPrice } from "@/lib/format";
-import { calculatePosition } from "@/lib/position-calculator";
+import { calculatePosition, evaluateLateEntry, type LateEntry, type LateStatus } from "@/lib/position-calculator";
 import { SIZING_LIMITS } from "@/lib/signal/agents/risk";
 import type { PendingSetup } from "@/lib/signal/setups/types";
 import { parseBalance, parsePrice, parseRisk, validBalance, validRisk } from "@/lib/sizing-input";
 import { writeSizing, type SavedSizing } from "./RiskSettings";
-import { SideBadge } from "./trade-cards";
+import { LiveDot, SideBadge } from "./trade-cards";
 
 const STORAGE_KEY = "gold-desk:calculator";
 const CUSTOM = "custom";
@@ -71,14 +71,28 @@ interface Source {
   label: string;
   entry: number;
   stop: number;
+  target: number;
 }
+
+/** The price fields as typed. */
+interface Levels {
+  entry: string;
+  stop: string;
+  target: string;
+}
+
+const fromSource = (s: Source): Levels => ({ entry: levelText(s.entry), stop: levelText(s.stop), target: levelText(s.target) });
+const sameLevels = (a: Source | null, b: Source | null) =>
+  a?.id === b?.id && a?.entry === b?.entry && a?.stop === b?.stop && a?.target === b?.target;
+/** R:R shown with 2 decimals, rounded down so 1.499 never reads as an "Optimal" 1.50. */
+const rrText = (rr: number) => (Math.floor(rr * 100 + 1e-9) / 100).toFixed(2);
 
 interface PositionCalculatorProps {
   /** The setup locked on this device (signed in). */
   locked: LockedSetup | null;
   /** Pending setups with levels (signed in); empty otherwise. */
   pending: PendingSetup[];
-  /** Live price: the entry for Custom when nothing has been typed. */
+  /** Live price: the entry for Custom when nothing has been typed, and for a late entry. */
   price: number;
   /** Balance and risk %, shared with the sizing strip. */
   sizing: SavedSizing;
@@ -94,57 +108,70 @@ export function PositionCalculator({ locked, pending, price, sizing, onSizingCha
     risk: useId(),
     entry: useId(),
     stop: useId(),
+    target: useId(),
     riskErr: useId(),
     balanceErr: useId(),
     entryErr: useId(),
     stopErr: useId(),
+    targetErr: useId(),
   };
 
   const sources: Source[] = [
-    ...(locked ? [{ id: locked.id, label: c.sourceActive, entry: locked.levels.entry, stop: locked.levels.stopLoss }] : []),
+    ...(locked
+      ? [{ id: locked.id, label: c.sourceActive, entry: locked.levels.entry, stop: locked.levels.stopLoss, target: locked.levels.takeProfit }]
+      : []),
     ...pending.map((p) => ({
       id: p.id,
       label: c.sourcePending(p.tf, p.side === "long" ? t.trades.long : t.trades.short),
       entry: p.levels.entry,
       stop: p.levels.stopLoss,
+      target: p.levels.takeProfit,
     })),
   ];
   // null: follow the first source (the active setup, else the top pending one).
   const [choice, setChoice] = useState<string | null>(null);
   const current = choice === CUSTOM ? null : (sources.find((s) => s.id === choice) ?? sources[0] ?? null);
 
-  // Entry and stop as typed. `edited`: changed by hand, so a signal refresh leaves them alone.
-  const [entryText, setEntryText] = useState(() => levelText(current?.entry ?? price));
-  const [stopText, setStopText] = useState(() => (current ? levelText(current.stop) : ""));
+  // Entry, stop and target as typed. `edited`: changed by hand, so a signal refresh leaves them alone.
+  const [levels, setLevels] = useState<Levels>(() =>
+    current ? fromSource(current) : { entry: levelText(price), stop: "", target: "" },
+  );
   const [edited, setEdited] = useState(false);
   const [synced, setSynced] = useState(current);
-  if (current !== synced && (current?.id !== synced?.id || current?.entry !== synced?.entry || current?.stop !== synced?.stop)) {
+  if (!sameLevels(current, synced)) {
     setSynced(current);
     if (current && (current.id !== synced?.id || !edited)) {
-      setEntryText(levelText(current.entry));
-      setStopText(levelText(current.stop));
+      setLevels(fromSource(current));
       setEdited(false);
     }
   }
+  const edit = (key: keyof Levels, text: string) => {
+    setLevels((l) => ({ ...l, [key]: text }));
+    setEdited(true);
+    // Typed with no setup shown: stay on Custom, so a setup appearing later doesn't overwrite it.
+    if (!current) setChoice(CUSTOM);
+  };
   const resetLevels = () => {
     if (!current) return;
-    setEntryText(levelText(current.entry));
-    setStopText(levelText(current.stop));
+    setLevels(fromSource(current));
     setEdited(false);
   };
   const pick = (id: string) => {
     setChoice(id);
     if (id === CUSTOM) {
-      if (entryText.trim() === "") setEntryText(levelText(price));
+      if (levels.entry.trim() === "") setLevels((l) => ({ ...l, entry: levelText(price) }));
       return;
     }
     const s = sources.find((x) => x.id === id);
     if (s) {
-      setEntryText(levelText(s.entry));
-      setStopText(levelText(s.stop));
+      setLevels(fromSource(s));
       setEdited(false);
     }
   };
+
+  // Late entry: the entry follows the live price, and the plan is re-checked from there.
+  const [live, setLive] = useState(false);
+  const livePrice = Math.round(price * 100) / 100;
 
   // Risk: % of the shared balance, or a fixed amount.
   const [saved, setSaved] = useState(readCalculator);
@@ -174,8 +201,9 @@ export function PositionCalculator({ locked, pending, price, sizing, onSizingCha
   const balance = parseBalance(balanceText);
   const risk = parseRisk(riskText);
   const fixed = parseBalance(fixedText);
-  const entry = parsePrice(entryText);
-  const stop = parsePrice(stopText);
+  const entry = live ? livePrice : parsePrice(levels.entry);
+  const stop = parsePrice(levels.stop);
+  const target = parsePrice(levels.target);
 
   const balanceOk = balance !== null && validBalance(balance);
   const balanceBad = balance !== null && !validBalance(balance);
@@ -183,12 +211,21 @@ export function PositionCalculator({ locked, pending, price, sizing, onSizingCha
   const fixedBad = fixed !== null && !validBalance(fixed);
   const entryBad = entry !== null && !(entry > 0);
   const stopBad = stop !== null && !(stop > 0);
+  const targetBad = target !== null && !(target > 0);
+
+  // The plan at the live price: remaining R:R and whether it's still worth entering.
+  const late = live && stop !== null && target !== null && !stopBad && !targetBad ? evaluateLateEntry(livePrice, stop, target) : null;
 
   const riskAmount =
     saved.mode === "percent" ? (balanceOk && !riskBad ? (balance * risk) / 100 : null) : fixed !== null && !fixedBad ? fixed : null;
-  const result = riskAmount !== null && entry !== null && stop !== null ? calculatePosition(riskAmount, entry, stop) : null;
-  const sameLevels = entry !== null && stop !== null && entry > 0 && stop > 0 && Math.abs(entry - stop) < 0.01;
-  const emptyMessage = sameLevels ? c.sameLevels : saved.mode === "percent" && !balanceOk ? c.needBalance : c.needInputs;
+  // Past the stop or the target there is no trade to size (and the stop would read as the other side).
+  const result =
+    riskAmount !== null && entry !== null && stop !== null && !late?.past ? calculatePosition(riskAmount, entry, stop, target) : null;
+  // A target on the wrong side of the entry (a late entry reports that as its status instead).
+  const targetWrong = !live && result !== null && target !== null && !targetBad && result.target === null;
+  const atStop = entry !== null && stop !== null && entry > 0 && stop > 0 && Math.abs(entry - stop) < 0.01;
+  // Past the stop or target, the late-entry badge says why there is nothing to size.
+  const emptyMessage = atStop ? c.sameLevels : saved.mode === "percent" && !balanceOk ? c.needBalance : c.needInputs;
 
   const input =
     "num w-full rounded-md border bg-raised px-3 py-2 text-base text-fg outline-none focus:border-focus sm:py-1.5 sm:text-sm";
@@ -353,36 +390,67 @@ export function PositionCalculator({ locked, pending, price, sizing, onSizingCha
 
             {(
               [
-                { key: "entry", id: ids.entry, err: ids.entryErr, label: c.entry, text: entryText, set: setEntryText, bad: entryBad },
-                { key: "stop", id: ids.stop, err: ids.stopErr, label: c.stop, text: stopText, set: setStopText, bad: stopBad },
+                { key: "entry", id: ids.entry, err: ids.entryErr, label: c.entry, bad: entryBad, error: c.priceError },
+                { key: "stop", id: ids.stop, err: ids.stopErr, label: c.stop, bad: stopBad, error: c.priceError },
+                { key: "target", id: ids.target, err: ids.targetErr, label: c.takeProfit, bad: targetBad || targetWrong, error: targetBad ? c.priceError : c.targetError },
               ] as const
-            ).map((f) => (
-              <div key={f.key} className="min-w-0">
-                <label htmlFor={f.id} className="text-2xs text-fg-3">
-                  {f.label}
-                </label>
-                <input
-                  id={f.id}
-                  type="text"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  placeholder="4,084.25"
-                  value={f.text}
-                  onChange={(e) => {
-                    f.set(e.target.value);
-                    setEdited(true);
-                    // Typed with no setup shown: stay on Custom, so a setup appearing later doesn't overwrite it.
-                    if (!current) setChoice(CUSTOM);
-                  }}
-                  aria-invalid={f.bad}
-                  aria-describedby={f.err}
-                  className={cn(input, "mt-1", f.bad ? "border-bear" : "border-line")}
-                />
-                <p id={f.err} aria-live="polite" className="mt-1 text-2xs text-bear empty:hidden">
-                  {f.bad ? c.priceError : ""}
-                </p>
-              </div>
-            ))}
+            ).map((f) => {
+              const following = f.key === "entry" && live;
+              return (
+                <div key={f.key} className="min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <label htmlFor={f.id} className="text-2xs text-fg-3">
+                      {f.label}
+                    </label>
+                    {following && <LiveDot label={c.liveEntry} />}
+                  </div>
+                  <input
+                    id={f.id}
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    placeholder="4,084.25"
+                    value={following ? levelText(price) : levels[f.key]}
+                    readOnly={following}
+                    onChange={(e) => edit(f.key, e.target.value)}
+                    aria-invalid={f.bad}
+                    aria-describedby={f.err}
+                    className={cn(input, "mt-1", f.bad ? "border-bear" : following ? "border-bull/50 text-fg-2" : "border-line")}
+                  />
+                  <p id={f.err} aria-live="polite" className="mt-1 text-2xs text-bear empty:hidden">
+                    {f.bad ? f.error : ""}
+                  </p>
+                </div>
+              );
+            })}
+
+            {/* Late entry: re-check the plan from where the price is now. */}
+            <div className="flex min-w-0 flex-col justify-center gap-1 sm:pt-4">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={live}
+                onClick={() => setLive((v) => !v)}
+                className="inline-flex items-center gap-2.5 text-left text-xs text-fg-2"
+              >
+                <span
+                  aria-hidden
+                  className={cn(
+                    "relative inline-flex h-5 w-9 shrink-0 rounded-full border transition-colors motion-reduce:transition-none",
+                    live ? "border-bull/60 bg-bull/30" : "border-line bg-raised",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "absolute top-0.5 size-3.5 rounded-full bg-fg transition-[left] motion-reduce:transition-none",
+                      live ? "left-[1.1rem]" : "left-0.5",
+                    )}
+                  />
+                </span>
+                {c.useLive}
+              </button>
+              {live && target === null && <p className="text-2xs text-fg-3">{c.needTarget}</p>}
+            </div>
           </div>
 
           <div className="flex min-h-7 flex-wrap items-center gap-x-3 gap-y-2 text-xs text-fg-3">
@@ -402,7 +470,8 @@ export function PositionCalculator({ locked, pending, price, sizing, onSizingCha
         </div>
 
         {/* Result */}
-        <div className="min-w-0">
+        <div className="min-w-0 space-y-3">
+          {late && <LateBadge late={late} />}
           {result && riskAmount !== null ? (
             <div className="space-y-3">
               <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line">
@@ -441,6 +510,17 @@ export function PositionCalculator({ locked, pending, price, sizing, onSizingCha
               <table className="w-full text-sm">
                 <caption className="pb-1.5 text-left text-2xs text-fg-3">{c.targetsTitle}</caption>
                 <tbody className="divide-y divide-line">
+                  {result.target && (
+                    <tr>
+                      <th scope="row" className="py-1.5 text-left text-xs font-medium text-fg-2">
+                        {c.yourTarget} <span className="num text-fg-3">1:{rrText(result.target.rr)}</span>
+                      </th>
+                      <td className="num py-1.5 text-right text-fg">{fmtPrice(result.target.price)}</td>
+                      <td className="num py-1.5 text-right text-bull">
+                        <span className="sr-only">{c.profit} </span>+{money(result.target.profit)}
+                      </td>
+                    </tr>
+                  )}
                   {result.targets.map((tp) => (
                     <tr key={tp.rr}>
                       <th scope="row" className="py-1.5 text-left text-xs font-medium text-fg-2">
@@ -456,11 +536,42 @@ export function PositionCalculator({ locked, pending, price, sizing, onSizingCha
               </table>
             </div>
           ) : (
-            <p className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-sm text-fg-3">{emptyMessage}</p>
+            !late?.past && <p className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-sm text-fg-3">{emptyMessage}</p>
           )}
-          <p className="mt-3 text-2xs text-fg-3">{c.pipNote}</p>
+          <p className="text-2xs text-fg-3">{c.pipNote}</p>
         </div>
       </div>
     </Panel>
+  );
+}
+
+const LATE_STYLE: Record<LateStatus, { tone: string; Icon: typeof CircleCheck }> = {
+  optimal: { tone: "border-bull/40 bg-bull/10 text-bull", Icon: CircleCheck },
+  reduced: { tone: "border-risk/40 bg-risk/10 text-risk", Icon: TriangleAlert },
+  "too-late": { tone: "border-bear/40 bg-bear/10 text-bear", Icon: CircleX },
+};
+
+/** Late entry at the live price: Optimal, Reduced potential or Too late, with the R:R left. */
+function LateBadge({ late }: { late: LateEntry }) {
+  const { t } = useI18n();
+  const c = t.calculator;
+  const { tone, Icon } = LATE_STYLE[late.status];
+  const copy = c.late[late.status];
+  return (
+    <div className={cn("flex items-start gap-2.5 rounded-lg border px-3 py-2.5", tone)}>
+      <Icon aria-hidden className="mt-0.5 size-4 shrink-0" />
+      <div className="min-w-0 text-xs">
+        <p className="flex flex-wrap items-baseline gap-x-2 font-semibold">
+          {/* Announced when the verdict changes, not on every tick of the R:R. */}
+          <span role="status">{copy.title}</span>
+          {late.rr !== null && (
+            <span className="num font-normal">
+              {c.remainingRr} 1:{rrText(late.rr)}
+            </span>
+          )}
+        </p>
+        <p className="mt-0.5 text-fg-2">{late.past === "stop" ? c.pastStop : late.past === "target" ? c.pastTarget : copy.text}</p>
+      </div>
+    </div>
   );
 }

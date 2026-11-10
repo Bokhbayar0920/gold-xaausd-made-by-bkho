@@ -41,12 +41,17 @@ export interface CalcResult {
   /** Held at the 100-lot cap. */
   capped: boolean;
   targets: CalcTarget[];
+  /** The user's own take profit, when given on the profit side of the entry. */
+  target: CalcTarget | null;
 }
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
-/** Null when an input is missing, not positive, or the stop is under a cent from the entry. */
-export function calculatePosition(riskAmount: number, entry: number, stop: number): CalcResult | null {
+/**
+ * Null when an input is missing, not positive, or the stop is under a cent from the entry.
+ * `target` (optional): the take profit to price as well; ignored when it isn't beyond the entry.
+ */
+export function calculatePosition(riskAmount: number, entry: number, stop: number, target?: number | null): CalcResult | null {
   if (![riskAmount, entry, stop].every((n) => Number.isFinite(n) && n > 0)) return null;
   const stopDistance = r2(Math.abs(entry - stop));
   if (stopDistance < 0.01) return null;
@@ -68,5 +73,44 @@ export function calculatePosition(riskAmount: number, entry: number, stop: numbe
     belowMinimum: highRisk,
     capped,
     targets: CALC_RR.map((rr) => ({ rr, price: r2(entry + dir * rr * stopDistance), profit: r2(rr * actualRisk) })),
+    target: target != null && Number.isFinite(target) && dir * (target - entry) >= 0.01
+      ? { rr: (dir * (target - entry)) / stopDistance, price: target, profit: r2(dir * (target - entry) * OZ_PER_LOT * lots) }
+      : null,
   };
+}
+
+/** Late entry: at or above this remaining R:R the entry is still good. */
+export const LATE_OPTIMAL_RR = 1.5;
+/** Below this the risk outweighs the reward: too late. */
+export const LATE_MIN_RR = 1;
+
+export type LateStatus = "optimal" | "reduced" | "too-late";
+
+export interface LateEntry {
+  /** From the plan itself: target above the stop is a buy. */
+  side: "long" | "short";
+  /** Reward left ÷ risk left, |TP − price| / |SL − price|; null once the price is past a level. */
+  rr: number | null;
+  status: LateStatus;
+  /** The price already went through the stop or the target. */
+  past: "stop" | "target" | null;
+}
+
+/**
+ * Re-checks a planned trade at the current price (a late entry). The direction comes from the
+ * plan's stop and target, never from the price, so a price through the stop reads as "past the
+ * stop" rather than as a trade the other way. Null when a level is missing or stop = target.
+ */
+export function evaluateLateEntry(price: number, stop: number, target: number): LateEntry | null {
+  if (![price, stop, target].every((n) => Number.isFinite(n) && n > 0) || Math.abs(target - stop) < 0.01) return null;
+  const side = target > stop ? "long" : "short";
+  const dir = side === "long" ? 1 : -1;
+  const risk = dir * (price - stop);
+  const reward = dir * (target - price);
+  if (risk <= 0) return { side, rr: null, status: "too-late", past: "stop" };
+  if (reward <= 0) return { side, rr: null, status: "too-late", past: "target" };
+  const rr = reward / risk;
+  // The epsilon keeps float noise (16.2 / 16.200000001) from dropping an exact 1:1 or 1:1.5 a level.
+  const atLeast = (min: number) => rr + 1e-9 >= min;
+  return { side, rr, status: atLeast(LATE_OPTIMAL_RR) ? "optimal" : atLeast(LATE_MIN_RR) ? "reduced" : "too-late", past: null };
 }

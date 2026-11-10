@@ -10,6 +10,7 @@
  */
 import type { SetupPattern } from "../signal/setups/types";
 import { fmtLevel, fmtSigned, fmtUsd } from "@/lib/format";
+import type { LateStatus } from "@/lib/position-calculator";
 import type { PlanStatus } from "@/lib/risk";
 import type { TradingMode } from "@/lib/signal/modes";
 import type {
@@ -558,6 +559,20 @@ const en = {
     belowMinimum: (risk: string, budget: string) =>
       `Even the minimum 0.01 lot risks ${risk}, more than your ${budget} budget.`,
     pipNote: "1 pip = $0.10 · 1.00 lot = 100 oz ($100 per $1 move)",
+    takeProfit: "Take profit price",
+    targetError: "The take profit has to be beyond the entry, on the other side from the stop.",
+    yourTarget: "Your TP",
+    useLive: "Use current live price as entry",
+    liveEntry: "Entry follows the live price",
+    needTarget: "Enter a take-profit price to re-check the R:R at the live price.",
+    remainingRr: "Remaining R:R",
+    late: {
+      optimal: { title: "Optimal entry", text: "Still a good entry: the reward left is at least 1.5× the risk." },
+      reduced: { title: "Reduced potential", text: "The R:R has dropped under 1:1.5 since the plan was made. Expect less from this trade." },
+      "too-late": { title: "Too late · do not enter", text: "The entry zone is missed: the risk to the stop now outweighs the reward left." },
+    } satisfies Record<LateStatus, { title: string; text: string }>,
+    pastStop: "The price is already past the stop loss: this setup is invalidated.",
+    pastTarget: "The price has already reached the take profit: the move is over.",
   },
 
   gauge: {
@@ -1450,6 +1465,20 @@ const mn: Dict = {
     profit: "Ашиг",
     belowMinimum: (risk, budget) => `Хамгийн бага 0.01 лот ч ${risk}-г эрсдэлд оруулна. Энэ нь таны ${budget}-ийн төсвөөс их.`,
     pipNote: "1 пипс = $0.10 · 1.00 лот = 100 унц ($1 хөдлөлтөд $100)",
+    takeProfit: "Ашиг авах үнэ",
+    targetError: "Ашиг авах үнэ орох үнээс цааш, алдагдал зогсоохын эсрэг талд байх ёстой.",
+    yourTarget: "Таны TP",
+    useLive: "Одоогийн шууд үнээр орох",
+    liveEntry: "Орох үнэ шууд үнийг дагана",
+    needTarget: "Шууд үнээр R:R-ийг дахин шалгахын тулд ашиг авах үнээ оруулна уу.",
+    remainingRr: "Үлдсэн R:R",
+    late: {
+      optimal: { title: "Тохиромжтой", text: "Орох боломжтой хэвээр: үлдсэн ашиг эрсдэлээс дор хаяж 1.5 дахин их." },
+      reduced: { title: "Боломж буурсан", text: "Төлөвлөснөөс хойш R:R 1:1.5-аас доош буурсан. Энэ арилжаанаас бага ашиг хүлээгээрэй." },
+      "too-late": { title: "Хэтэрхий оройтсон · бүү ор", text: "Орох бүсийг өнгөрсөн: алдагдал зогсоох хүртэлх эрсдэл үлдсэн ашгаас их болсон." },
+    },
+    pastStop: "Үнэ алдагдал зогсоох түвшнийг аль хэдийн давсан: энэ загвар хүчингүй болсон.",
+    pastTarget: "Үнэ ашиг авах түвшинд аль хэдийн хүрсэн: хөдөлгөөн дууссан.",
   },
 
   gauge: {
