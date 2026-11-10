@@ -7,12 +7,17 @@ the MetaTrader 5 terminal running on this machine.
     POST /api/trade      validate and send one order (or only check it, dry_run=true)
     GET  /api/positions  open positions and pending orders, today's P&L, pause state
     GET  /api/deals      closed deals and balance operations for the last N days
+    POST /api/close      close one position by ticket (allowed while paused: getting out is fine)
     POST /api/close-all  emergency stop: pause, cancel pending orders, close positions
     POST /api/resume     allow new orders again after an emergency stop
 
 Safety
-  - Listens on 127.0.0.1 only and requires the X-Bridge-Token header on every
-    request. No CORS, so web pages can't call it; only the Next.js server does.
+  - Every request needs the token: "Authorization: Bearer <BRIDGE_TOKEN>" (or the older
+    X-Bridge-Token header). No CORS, so web pages can't call it; only the Next.js server does.
+  - Listens on 127.0.0.1 unless BRIDGE_HOST says otherwise, and then only with TLS
+    (BRIDGE_SSL_CERTFILE / BRIDGE_SSL_KEYFILE): the token must never cross the internet in
+    plain HTTP. On a VPS, prefer a tunnel (ngrok, Cloudflare Tunnel) and keep 127.0.0.1:
+    no inbound port has to be opened at all.
   - Refuses to trade a REAL account unless ALLOW_REAL_ACCOUNT=true.
   - Only symbols in ALLOWED_SYMBOLS, at most MAX_ORDER_LOTS per order, and
     every order must carry a stop loss and a take profit.
@@ -65,7 +70,11 @@ def _load_env_file(path: Path) -> None:
 _load_env_file(Path(__file__).with_name(".env"))
 
 BRIDGE_TOKEN = os.environ.get("BRIDGE_TOKEN", "")
-HOST = "127.0.0.1"  # never 0.0.0.0: this service places real orders
+# 127.0.0.1 unless set: this service places real orders. Anything else needs TLS (see __main__).
+HOST = os.environ.get("BRIDGE_HOST", "127.0.0.1").strip() or "127.0.0.1"
+SSL_CERTFILE = os.environ.get("BRIDGE_SSL_CERTFILE", "").strip() or None
+SSL_KEYFILE = os.environ.get("BRIDGE_SSL_KEYFILE", "").strip() or None
+LOOPBACK = {"127.0.0.1", "::1", "localhost"}
 PORT = int(os.environ.get("BRIDGE_PORT", "8000"))
 ALLOWED_SYMBOLS = {s.strip() for s in os.environ.get("ALLOWED_SYMBOLS", "XAUUSD").split(",") if s.strip()}
 MAX_ORDER_LOTS = float(os.environ.get("MAX_ORDER_LOTS", "1"))
@@ -182,10 +191,13 @@ app = FastAPI(title="Gold Desk MT5 bridge", docs_url=None, redoc_url=None, opena
 # ---------------------------------------------------------------------------
 
 
-def require_token(x_bridge_token: str = Header(default="")) -> None:
-    """Constant-time check of the shared secret."""
-    if not hmac.compare_digest(x_bridge_token.encode(), BRIDGE_TOKEN.encode()):
-        raise HTTPException(status_code=401, detail="Missing or wrong X-Bridge-Token.")
+def require_token(authorization: str = Header(default=""), x_bridge_token: str = Header(default="")) -> None:
+    """Constant-time check of the shared secret: "Authorization: Bearer <token>", or the older
+    X-Bridge-Token header. An empty BRIDGE_TOKEN never matches (startup refuses it anyway)."""
+    bearer = authorization[7:].strip() if authorization[:7].lower() == "bearer " else ""
+    given = bearer or x_bridge_token
+    if not BRIDGE_TOKEN or not hmac.compare_digest(given.encode(), BRIDGE_TOKEN.encode()):
+        raise HTTPException(status_code=401, detail="Missing or wrong token (Authorization: Bearer <BRIDGE_TOKEN>).")
 
 
 def fail(status: int, code: str, message: str) -> HTTPException:
@@ -845,6 +857,40 @@ def close_all(req: CloseAllRequest):
         return response
 
 
+class CloseRequest(BaseModel):
+    ticket: str = Field(pattern=r"^[0-9]{1,20}$", description="The position's ticket.")
+    client_id: str = Field(pattern=r"^[A-Za-z0-9-]{8,40}$", description="Caller's unique id; a repeat returns the first result.")
+    dry_run: bool = Field(default=False, description="Only check the close; nothing is sent.")
+
+
+@app.post("/api/close", dependencies=[Depends(require_token)])
+def close_one(req: CloseRequest):
+    """Close one position at market (allowed symbols only). Works while trading is paused:
+    the pause stops new orders, never a way out. Same routine as the emergency stop
+    (partial fills re-closed, requotes retried, other filling modes tried)."""
+    with _lock:
+        now = time.time()
+        for key in [k for k, (t, _) in _recent.items() if now - t > RECENT_TTL]:
+            del _recent[key]
+        if not req.dry_run and req.client_id in _recent:
+            return {**_recent[req.client_id][1], "duplicate": True}
+        connect()
+        terminal, account = mt5.terminal_info(), mt5.account_info()
+        if account is None:
+            raise fail(503, "NOT_LOGGED_IN", "The terminal isn't logged in to a trading account.")
+        position = next((p for p in allowed_positions() if str(p.ticket) == req.ticket), None)
+        if position is None:
+            raise fail(404, "NOT_FOUND", f"No open position #{req.ticket} on {', '.join(sorted(ALLOWED_SYMBOLS))}. It may have closed already.")
+        reason = trading_block_reason(account, terminal)
+        if reason:
+            raise fail(409, "TRADING_DISABLED", f"Can't close: {reason}")
+        result = _close_position(position, req.dry_run)
+        response = {**result, "message": result["message"] if not req.dry_run else f"Checked only: {result['message']}"}
+        if not req.dry_run:
+            _recent[req.client_id] = (now, response)
+        return response
+
+
 @app.post("/api/resume", dependencies=[Depends(require_token)])
 def resume():
     with _lock:
@@ -859,6 +905,13 @@ if __name__ == "__main__":
             "Generate one:  python -c \"import secrets; print(secrets.token_urlsafe(32))\"\n"
             "Set it here and as MT5_BRIDGE_TOKEN in .env.local and in Vercel."
         )
+    if HOST not in LOOPBACK and not (SSL_CERTFILE and SSL_KEYFILE):
+        sys.exit(
+            f"BRIDGE_HOST={HOST} would expose the bridge to the network in plain HTTP, so the token\n"
+            "could be read on the way. Either keep BRIDGE_HOST=127.0.0.1 and use a tunnel (ngrok,\n"
+            "Cloudflare Tunnel: no open port needed), or set BRIDGE_SSL_CERTFILE and BRIDGE_SSL_KEYFILE\n"
+            "to a certificate that browsers trust (Vercel rejects self-signed ones)."
+        )
     import uvicorn
 
-    uvicorn.run(app, host=HOST, port=PORT, log_level="info")
+    uvicorn.run(app, host=HOST, port=PORT, log_level="info", ssl_certfile=SSL_CERTFILE, ssl_keyfile=SSL_KEYFILE)

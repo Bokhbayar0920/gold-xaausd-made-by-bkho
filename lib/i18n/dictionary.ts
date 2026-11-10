@@ -937,6 +937,13 @@ const en = {
     orderPrice: "Order price",
     expires: "Expires",
     never: "Until cancelled",
+    close: "Close",
+    closeLabel: (ticket: string): string => `Close position #${ticket}`,
+    closeConfirm: (ticket: string): string => `Close #${ticket} at market?`,
+    closeNow: "Close now",
+    closeKeep: "Keep",
+    closing: "Closing…",
+    closed: "Closed",
   },
 
   alerts: {
@@ -1928,6 +1935,13 @@ const mn: Dict = {
     orderPrice: "Захиалгын үнэ",
     expires: "Дуусах",
     never: "Цуцлах хүртэл",
+    close: "Хаах",
+    closeLabel: (ticket: string) => `#${ticket} позицийг хаах`,
+    closeConfirm: (ticket: string) => `#${ticket}-г зах зээлийн үнээр хаах уу?`,
+    closeNow: "Одоо хаах",
+    closeKeep: "Үлдээх",
+    closing: "Хааж байна…",
+    closed: "Хаагдсан",
   },
 
   alerts: {

@@ -5,6 +5,7 @@
  *   GET  /api/mt5/performance     win rate, profit factor, max drawdown from MT5 deal history
  *   POST /api/mt5/emergency-stop  close every position, cancel pending orders, pause trading
  *   POST /api/mt5/resume          allow new orders again
+ *   POST /api/mt5/close-position  close one position by ticket
  *
  * All four need `Authorization: Bearer <access token>` of a user who may trade
  * (TRADING_ALLOWED_EMAILS); others get 401/403. Errors use TradeErrorResponse
@@ -135,6 +136,23 @@ export interface EmergencyStopRequest {
   confirm: "CLOSE_ALL";
   /** A fresh UUID per press; a retry with the same key returns the first result. */
   idempotencyKey: string;
+}
+
+/** POST /api/mt5/close-position */
+export interface ClosePositionRequest {
+  /** The MT5 position ticket (digits, as a string: tickets are 64-bit). */
+  ticket: string;
+  /** A fresh UUID per press; a retry with the same key returns the first result. */
+  idempotencyKey: string;
+}
+
+export interface ClosePositionResponse {
+  ok: boolean;
+  ticket: string;
+  message: string;
+  price?: number;
+  profit?: number;
+  duplicate?: boolean;
 }
 
 export interface CloseResult {

@@ -5,7 +5,8 @@
  * The bridge listens on 127.0.0.1:8000 and talks to the MetaTrader 5
  * terminal on the owner's PC. Locally MT5_BRIDGE_URL is that address; on
  * Vercel it's the HTTPS address of a tunnel to it (ngrok or Cloudflare
- * Tunnel, see python_bridge/README.md). Every request carries X-Bridge-Token.
+ * Tunnel, see python_bridge/README.md). Every request carries the token as
+ * "Authorization: Bearer" (and as X-Bridge-Token, for bridges older than that).
  */
 import "server-only";
 import type { SymbolSpec } from "../trading/order-plan";
@@ -69,6 +70,7 @@ async function call<T>(path: string, init: RequestInit & { timeoutMs?: number } 
       ...init,
       headers: {
         "Content-Type": "application/json",
+        Authorization: `Bearer ${TOKEN}`,
         "X-Bridge-Token": TOKEN,
         // ngrok's free plan can answer with an HTML warning page instead of forwarding; this skips it.
         "ngrok-skip-browser-warning": "1",
@@ -306,3 +308,11 @@ export const closeAll = (clientId: string, reason: string) =>
   });
 
 export const resumeTrading = () => call<{ halt: BridgeHalt }>("/api/resume", { method: "POST" });
+
+/** One position closed at market (works while trading is paused). A repeated client id returns the first result. */
+export const closePosition = (ticket: string, clientId: string) =>
+  call<{ ticket: string; kind: "position"; ok: boolean; message: string; price?: number; profit?: number; duplicate?: boolean }>("/api/close", {
+    method: "POST",
+    timeoutMs: 30_000,
+    body: JSON.stringify({ ticket, client_id: clientId }),
+  });
