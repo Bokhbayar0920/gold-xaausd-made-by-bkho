@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Info } from "lucide-react";
+import { Calculator, Info } from "lucide-react";
 import {
   CandlestickSeries,
   ColorType,
@@ -41,8 +41,16 @@ const C = {
   text: "#6b7488",
   crosshair: "#364052",
   label: "#2a3242",
-  entry: "#c9d1de",
+  // --color-info: the planned entry, apart from the green target and red stop.
+  entry: "#8fb4ff",
 };
+
+/** The lines to draw: each level on its own, so a plan with only an entry (or no target yet) still shows. */
+export interface ChartLevels {
+  entry: number | null;
+  stopLoss: number | null;
+  takeProfit: number | null;
+}
 
 /** Bars shown when a timeframe is first opened (the user can scroll back for more). */
 const VISIBLE_BARS: Record<ChartTimeframe, number> = {
@@ -59,8 +67,13 @@ const VISIBLE_BARS: Record<ChartTimeframe, number> = {
 const toBar = (c: Candle) => ({ ...c, time: c.time as UTCTimestamp });
 
 interface PriceChartProps {
-  /** The one trade setup to draw (entry, stop, target); null when there's none to show. */
-  levels: Pick<SetupLevels, "entry" | "stopLoss" | "takeProfit"> | null;
+  /**
+   * The trade to draw (entry, stop, target): the position calculator's levels while it has a plan,
+   * else the active setup's; null when there's none to show.
+   */
+  levels: ChartLevels | Pick<SetupLevels, "entry" | "stopLoss" | "takeProfit"> | null;
+  /** Where the lines come from, named under the chart when it's the calculator. */
+  levelsSource?: "calculator" | "setup" | null;
   /** Shown in the header next to the timeframe selector (the alerts bell). */
   headerExtra?: React.ReactNode;
   /** Why no levels are drawn (signed out, or Wait), shown under the readout. */
@@ -82,6 +95,7 @@ interface PriceChartProps {
 
 export function PriceChart({
   levels: setup,
+  levelsSource = null,
   headerExtra,
   levelsNote,
   hourly,
@@ -122,13 +136,16 @@ export function PriceChart({
   const historyStatus = timeframe === "1H" ? hourlyStatus : other.status;
   const historyError = timeframe === "1H" ? hourlyError : other.status === "error" ? other.error : undefined;
 
-  // The setup as plain numbers. The signal refreshes every few minutes with a new
-  // object; keying on the values redraws the lines only when a level moves.
-  const levels = setup ? [setup.entry, setup.takeProfit, setup.stopLoss] : [];
-  const levelKey = levels.join("|");
+  // The levels as plain numbers. The signal refreshes every few minutes with a new object, and
+  // the calculator reports a new one on every edit; the lines only change when a value does.
+  const entry = setup?.entry ?? null;
+  const target = setup?.takeProfit ?? null;
+  const stop = setup?.stopLoss ?? null;
+  const drawn = [target, entry, stop].filter((v): v is number => v !== null);
   /** Latest levels for the autoscale callback, which is set once at chart creation. */
-  const levelsRef = useRef<readonly number[]>(levels);
-  const overlaysRef = useRef<IPriceLine[]>([]);
+  const levelsRef = useRef<readonly number[]>(drawn);
+  /** One price line per level, moved in place (a live entry moves every tick). */
+  const overlaysRef = useRef<Partial<Record<"tp" | "entry" | "sl", IPriceLine>>>({});
 
   // Create the chart and crosshair legend once.
   useEffect(() => {
@@ -198,32 +215,28 @@ export function PriceChart({
       chart.remove();
       chartRef.current = null;
       seriesRef.current = null;
-      overlaysRef.current = [];
+      overlaysRef.current = {};
     };
   }, []);
 
-  // Entry, take profit and stop loss: one setup, redrawn only when a level actually changes.
+  // Take profit, entry and stop loss: each line created, moved or removed as its own value changes.
   useEffect(() => {
     const series = seriesRef.current;
     if (!series) return;
-    overlaysRef.current.forEach((l) => series.removePriceLine(l));
-    overlaysRef.current = [];
-    levelsRef.current = [];
-    if (levelKey === "") return; // no setup: nothing to draw
-
-    const [entry, target, stop] = levelKey.split("|").map(Number);
-    levelsRef.current = [entry, target, stop];
-    const line = (price: number, color: string, title: string, lineStyle = LineStyle.Dashed) =>
-      series.createPriceLine({
-        price,
-        color,
-        title,
-        lineStyle,
-        lineWidth: 1,
-        axisLabelVisible: true,
-      });
-    overlaysRef.current = [line(target, C.bull, "TP"), line(entry, C.entry, "Entry", LineStyle.Dotted), line(stop, C.bear, "SL")];
-  }, [levelKey]);
+    levelsRef.current = [target, entry, stop].filter((v): v is number => v !== null);
+    const lines = overlaysRef.current;
+    const place = (key: "tp" | "entry" | "sl", price: number | null, color: string, title: string, lineWidth: 1 | 2) => {
+      const existing = lines[key];
+      if (price === null) {
+        if (existing) series.removePriceLine(existing);
+        delete lines[key];
+      } else if (existing) existing.applyOptions({ price });
+      else lines[key] = series.createPriceLine({ price, color, title, lineStyle: LineStyle.Dashed, lineWidth, axisLabelVisible: true });
+    };
+    place("tp", target, C.bull, "TP", 1);
+    place("entry", entry, C.entry, "Entry", 2);
+    place("sl", stop, C.bear, "SL", 1);
+  }, [entry, target, stop]);
 
   // Load history when it arrives or the timeframe changes, plus the bars built from live trades since.
   useEffect(() => {
@@ -273,7 +286,7 @@ export function PriceChart({
       ? t.loading(timeframe)
       : historyStatus === "error"
         ? t.unavailable(historyError ?? "unknown error", lastBar !== null)
-        : [historySource, setup === null ? levelsNote : null].filter(Boolean).join(" ") || null;
+        : [historySource, drawn.length === 0 ? levelsNote : null].filter(Boolean).join(" ") || null;
 
   return (
     <Panel
@@ -342,7 +355,7 @@ export function PriceChart({
       {/* Legend for the overlays drawn on the chart */}
       <ul className="flex flex-wrap gap-x-5 gap-y-2 border-t border-line px-4 py-3 text-xs text-fg-2 sm:px-5">
         <li className="flex items-center gap-2">
-          <span aria-hidden className="w-4 border-t border-dotted border-fg-2" />
+          <span aria-hidden className="w-4 border-t-2 border-dashed border-info" />
           {t.legend.entry}
         </li>
         <li className="flex items-center gap-2">
@@ -361,6 +374,12 @@ export function PriceChart({
           <span aria-hidden className="h-3 w-1.5 rounded-[1px] bg-bear" />
           {t.legend.down}
         </li>
+        {levelsSource === "calculator" && drawn.length > 0 && (
+          <li className="flex items-center gap-2 text-info">
+            <Calculator aria-hidden className="size-3.5" />
+            {t.legend.fromCalculator}
+          </li>
+        )}
       </ul>
     </Panel>
   );

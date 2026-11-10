@@ -44,6 +44,7 @@ import { DirectionGauge } from "./DirectionGauge";
 import { MacroDrivers } from "./MacroDrivers";
 import { PriceChart } from "./PriceChart";
 import { ScenarioSection, type LotSize, type ScenarioResults } from "./ScenarioSection";
+import type { ChartLevels } from "./PriceChart";
 import { TechnicalEvidence } from "./TechnicalEvidence";
 import { TickerBar } from "./TickerBar";
 import { TrackRecordPanel } from "./TrackRecordPanel";
@@ -133,6 +134,8 @@ export default function Dashboard() {
   // Trades saved for background TP / SL alerts (Premium, like every alert).
   const savedTrades = useSavedTrades({ enabled: signedIn && alerts.premium, getAccessToken });
   const alertsReady = alerts.enabled && (alerts.settings?.telegram.linked ?? false);
+  // The position calculator's levels while it has a plan: drawn on the chart instead of the setup's.
+  const [calcPlan, setCalcPlan] = useState<ChartLevels | null>(null);
 
   const hourly = useMemo(() => shiftCandles(history.candles, delta ?? 0), [history.candles, delta]);
   const day = useMemo(() => dayStats(hourly), [hourly]);
@@ -232,7 +235,8 @@ export default function Dashboard() {
           className="order-1 lg:col-span-5 xl:col-span-4"
         />
         <PriceChart
-          levels={locked ? locked.levels : null}
+          levels={calcPlan ?? (locked ? locked.levels : null)}
+          levelsSource={calcPlan ? "calculator" : locked ? "setup" : null}
           headerExtra={signedIn ? <AlertToggle alerts={alerts} /> : undefined}
           levelsNote={!full ? t.chart.signInLevels : locked ? null : t.chart.waitNoLevels}
           hourly={hourly}
@@ -272,6 +276,7 @@ export default function Dashboard() {
             setSizingActive(true);
           }}
           tradeStore={savedTrades}
+          onPlanChange={setCalcPlan}
           premiumHint={signedIn && alerts.settings !== null && !alerts.premium}
           className="order-2 lg:order-3 lg:col-span-12"
         />

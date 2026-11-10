@@ -367,6 +367,7 @@ const en = {
       stop: "Stop loss",
       up: "Up candle (hollow)",
       down: "Down candle (filled)",
+      fromCalculator: "Lines from the position calculator",
     },
   },
 
@@ -1317,6 +1318,7 @@ const mn: Dict = {
       stop: "Алдагдал зогсоох",
       up: "Өсөлтийн лаа (хөндий)",
       down: "Уналтын лаа (дүүрэн)",
+      fromCalculator: "Шугамууд позицийн тооцоолуураас",
     },
   },
 

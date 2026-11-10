@@ -16,7 +16,7 @@
  * TP / SL check (hooks/useSavedTrades.ts); the trade then shows in Active trades.
  */
 import { Calculator, CircleCheck, CircleX, RotateCcw, TriangleAlert } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useI18n } from "@/components/i18n/LanguageProvider";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { Panel } from "@/components/ui/Panel";
@@ -26,6 +26,7 @@ import { fmtPrice } from "@/lib/format";
 import { PIP, calculatePosition, entryCutoffs, evaluateLateEntry, type LateEntry, type LateStatus } from "@/lib/position-calculator";
 import { SIZING_LIMITS } from "@/lib/signal/agents/risk";
 import type { SavedTrades } from "@/hooks/useSavedTrades";
+import type { ChartLevels } from "./PriceChart";
 import type { PendingSetup } from "@/lib/signal/setups/types";
 import { parseBalance, parsePrice, parseRisk, validBalance, validRisk } from "@/lib/sizing-input";
 import { writeSizing, type SavedSizing } from "./RiskSettings";
@@ -105,10 +106,16 @@ interface PositionCalculatorProps {
   tradeStore: SavedTrades | null;
   /** Signed in without alert access: say that saving is Premium. */
   premiumHint: boolean;
+  /**
+   * The levels to draw on the chart (entry, stop, target; each only while valid), or null when this
+   * panel has no plan of its own: an untouched Custom default (entry = live price, no stop or target).
+   * Called again on every change, and with null when the panel goes away.
+   */
+  onPlanChange?: (plan: ChartLevels | null) => void;
   className?: string;
 }
 
-export function PositionCalculator({ locked, pending, price, sizing, onSizingChange, tradeStore, premiumHint, className }: PositionCalculatorProps) {
+export function PositionCalculator({ locked, pending, price, sizing, onSizingChange, tradeStore, premiumHint, onPlanChange, className }: PositionCalculatorProps) {
   const { t } = useI18n();
   const c = t.calculator;
   const ids = {
@@ -260,6 +267,22 @@ export function PositionCalculator({ locked, pending, price, sizing, onSizingCha
   // The stop distance alone needs only the two prices.
   const distance = entry !== null && stop !== null && !entryBad && !stopBad && !atStop ? Math.round(Math.abs(entry - stop) * 100) / 100 : null;
   const canSave = result !== null && result.target !== null && entry !== null && stop !== null && target !== null && !late?.past;
+
+  // The plan on the chart: the entry line (blue) with the stop and target, following every edit,
+  // the setup picked here and the live-price entry. Keyed on the values, so the chart only hears
+  // about real changes.
+  const planEntry = entry !== null && !entryBad ? entry : null;
+  const planStop = stop !== null && !stopBad && !atStop ? stop : null;
+  const planTarget = target !== null && !targetBad ? target : null;
+  const hasPlan = planEntry !== null && (planStop !== null || planTarget !== null || edited || live);
+  const planKey = hasPlan ? `${planEntry}|${planStop}|${planTarget}` : "";
+  useEffect(() => {
+    if (!onPlanChange) return;
+    if (planKey === "") return onPlanChange(null);
+    const [e, sl, tp] = planKey.split("|").map((v) => (v === "null" ? null : Number(v)));
+    onPlanChange({ entry: e, stopLoss: sl, takeProfit: tp });
+  }, [planKey, onPlanChange]);
+  useEffect(() => () => onPlanChange?.(null), [onPlanChange]);
 
   const input =
     "num w-full rounded-md border bg-raised px-3 py-2 text-base text-fg outline-none focus:border-focus sm:py-1.5 sm:text-sm";
