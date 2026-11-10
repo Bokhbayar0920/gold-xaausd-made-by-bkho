@@ -192,6 +192,7 @@ If the relay isn't deployed yet, follow `relay/README.md` → "Deploy" first. Th
   - `status 401`: the two `CRON_SECRET`s differ.
   - `status 503`: `CRON_SECRET` is missing in Vercel.
   - `"skipped":"no spot price"`: the market is closed.
+  - `"alerts"` lists each new setup sent this run (`sent`, `duplicate`: already sent, `no-recipients`: nobody has the 🔔 on). An active setup that wasn't sent is under `"skipped"` with the reason, e.g. `"stale: 34 min after its trigger (window 30 min)"`.
 - **A sent alert:** Vercel → Logs, search `alert.sent`. Each line shows recipients plus Telegram and push counts (sent, failed, removed).
 - **Saved trades:** each cron response has a `levels` part: open trades checked, closed this run, and Telegram alerts sent, skipped, retried or failed. Vercel → Logs, search `trades.levels`.
 - **Problems:**

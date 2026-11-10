@@ -14,7 +14,7 @@
  * needs no futures basis (saved levels are spot prices) and runs even when the setup part can't.
  */
 import { timingSafeEqual } from "node:crypto";
-import { MIN_ALERT_RR, isFreshTrigger } from "@/lib/alerts";
+import { MIN_ALERT_RR, freshWindowMs, isFreshTrigger, triggerAgeMs } from "@/lib/alerts";
 import { dispatchSetupAlert, fcmConfigured, telegramConfigured } from "@/lib/server/alert-dispatch";
 import { computeBackgroundSetups } from "@/lib/server/signal-service";
 import { parseTrades } from "@/lib/server/spot-basis";
@@ -68,10 +68,17 @@ export async function POST(request: Request) {
     }
 
     // The same setup can be active in two modes (15m is in scalp and day): alert it once.
+    // An active setup that isn't alerted says why (in the response, so `wrangler tail` shows it).
     const fresh = new Map<string, ActiveSetup>();
+    const skipped: Record<string, string> = {};
     for (const state of Object.values(states)) {
       const s = state?.setup;
-      if (s && s.levels.rewardToRisk >= MIN_ALERT_RR && isFreshTrigger(s, now.getTime())) fresh.set(s.id, s);
+      if (!s) continue;
+      if (s.levels.rewardToRisk < MIN_ALERT_RR) skipped[s.id] = `R:R ${s.levels.rewardToRisk} under ${MIN_ALERT_RR}`;
+      else if (!isFreshTrigger(s, now.getTime())) {
+        const min = (ms: number) => Math.round(ms / 60_000);
+        skipped[s.id] = `stale: ${min(triggerAgeMs(s, now.getTime()))} min after its trigger (window ${min(freshWindowMs(s.tf))} min)`;
+      } else fresh.set(s.id, s);
     }
     const results: Record<string, string> = {};
     for (const setup of fresh.values()) {
@@ -83,6 +90,7 @@ export async function POST(request: Request) {
         basis: { delta: Math.round(basis.delta * 100) / 100, matched: basis.matched, spot: basis.spot },
         modes: Object.fromEntries(Object.entries(states).map(([m, s]) => [m, s?.status === "active" ? s.setup?.id : "wait"])),
         alerts: results,
+        skipped,
         levels,
       },
       { headers: noStore },

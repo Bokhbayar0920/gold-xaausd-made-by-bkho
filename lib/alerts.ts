@@ -23,15 +23,31 @@ export function alertBody(setup: ActiveSetup): string {
 }
 
 /**
- * Whether a setup is new enough to announce: triggered within the last two
- * bars of its timeframe (at least 15 minutes). Opening the dashboard hours
- * after a 5-minute setup started shouldn't ring as if it just happened.
+ * How late a setup can first be seen. Setups are found on Yahoo's COMEX futures bars, which
+ * arrive about 10 minutes behind the market, plus up to one cron interval of cache (the chart
+ * fetch is stale-while-revalidate). Without this allowance a 1-minute setup was already
+ * 12-13 minutes old when the background job first saw it, leaving 2-3 minutes of its
+ * 15-minute window: zero or one run of the 2-minute cron, so it could go unannounced.
+ */
+export const FEED_DELAY_ALLOWANCE_MS = 15 * 60_000;
+
+/**
+ * Whether a setup is new enough to announce: triggered within the last two bars of its
+ * timeframe (at least 15 minutes), counted from when the delayed data can first show it
+ * (FEED_DELAY_ALLOWANCE_MS). Opening the dashboard hours after a 5-minute setup started
+ * still doesn't ring as if it just happened.
  */
 export function isFreshTrigger(setup: Pick<ActiveSetup, "tf" | "triggeredAt">, nowMs: number): boolean {
+  return triggerAgeMs(setup, nowMs) <= freshWindowMs(setup.tf) && Date.parse(setup.triggeredAt) <= nowMs + 60_000;
+}
+
+/** How long a setup on this timeframe counts as new: two bars (at least 15 minutes) plus the feed delay. */
+export const freshWindowMs = (tf: ActiveSetup["tf"]) => Math.max(15 * 60, 2 * TIMEFRAME_SECONDS[tf]) * 1000 + FEED_DELAY_ALLOWANCE_MS;
+
+/** Time since the setup's trigger bar closed (Infinity for a bad timestamp). */
+export function triggerAgeMs(setup: Pick<ActiveSetup, "triggeredAt">, nowMs: number): number {
   const at = Date.parse(setup.triggeredAt);
-  if (!Number.isFinite(at)) return false;
-  const window = Math.max(15 * 60, 2 * TIMEFRAME_SECONDS[setup.tf]) * 1000;
-  return nowMs - at <= window && at <= nowMs + 60_000;
+  return Number.isFinite(at) ? nowMs - at : Infinity;
 }
 
 const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

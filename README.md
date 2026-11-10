@@ -142,7 +142,7 @@ Setup: DEPLOY.md, "Trade alerts".
   - Title: "🚨 XAU/USD High-Probability Trade Alert".
   - Body: `[BUY] Entry: … | SL: … | TP: … (R:R …)`.
   - Telegram gets a fuller message in the user's language.
-  - Sent for each new setup, which always has reward at least twice the risk, if it's fresh: within two of its bars and at least 15 minutes.
+  - Sent for each new setup, which always has reward at least twice the risk, if it's fresh: within two of its bars (at least 15 minutes) plus 15 minutes for the feed delay. The candles arrive about 10 minutes late (plus up to one cron interval of cache), so without that allowance a 1-minute setup could be 12–13 minutes old before the job first saw it and miss its window. Even so, a 1-minute setup's alert reaches you 10+ minutes after its trigger time.
 - **Broadcast, once per setup:** `dispatchSetupAlert` does it in three steps.
   1. Claims the setup id in `alert_log`. A second claim from anywhere fails, so it never goes out twice.
   2. Sends to every user with alerts on (`notification_preferences.enabled`) who is still allowed (up to 200 checked one by one, more read 1,000 users at a time): Telegram to each linked chat, then FCM to each of their devices (`fcm_tokens`, through the Firebase Admin SDK in batches of 500).
