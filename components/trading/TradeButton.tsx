@@ -170,7 +170,9 @@ export function TradeDialog({
     const res = await call<TradeConfirmResponse>("/api/trade", {
       method: "POST",
       headers: limitHeader(),
-      body: JSON.stringify(request("confirm", { idempotencyKey: key, previewed: preview.order, ...(pinRequired ? { pin } : {}) })),
+      body: JSON.stringify(
+        request("confirm", { idempotencyKey: key, previewed: preview.order, ...(preview.seal ? { seal: preview.seal } : {}), ...(pinRequired ? { pin } : {}) }),
+      ),
     });
     inFlight.current = false;
     setBusy(false);
@@ -187,7 +189,7 @@ export function TradeDialog({
       setError({ message: res.error, code: res.code });
       if (res.code.startsWith("PIN_")) setPin("");
       else toast({ kind: "error", title: t.trade.toastFailed, body: res.error });
-      if (res.code === "LEVELS_CHANGED") setStep({ kind: "setup" });
+      if (res.code === "LEVELS_CHANGED" || res.code === "PRICE_MOVED" || res.code === "SEAL_EXPIRED") setStep({ kind: "setup" });
     }
   };
 

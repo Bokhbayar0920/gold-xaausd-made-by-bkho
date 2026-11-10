@@ -17,6 +17,9 @@
  * read from the server's own signal (signal.scenarios), with no 2:1 minimum (the user decides).
  * Everything else is the same for both: preview first, lot cap, daily-loss limit, kill-switch
  * pause, idempotency key, and the trade PIN on confirm when TRADE_PIN is set (lib/server/trade-pin.ts).
+ * A manual preview is sealed (lib/server/preview-seal.ts): its confirm sends exactly the reviewed
+ * stop and target, as long as the fill price is within MANUAL_PRICE_TOLERANCE ($2 = 20 pips by
+ * default) of the reviewed one and both levels are still on the right side of the market.
  *
  * For a setup, the request names it (setupId); if the server's active setup is a
  * different one, or there is none ("wait"), nothing is sent. Setups trade at market with their fixed stop and target,
@@ -48,6 +51,7 @@ import type {
   TradePreviewResponse,
   TradeRequest,
 } from "@/lib/trading-api";
+import { MANUAL_PRICE_TOLERANCE, openSeal, sealOrder } from "@/lib/server/preview-seal";
 import { checkTradePin } from "@/lib/server/trade-pin";
 import { matchesPreview, type PlannedOrder } from "@/lib/trading/order-plan";
 import { planMarketOrder, planSetupOrder } from "@/lib/trading/setup-order";
@@ -156,22 +160,63 @@ export async function POST(request: Request) {
     // A manual order uses the card the user is looking at: "Buy now" / "Sell now", stop and target 1.
     const scenario = manual ? signal.scenarios[manual === "buy" ? "buyNow" : "sellNow"] : null;
     const side: "long" | "short" = setup ? setup.side : manual === "buy" ? "long" : "short";
-    const planned = setup
-      ? planSetupOrder({ setup, signalPrice: signal.price, quote: market.quote, lots, maxLots: SERVER_MAX_LOTS, spec: market.spec })
-      : planMarketOrder({
-          side,
-          stopLoss: scenario!.stop,
-          takeProfit: scenario!.targets[0],
-          minRewardToRisk: 0,
-          source: "manual",
-          signalPrice: signal.price,
-          quote: market.quote,
-          lots,
-          maxLots: SERVER_MAX_LOTS,
-          spec: market.spec,
-        });
-    if (!planned.ok) return error(planned.code, planned.message, 409);
-    const order = planned.order;
+    let order: PlannedOrder;
+    if (manual && mode === "confirm") {
+      // The sealed review is what gets sent: its stop and target, untouched (the card may have
+      // picked other levels since). Only the market may have moved, within the tolerance.
+      const sealed = openSeal(body.seal, user.id, body.previewed);
+      if (!sealed.ok) return error(sealed.code, sealed.message, 409);
+      const o = sealed.order;
+      const long = o.side === "buy";
+      const fill = long ? market.quote.ask : market.quote.bid;
+      if (!(market.quote.bid > 0 && market.quote.ask >= market.quote.bid)) return error("NO_QUOTE", "The broker didn't return a valid price.", 409);
+      const moved = fill - o.ref;
+      if (Math.abs(moved) > MANUAL_PRICE_TOLERANCE + 1e-9) {
+        return error(
+          "PRICE_MOVED",
+          `Price moved $${Math.abs(moved).toFixed(2)} since you reviewed this order (the limit is $${MANUAL_PRICE_TOLERANCE.toFixed(2)}). Review it again.`,
+          409,
+        );
+      }
+      if (long ? !(o.stopLoss < market.quote.bid) : !(o.stopLoss > market.quote.ask)) {
+        return error("STOP_INVALID", "Price is already past the reviewed stop loss. Review the order again.", 409);
+      }
+      if (long ? !(o.takeProfit > market.quote.ask) : !(o.takeProfit < market.quote.bid)) {
+        return error("TARGET_INVALID", "Price is already past the reviewed take profit. Review the order again.", 409);
+      }
+      if (!isValidLots(o.volume)) return error("INVALID_LOTS", `Order size must be between 0.01 and ${SERVER_MAX_LOTS} lot.`, 400);
+      const units = o.volume * market.spec.contractSize;
+      order = {
+        side: o.side,
+        orderType: "market",
+        volume: o.volume,
+        openPrice: null,
+        stopLoss: o.stopLoss,
+        takeProfit: o.takeProfit,
+        expiresAt: null,
+        referencePrice: fill,
+        riskAmount: Math.round(Math.abs(fill - o.stopLoss) * units * 100) / 100,
+        rewardAmount: Math.round(Math.abs(o.takeProfit - fill) * units * 100) / 100,
+        offset: typeof body.previewed?.offset === "number" ? body.previewed.offset : 0,
+      };
+    } else {
+      const planned = setup
+        ? planSetupOrder({ setup, signalPrice: signal.price, quote: market.quote, lots, maxLots: SERVER_MAX_LOTS, spec: market.spec })
+        : planMarketOrder({
+            side,
+            stopLoss: scenario!.stop,
+            takeProfit: scenario!.targets[0],
+            minRewardToRisk: 0,
+            source: "manual",
+            signalPrice: signal.price,
+            quote: market.quote,
+            lots,
+            maxLots: SERVER_MAX_LOTS,
+            spec: market.spec,
+          });
+      if (!planned.ok) return error(planned.code, planned.message, 409);
+      order = planned.order;
+    }
     const toBridge = (clientId: string): BridgeOrder => ({ clientId, symbol: TRADING_SYMBOL, ...order });
 
     if (mode === "preview") {
@@ -193,13 +238,16 @@ export async function POST(request: Request) {
           comment: check.check?.comment ?? "",
         },
         accountMode: status.account?.mode ?? "unknown",
+        // Manual orders: the reviewed order, signed, so the confirm sends exactly these levels.
+        ...(manual ? { seal: sealOrder(user.id, order) } : {}),
       };
       return Response.json(preview, { headers: noStore });
     }
 
-    // The fresh order is what gets sent; it must match what the user reviewed.
+    // A setup's fresh order is what gets sent; it must match what the user reviewed.
+    // (A manual order was checked against its seal above.)
     const tolerance = Math.max(0.5, signal.price * 0.0005);
-    if (!matchesPreview(body.previewed as PlannedOrder, order, tolerance)) {
+    if (!manual && !matchesPreview(body.previewed as PlannedOrder, order, tolerance)) {
       return error("LEVELS_CHANGED", "The levels moved since you reviewed this order. Review it again.", 409);
     }
 

@@ -396,8 +396,8 @@ const en = {
     toastUnknown: "Result unknown: check MT5",
     toastFailed: "Order not sent",
     /** Translations of server error codes; null = show the server's (English) message. */
-    codes: { DAILY_LOSS_LIMIT: null, TRADING_HALTED: null, TOO_LATE: null, SETUP_CHANGED: null, NO_SIGNAL: null } as Record<
-      "DAILY_LOSS_LIMIT" | "TRADING_HALTED" | "TOO_LATE" | "SETUP_CHANGED" | "NO_SIGNAL",
+    codes: { DAILY_LOSS_LIMIT: null, TRADING_HALTED: null, TOO_LATE: null, SETUP_CHANGED: null, NO_SIGNAL: null, PRICE_MOVED: null, SEAL_EXPIRED: null } as Record<
+      "DAILY_LOSS_LIMIT" | "TRADING_HALTED" | "TOO_LATE" | "SETUP_CHANGED" | "NO_SIGNAL" | "PRICE_MOVED" | "SEAL_EXPIRED",
       string | null
     >,
   },
@@ -1407,6 +1407,8 @@ const mn: Dict = {
       TOO_LATE: "Загвар идэвхжсэнээс хойш үнэ хөдөлсөн тул одоо орвол ашиг:эрсдэл 2:1-ээс бага. Дараагийн загварыг хүлээнэ үү.",
       SETUP_CHANGED: "Энэ загвар идэвхгүй болсон. Шинэчилж одоогийн загварыг харна уу.",
       NO_SIGNAL: "Саармаг (Хүлээх): арилжаалах идэвхтэй загвар алга.",
+      PRICE_MOVED: "Захиалгыг хянаснаас хойш үнэ зөвшөөрөгдөх хэмжээнээс их хөдөлсөн. Захиалгыг дахин хянана уу.",
+      SEAL_EXPIRED: "Хянасан захиалга 3 минутаас хуучирсан. Захиалгыг дахин хянана уу.",
     },
   },
 

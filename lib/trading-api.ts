@@ -43,6 +43,8 @@ export interface TradeRequest {
   manual?: "buy" | "sell";
   /** Confirm only: the trade PIN, when the server has TRADE_PIN set (BrokerStatusResponse.pinRequired). */
   pin?: string;
+  /** Confirm of a manual order: the preview's seal (TradePreviewResponse.seal). */
+  seal?: string;
   /** Setups always trade at market; kept for older clients and ignored. */
   orderType?: OrderType;
   lots: number;
@@ -68,6 +70,8 @@ export interface TradePreviewResponse {
   /** MT5's own order_check: margin the order needs and free margin after it. */
   check: { margin: number; marginFreeAfter: number; comment: string };
   accountMode: "demo" | "contest" | "real" | "unknown";
+  /** Manual orders: the reviewed order, signed by the server; send it back with the confirm. */
+  seal?: string;
 }
 
 export interface TradeConfirmResponse {
