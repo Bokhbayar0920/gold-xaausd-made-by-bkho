@@ -33,6 +33,7 @@ import { ActiveTrades } from "./ActiveTrades";
 import { AlertToggle } from "./AlertToggle";
 import { PendingSetups } from "./PendingSetups";
 import { PositionCalculator } from "./PositionCalculator";
+import { SiteNav } from "./SiteNav";
 import { sizePosition } from "@/lib/signal/agents/risk";
 import { GOLD_SYMBOL } from "@/lib/finnhub";
 import { fmtSigned } from "@/lib/format";
@@ -202,6 +203,7 @@ export default function Dashboard() {
   return (
     <main className="mx-auto max-w-[1680px] p-2 sm:p-4">
       <h1 className="sr-only">XAU/USD signal and risk dashboard</h1>
+      <SiteNav alertsAvailable={signedIn} />
 
       <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-line bg-line lg:grid-cols-12">
         <TickerBar

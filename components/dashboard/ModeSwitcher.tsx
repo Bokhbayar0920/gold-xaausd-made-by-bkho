@@ -38,7 +38,7 @@ export function ModeSwitcher({ mode, onChange, updating = false, className }: Mo
   };
 
   return (
-    <section aria-label={m.label} className={cn("col-span-full flex flex-wrap items-center gap-x-5 gap-y-2.5 bg-frame px-4 py-3 sm:px-5", className)}>
+    <section id="trading-settings" aria-label={m.label} className={cn("col-span-full flex flex-wrap items-center gap-x-5 gap-y-2.5 bg-frame px-4 py-3 sm:px-5", className)}>
       <span className="flex items-center gap-1.5 text-xs font-medium text-fg-2">
         {m.label}
         <InfoTip term={m.label}>{m.explain}</InfoTip>

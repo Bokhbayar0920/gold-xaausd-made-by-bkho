@@ -525,6 +525,32 @@ const en = {
     signedOut: "Sign in to get a lot size for your account.",
   },
 
+  nav: {
+    label: "Sections",
+    open: "Open the menu",
+    close: "Close the menu",
+    title: "Menu",
+    categories: {
+      dashboard: "Dashboard / Chart",
+      trades: "Active trades",
+      alerts: "Alerts & Telegram",
+      settings: "Settings / Calculator",
+    },
+    links: {
+      verdict: "Verdict",
+      chart: "Chart",
+      scenarios: "Buy now / sell now",
+      trackRecord: "Track record",
+      evidence: "Evidence & macro",
+      active: "Active trades",
+      pending: "Pending setups",
+      alertSettings: "Alert settings & Telegram",
+      signInAlerts: "Sign in to set up alerts",
+      tradingSettings: "Trading mode, strategy & risk",
+      calculator: "Position calculator",
+    },
+  },
+
   calculator: {
     title: "Position size & risk calculator",
     tip: "Picks the lot size so that, if the stop fills at its price, you lose no more than your risk amount. Gold: 1.00 lot = 100 oz, so a $1 move is $100 per lot. Lots are rounded down to the 0.01 step. Gaps and fast news can slip a stop further.",
@@ -1476,6 +1502,32 @@ const mn: Dict = {
       `Өндөр эрсдэл: хамгийн бага 0.01 лот ч ${amount}-г (үлдэгдлийн ${pct}%) эрсдэлд оруулах бөгөөд энэ нь таны ${limit}%-ийн хязгаараас их.`,
     noSizing: "Лотын хэмжээг авахын тулд дээр дансны үлдэгдлээ оруулна уу.",
     signedOut: "Дансандаа тохирох лотын хэмжээг авахын тулд нэвтэрнэ үү.",
+  },
+
+  nav: {
+    label: "Хэсгүүд",
+    open: "Цэс нээх",
+    close: "Цэс хаах",
+    title: "Цэс",
+    categories: {
+      dashboard: "Самбар / График",
+      trades: "Одоогийн арилжаа",
+      alerts: "Анхааруулга ба Telegram",
+      settings: "Тохиргоо / Тооцоолуур",
+    },
+    links: {
+      verdict: "Шийдвэр",
+      chart: "График",
+      scenarios: "Одоо авбал / зарвал",
+      trackRecord: "Өмнөх дохионы үр дүн",
+      evidence: "Нотолгоо ба макро",
+      active: "Одоогийн арилжаа",
+      pending: "Хүлээгдэж буй арилжаа",
+      alertSettings: "Анхааруулгын тохиргоо ба Telegram",
+      signInAlerts: "Анхааруулга тохируулахын тулд нэвтэрнэ үү",
+      tradingSettings: "Арилжааны горим, стратеги, эрсдэл",
+      calculator: "Позицийн тооцоолуур",
+    },
   },
 
   calculator: {

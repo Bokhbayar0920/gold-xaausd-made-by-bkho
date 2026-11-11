@@ -16,6 +16,9 @@ import { useI18n } from "@/components/i18n/LanguageProvider";
 import type { SetupAlerts } from "@/hooks/useSetupAlerts";
 import { cn } from "@/lib/cn";
 
+/** Dispatched on window to open the panel from elsewhere (the site menu's "Alerts & Telegram"). */
+export const OPEN_ALERTS_EVENT = "gold-desk:open-alerts";
+
 const WIDTH = 288; // px, matches w-72
 const GAP = 6;
 const MARGIN = 8;
@@ -68,6 +71,17 @@ export function AlertToggle({ alerts, className }: { alerts: SetupAlerts; classN
   const close = useCallback((refocus = false) => {
     setOpen(false);
     if (refocus) buttonRef.current?.focus();
+  }, []);
+
+  // Opened from the site menu: bring the bell into view, then open the panel next to it.
+  useEffect(() => {
+    const onOpen = () => {
+      const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      buttonRef.current?.scrollIntoView({ block: "center", behavior: smooth ? "smooth" : "auto" });
+      window.setTimeout(() => setOpen(true), smooth ? 350 : 0);
+    };
+    window.addEventListener(OPEN_ALERTS_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_ALERTS_EVENT, onOpen);
   }, []);
 
   // Below the button (above when there's no room), right edges lined up; kept inside the viewport.
