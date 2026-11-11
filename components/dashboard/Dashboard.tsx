@@ -50,12 +50,20 @@ import { TickerBar } from "./TickerBar";
 import { TrackRecordPanel } from "./TrackRecordPanel";
 import { DEFAULT_MODE, isTradingMode, type TradingMode } from "@/lib/signal/modes";
 import { DEFAULT_STRATEGY, isStrategy, type Strategy } from "@/lib/signal/strategy";
+import type { ActiveSetup, PreviewSetupState, SetupInfo, SetupState } from "@/lib/signal/setups/types";
 import { ModeSwitcher } from "./ModeSwitcher";
 import { readSizing, RiskSettings, toSizingInput, useDebounced, type SavedSizing } from "./RiskSettings";
 import { StrategySwitcher } from "./StrategySwitcher";
 import { VerdictPanel } from "./VerdictPanel";
 
 const MODE_KEY = "gold-desk:mode";
+
+/** Signed out: the running setups' names (the verdict's first), without levels. */
+function previewSetups(setups: SetupState | PreviewSetupState): SetupInfo[] {
+  const list = [...(setups.setup ? [setups.setup] : []), ...(setups.active ?? [])];
+  const seen = new Set<string>();
+  return list.filter((s) => !("levels" in s) && !seen.has(s.id) && seen.add(s.id));
+}
 const STRATEGY_KEY = "gold-desk:strategy";
 
 function readStrategy(): Strategy {
@@ -129,8 +137,10 @@ export default function Dashboard() {
   const signedIn = signal.status === "ready" && signal.data.access === "full";
   const getLivePrice = useCallback(() => live.price, [live.price]);
   const { locked, finished } = useLockedSetup(setupState, signedIn, getLivePrice);
+  // Every setup running now, not just the locked one: each new one is shown and alerted.
+  const running: ActiveSetup[] = signal.status === "ready" && signal.data.access === "full" ? (signal.data.setups.active ?? []) : [];
   // Neutral -> Buy/Sell: one notification per new setup; the owner's dashboard also broadcasts it.
-  const alerts = useSetupAlerts({ locked, signedIn, signedOut: authStatus === "signed-out", lang, getAccessToken });
+  const alerts = useSetupAlerts({ locked, running, signedIn, signedOut: authStatus === "signed-out", lang, getAccessToken });
   // Trades saved for background TP / SL alerts (Premium, like every alert).
   const savedTrades = useSavedTrades({ enabled: signedIn && alerts.premium, getAccessToken });
   const alertsReady = alerts.enabled && (alerts.settings?.telegram.linked ?? false);
@@ -252,9 +262,10 @@ export default function Dashboard() {
         {/* 1b. What's open now, and what's about to trigger */}
         <ActiveTrades
           locked={locked}
-          preview={!full && signal.data.setups.setup && !("levels" in signal.data.setups.setup) ? signal.data.setups.setup : null}
+          running={running}
+          previews={full ? [] : previewSetups(signal.data.setups)}
           price={price}
-          sizing={lockedSizing}
+          sizingFor={(s) => (sizingNow ? sizePosition(Math.abs(s.levels.entry - s.levels.stopLoss), sizingNow) : undefined)}
           saved={savedTrades}
           alertsReady={alertsReady}
           className="order-2 lg:order-3 lg:col-span-6"

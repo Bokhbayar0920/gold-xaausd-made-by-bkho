@@ -3,8 +3,9 @@
 /**
  * Одоогийн арилжаа / Active trades: what's open right now.
  *
- *   - The signal trade: the setup locked on this device (hooks/useLockedSetup.ts), the one
- *     "set and forget" trade the setup engine triggered. Priced against the live spot every
+ *   - The signal trades: the setup locked on this device (hooks/useLockedSetup.ts), the
+ *     "set and forget" trade the verdict shows, and every other setup running now (a new
+ *     one shows here while an older one is still open, instead of waiting for it to finish). Priced against the live spot every
  *     tick; P&L per ounce, in R (multiples of the risk), and in dollars when the user's lot
  *     size is known.
  *   - Saved trades (Premium, hooks/useSavedTrades.ts): trades the user saved, from here or the
@@ -24,7 +25,7 @@ import { cn } from "@/lib/cn";
 import { fmtLevel, fmtPrice, fmtSigned, fmtUsd, fmtUtcTime } from "@/lib/format";
 import { pnlTone } from "@/lib/format-money";
 import { OZ_PER_LOT } from "@/lib/risk";
-import type { SetupInfo } from "@/lib/signal/setups/types";
+import type { ActiveSetup, SetupInfo } from "@/lib/signal/setups/types";
 import type { PositionSizing } from "@/lib/types";
 import type { SavedTrade, TradeSide } from "@/lib/user-trades";
 import { CloseTradeButton, SaveTradeButton } from "./saved-trade-controls";
@@ -33,12 +34,14 @@ import { ConfidenceBadge, LevelGrid, LiveDot, ProgressTrack, SideBadge, TradeCar
 interface ActiveTradesProps {
   /** The setup locked on this device (signed in). */
   locked: LockedSetup | null;
-  /** Signed out: the server's active setup without levels. */
-  preview: SetupInfo | null;
+  /** Every setup running now (signed in), the locked one included; each gets its own card. */
+  running: ActiveSetup[];
+  /** Signed out: the running setups without levels. */
+  previews: SetupInfo[];
   /** Live spot price. */
   price: number;
-  /** Lot size for the locked setup, when the user entered a balance and risk %. */
-  sizing?: PositionSizing;
+  /** Lot size for a setup, when the user entered a balance and risk %. */
+  sizingFor?: (setup: ActiveSetup) => PositionSizing | undefined;
   /** The user's saved trades; null when signed out or without alert access. */
   saved: SavedTrades | null;
   /** The bell is on and Telegram linked: TP / SL alerts can reach the user. */
@@ -46,16 +49,19 @@ interface ActiveTradesProps {
   className?: string;
 }
 
-export function ActiveTrades({ locked, preview, price, sizing, saved, alertsReady, className }: ActiveTradesProps) {
+export function ActiveTrades({ locked, running, previews, price, sizingFor, saved, alertsReady, className }: ActiveTradesProps) {
   const { t } = useI18n();
   const a = t.trades;
   const all = saved?.trades ?? [];
   const open = all.filter((x) => x.status === "open");
-  // The signal trade, once saved, stays one card (with its saved badge and Close).
-  const signalSaved = locked ? (open.find((x) => x.setupId === locked.id) ?? null) : null;
-  const others = open.filter((x) => x !== signalSaved);
+  // The locked setup first, then every other running one.
+  const signals: ActiveSetup[] = [...(locked ? [locked] : []), ...running.filter((s) => s.id !== locked?.id)];
+  // A saved signal trade stays one card (with its saved badge and Close).
+  const savedFor = (id: string) => open.find((x) => x.setupId === id) ?? null;
+  const shownIds = new Set(signals.map((s) => s.id));
+  const others = open.filter((x) => !x.setupId || !shownIds.has(x.setupId));
   const closed = all.filter((x) => x.status === "closed").slice(0, 5);
-  const count = (locked || preview ? 1 : 0) + others.length;
+  const count = signals.length + previews.length + others.length;
 
   return (
     <Panel
@@ -75,8 +81,20 @@ export function ActiveTrades({ locked, preview, price, sizing, saved, alertsRead
         <p className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-sm text-fg-3">{a.activeEmpty}</p>
       ) : (
         <ul className="space-y-3">
-          {locked && <SignalTradeCard setup={locked} price={price} sizing={sizing} saved={saved} savedTrade={signalSaved} />}
-          {!locked && preview && <PreviewTradeCard setup={preview} />}
+          {signals.map((s) => (
+            <SignalTradeCard
+              key={s.id}
+              setup={s}
+              price={price}
+              sizing={sizingFor?.(s)}
+              saved={saved}
+              savedTrade={savedFor(s.id)}
+              lockedHere={s.id === locked?.id}
+            />
+          ))}
+          {previews.map((p) => (
+            <PreviewTradeCard key={p.id} setup={p} />
+          ))}
           {saved && others.map((trade) => <SavedTradeCard key={trade.id} trade={trade} price={price} saved={saved} />)}
         </ul>
       )}
@@ -110,13 +128,16 @@ function SignalTradeCard({
   sizing,
   saved,
   savedTrade,
+  lockedHere,
 }: {
-  setup: LockedSetup;
+  setup: ActiveSetup;
   price: number;
   sizing?: PositionSizing;
   saved: SavedTrades | null;
   /** This setup's open saved trade, once saved. */
   savedTrade: SavedTrade | null;
+  /** The setup the verdict shows, locked on this device. */
+  lockedHere: boolean;
 }) {
   const { t } = useI18n();
   const a = t.trades;
@@ -169,10 +190,12 @@ function SignalTradeCard({
         </span>
       </div>
 
-      <p className="mt-2.5 flex items-start gap-1.5 text-xs text-fg-3">
-        <Lock aria-hidden className="mt-0.5 size-3 shrink-0" />
-        {d.lockedNote}
-      </p>
+      {lockedHere && (
+        <p className="mt-2.5 flex items-start gap-1.5 text-xs text-fg-3">
+          <Lock aria-hidden className="mt-0.5 size-3 shrink-0" />
+          {d.lockedNote}
+        </p>
+      )}
 
       {saved && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">

@@ -899,7 +899,7 @@ const en = {
     noTrend: "No chart in this mode has a confirmed trend (ADX above 20 and rising), so nothing can trigger.",
     noPattern: "The trend is there, but no pattern is ready to trigger on the next close.",
     pendingSignIn: "Sign in to see each setup's entry zone, stop loss and take profit.",
-    oneAtATime: "A trade is running. Set and forget: a setup that triggers now doesn't replace it.",
+    oneAtATime: "A trade is running. A setup that triggers now is alerted and shown under Active trades as a new trade, next to it.",
   },
 
   alerts: {
@@ -1851,7 +1851,7 @@ const mn: Dict = {
     noTrend: "Энэ горимын аль ч графикт батлагдсан чиг хандлага (ADX 20-оос дээш, өсөж буй) алга тул юу ч идэвхжихгүй.",
     noPattern: "Чиг хандлага бий, гэхдээ дараагийн лааны хаалтаар идэвхжих загвар алга.",
     pendingSignIn: "Загвар бүрийн орох бүс, алдагдал зогсоох, ашиг авах түвшинг харахын тулд нэвтэрнэ үү.",
-    oneAtATime: "Арилжаа явагдаж байна. Тохируулаад орхих зарчмаар одоо идэвхжсэн загвар үүнийг солихгүй.",
+    oneAtATime: "Арилжаа явагдаж байна. Одоо идэвхжсэн загвар анхааруулгатайгаар «Одоогийн арилжаа» хэсэгт шинэ арилжаа болж түүний хажууд гарна.",
   },
 
   alerts: {

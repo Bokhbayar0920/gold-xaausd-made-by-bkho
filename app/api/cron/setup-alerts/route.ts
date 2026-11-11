@@ -4,7 +4,8 @@
  * Body: { trades: [[unixMs, price], …] }   recent spot trades from the relay
  *
  * Runs the setup engine for every mode with the dashboard closed, on spot
- * prices, and broadcasts each new setup once to every user with alerts on
+ * prices, and broadcasts each new setup (every one running, not only the one
+ * the verdict shows; reward at least twice the risk) once to every user with alerts on
  * (Telegram and FCM push, through lib/server/alert-dispatch.ts, shared with
  * the owner's open dashboard so nothing is sent twice). Only setups that triggered within their freshness window
  * (lib/alerts.ts isFreshTrigger) are announced.
@@ -67,18 +68,22 @@ export async function POST(request: Request) {
       return Response.json({ ok: true, levels, skipped: "no spot price" }, { headers: noStore });
     }
 
-    // The same setup can be active in two modes (15m is in scalp and day): alert it once.
-    // An active setup that isn't alerted says why (in the response, so `wrangler tail` shows it).
+    // Every running setup of every mode, not just the one each mode's verdict shows: a new setup is
+    // alerted while an older one is still open. The same setup can be active in two modes (15m is
+    // in scalp and day): alert it once. One that isn't alerted says why (in the response, so
+    // `wrangler tail` shows it). Only setups with reward at least twice the risk go out.
     const fresh = new Map<string, ActiveSetup>();
     const skipped: Record<string, string> = {};
     for (const state of Object.values(states)) {
-      const s = state?.setup;
-      if (!s) continue;
-      if (s.levels.rewardToRisk < MIN_ALERT_RR) skipped[s.id] = `R:R ${s.levels.rewardToRisk} under ${MIN_ALERT_RR}`;
-      else if (!isFreshTrigger(s, now.getTime())) {
-        const min = (ms: number) => Math.round(ms / 60_000);
-        skipped[s.id] = `stale: ${min(triggerAgeMs(s, now.getTime()))} min after its trigger (window ${min(freshWindowMs(s.tf))} min)`;
-      } else fresh.set(s.id, s);
+      for (const s of state?.active ?? (state?.setup ? [state.setup] : [])) {
+        if (fresh.has(s.id) || skipped[s.id]) continue;
+        if (s.levels.rewardToRisk < MIN_ALERT_RR) skipped[s.id] = `R:R ${s.levels.rewardToRisk} under ${MIN_ALERT_RR}`;
+        else if (!isFreshTrigger(s, now.getTime())) {
+          const min = (ms: number) => Math.round(ms / 60_000);
+          skipped[s.id] =
+            `stale: ${min(triggerAgeMs(s, now.getTime()))} min after its trigger (window ${min(freshWindowMs(s.tf))} min)`;
+        } else fresh.set(s.id, s);
+      }
     }
     const results: Record<string, string> = {};
     for (const setup of fresh.values()) {

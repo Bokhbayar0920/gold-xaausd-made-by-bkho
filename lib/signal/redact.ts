@@ -33,12 +33,13 @@ export function toPreview(signal: FullSignal): PreviewSignal {
   return {
     ...rest,
     access: "preview",
-    // The call, pattern and timeframe stay; entry, stop and target go.
+    // The call, pattern and timeframe stay; entry, stop and target go (for every running setup).
     // Pending setups keep what and when; the entry zone, stop, target and touch price go.
     // Range mode: the range's touches and width stay, its support and resistance prices go.
     setups: {
       ...setups,
       setup: setups.setup ? (({ levels: _levels, ...info }) => info)(setups.setup) : null,
+      active: (setups.active ?? []).map(({ levels: _levels, ...info }) => info),
       pending: (setups.pending ?? []).map(({ entryZone: _zone, levels: _levels, touch: _touch, ...info }) => info),
       gates: setups.gates.map((g) => (g.range ? { ...g, range: { ...g.range, support: null, resistance: null } } : g)),
     },

@@ -113,9 +113,15 @@ export type PendingSetupInfo = Omit<PendingSetup, "entryZone" | "levels" | "touc
 export interface SetupState {
   /** Which engine answered; absent means Strict Trend (lib/signal/setups/engine.ts). */
   strategy?: "trend" | "range";
-  /** "active": one live setup. "wait": no trend strong enough, or no qualifying pattern. */
+  /** "active": at least one live setup. "wait": no trend strong enough, or no qualifying pattern. */
   status: "active" | "wait";
+  /** The setup the verdict shows: the highest timeframe's (the first of `active`). */
   setup: ActiveSetup | null;
+  /**
+   * Every setup running now, best first (lib/signal/setups/active.ts). A new setup is listed and
+   * alerted while an older one is still open, instead of waiting for it to reach its stop or target.
+   */
+  active?: ActiveSetup[];
   /** Setups waiting for the forming bar's close (highest timeframe first, at most 6). */
   pending: PendingSetup[];
   /** Setups from the lookback that already hit their stop or target, so a locked copy can be released. */
@@ -126,7 +132,8 @@ export interface SetupState {
 }
 
 /** Signed-out view: the call stays, the levels go. */
-export interface PreviewSetupState extends Omit<SetupState, "setup" | "pending"> {
+export interface PreviewSetupState extends Omit<SetupState, "setup" | "pending" | "active"> {
   setup: SetupInfo | null;
   pending: PendingSetupInfo[];
+  active?: SetupInfo[];
 }

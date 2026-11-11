@@ -5,6 +5,7 @@ import { deleteFcmToken, fcmClientConfigured, fcmSupported, getFcmToken, onForeg
 import { ALERT_TITLE, MIN_ALERT_RR, alertBody, isFreshTrigger } from "@/lib/alerts";
 import type { Lang } from "@/lib/i18n/dictionary";
 import type { NotificationSettings, NotificationSettingsPatch, TelegramLinkResponse } from "@/lib/notifications-api";
+import type { ActiveSetup } from "@/lib/signal/setups/types";
 import type { LockedSetup } from "./useLockedSetup";
 
 const SENT_KEY = "gold-desk:alerted-setups";
@@ -97,7 +98,7 @@ const DISPATCH_RETRIES_MS = [5_000, 20_000, 60_000];
  * retried a few times here. The server sends each setup once, so a retry can't double it;
  * a refusal (4xx) isn't retried.
  */
-function broadcast(api: <T>(path: string, method: string, body?: unknown) => Promise<T>, setup: LockedSetup, attempt = 0) {
+function broadcast(api: <T>(path: string, method: string, body?: unknown) => Promise<T>, setup: ActiveSetup, attempt = 0) {
   api("/api/notifications/dispatch", "POST", { setup }).catch((err: { status?: number }) => {
     const refused = typeof err?.status === "number" && err.status >= 400 && err.status < 500 && err.status !== 429;
     const wait = DISPATCH_RETRIES_MS[attempt];
@@ -114,8 +115,9 @@ function broadcast(api: <T>(path: string, method: string, body?: unknown) => Pro
  * Telegram and FCM, with the dashboard closed. This hook adds two things for an open
  * dashboard:
  *  - the moment a setup gets locked (hooks/useLockedSetup.ts: "Саармаг (Хүлээх)" to Buy
- *    or Sell), a notification right away on this device, tagged with the setup id so the
- *    push for the same setup replaces it instead of ringing twice;
+ *    or Sell), or any other new setup starts running while one is open, a notification right
+ *    away on this device, tagged with the setup id so the push for the same setup replaces it
+ *    instead of ringing twice;
  *  - on the owner's dashboard, the broadcast itself (/api/notifications/dispatch), so
  *    nobody waits for the next background run. The server sends each setup once.
  * Alerts are Premium only: the server refuses to switch them on otherwise, and
@@ -126,12 +128,18 @@ function broadcast(api: <T>(path: string, method: string, body?: unknown) => Pro
  */
 export function useSetupAlerts({
   locked,
+  running = [],
   signedIn,
   signedOut,
   lang,
   getAccessToken,
 }: {
   locked: LockedSetup | null;
+  /**
+   * Every setup running now (the signal's `setups.active`): each new one rings too, also while the
+   * locked one is still open, rather than waiting for it to reach its stop or target.
+   */
+  running?: ActiveSetup[];
   /** The full signal (with levels) is on screen. */
   signedIn: boolean;
   /** Definitely signed out (not just still loading): this device's push token is removed. */
@@ -352,33 +360,39 @@ export function useSetupAlerts({
     live.current = { enabled: settings?.enabled ?? false, owner: settings?.owner ?? false, api };
   }, [settings?.enabled, settings?.owner, api]);
 
-  const id = locked?.id ?? null;
+  // The locked setup and every other running one, each once.
+  const candidates = [...(locked ? [locked] : []), ...running.filter((s) => s.id !== locked?.id)];
+  const ids = candidates.map((s) => s.id).join(",");
+  const latest = useRef(candidates);
+  latest.current = candidates;
   // Wait for the settings: a setup seen before they arrive would be marked as done with
   // owner = false, and the owner's dashboard would never broadcast it.
   const ready = settings !== null;
   useEffect(() => {
-    if (!locked || !signedIn || !ready) return;
+    if (!signedIn || !ready || ids === "") return;
     if (sentRef.current === null) sentRef.current = readSent();
-    if (sentRef.current.includes(locked.id)) return; // once per setup
-    sentRef.current = [locked.id, ...sentRef.current].slice(0, 100);
-    try {
-      window.localStorage.setItem(SENT_KEY, JSON.stringify(sentRef.current));
-    } catch {}
+    for (const setup of latest.current) {
+      if (sentRef.current.includes(setup.id)) continue; // once per setup
+      sentRef.current = [setup.id, ...sentRef.current].slice(0, 100);
+      try {
+        window.localStorage.setItem(SENT_KEY, JSON.stringify(sentRef.current));
+      } catch {}
 
-    if (locked.levels.rewardToRisk < MIN_ALERT_RR || !isFreshTrigger(locked, Date.now())) return;
-    // Alerts are "High-Probability" by name: Strict Trend setups only, never Active / Range bounces.
-    if (locked.pattern === "range-bounce") return;
-    const now = live.current;
-    if (now.enabled && browserPermission() === "granted") {
-      showNotification(ALERT_TITLE, alertBody(locked), locked.id).catch(() => {
-        // Blocked by the OS or browser: the push and Telegram still go out.
-      });
+      // Reward at least twice the risk, and new (a setup first seen long after it triggered stays quiet).
+      if (setup.levels.rewardToRisk < MIN_ALERT_RR || !isFreshTrigger(setup, Date.now())) continue;
+      // Alerts are "High-Probability" by name: Strict Trend setups only, never Active / Range bounces.
+      if (setup.pattern === "range-bounce") continue;
+      const now = live.current;
+      if (now.enabled && browserPermission() === "granted") {
+        showNotification(ALERT_TITLE, alertBody(setup), setup.id).catch(() => {
+          // Blocked by the OS or browser: the push and Telegram still go out.
+        });
+      }
+      // The owner's dashboard broadcasts to everyone, whatever its own bell says.
+      if (now.owner) broadcast(now.api, setup);
     }
-    // The owner's dashboard broadcasts to everyone, whatever its own bell says.
-    if (now.owner) broadcast(now.api, locked);
-    // Only a new setup id (once the settings are in) matters here; the rest is read from `live`.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, signedIn, ready]);
+    // Only new setup ids (once the settings are in) matter here; the rest is read from refs.
+  }, [ids, signedIn, ready]);
 
   const device: DeviceStatus =
     !fcmClientConfigured || settings?.push.available === false

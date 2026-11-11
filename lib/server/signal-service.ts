@@ -10,6 +10,7 @@ import { parseSizing } from "../signal/agents/risk";
 import { generateSignal } from "../signal/engine";
 import { evaluateSetups, timeframesFor } from "../signal/setups/engine";
 import { evaluateRangeSetups } from "../signal/setups/range-engine";
+import { activeSetups } from "../signal/setups/active";
 import { DEFAULT_STRATEGY, isStrategy, type Strategy } from "../signal/strategy";
 import type { SetupState } from "../signal/setups/types";
 import { basisFrom, type ServerBasis, type SpotTrade } from "./spot-basis";
@@ -111,7 +112,8 @@ export async function computeSignal(
   });
   const now = new Date();
   const setups = strategy === "range" ? evaluateRangeSetups({ mode, bars, now, shift }) : evaluateSetups({ mode, bars, now, shift });
-  return { ...signal, setups };
+  // Every running setup, not just the one the verdict shows (a new one doesn't wait for the old one to finish).
+  return { ...signal, setups: { ...setups, active: activeSetups({ mode, bars, now, shift }, strategy) } };
 }
 
 /**
@@ -131,7 +133,8 @@ export async function computeBackgroundSetups(
   const all = await Promise.all(modes.map((mode) => setupBars(mode)));
   const states: Partial<Record<TradingMode, SetupState>> = {};
   modes.forEach((mode, i) => {
-    states[mode] = evaluateSetups({ mode, bars: all[i], now, shift: basis.delta });
+    const input = { mode, bars: all[i], now, shift: basis.delta };
+    states[mode] = { ...evaluateSetups(input), active: activeSetups(input) };
   });
   return { basis, states };
 }

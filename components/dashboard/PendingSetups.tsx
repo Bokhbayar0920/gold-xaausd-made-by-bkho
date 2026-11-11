@@ -27,7 +27,7 @@ interface PendingSetupsProps {
   setups: SetupState | PreviewSetupState;
   /** Live spot price, for the distance to each zone. */
   price: number;
-  /** A trade is locked on this device: new triggers don't replace it. */
+  /** A trade is running: a new trigger becomes another trade (and alert), it doesn't replace it. */
   tradeRunning: boolean;
   className?: string;
 }
