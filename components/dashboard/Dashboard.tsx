@@ -19,7 +19,7 @@
  * order changes so the "what if" answer comes before the chart.
  */
 import { TriangleAlert } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useI18n } from "@/components/i18n/LanguageProvider";
 import { useCandles } from "@/hooks/useCandles";
@@ -30,7 +30,6 @@ import { useSignal } from "@/hooks/useSignal";
 import { useSpotBasis } from "@/hooks/useSpotBasis";
 import { useTrackRecord } from "@/hooks/useTrackRecord";
 import { dayStats, shiftCandles } from "@/lib/candles";
-import { useLockedSetup } from "@/hooks/useLockedSetup";
 import { useSavedTrades } from "@/hooks/useSavedTrades";
 import { useSetupAlerts } from "@/hooks/useSetupAlerts";
 import { ActiveTrades } from "./ActiveTrades";
@@ -159,12 +158,20 @@ export default function Dashboard() {
   const { priceAt } = live;
   const signal = useSignal(delta, { getSpot: () => priceAt(Date.now(), 120_000), getAccessToken, userId, mode, strategy, sizing });
 
-  // The one setup on screen: locked on this device until the live price reaches its stop or target.
-  const setupState = signal.status === "ready" ? signal.data.setups : null;
+  // The verdict's setup, straight from the server on every refresh: nothing is pinned on this
+  // device, so a newer setup shows (and rings) as soon as the engine reports it.
   const signedIn = signal.status === "ready" && signal.data.access === "full";
-  const getLivePrice = useCallback(() => live.price, [live.price]);
-  const { locked, finished } = useLockedSetup(setupState, signedIn, getLivePrice);
-  // Every setup running now, not just the locked one: each new one is shown and alerted.
+  const current: ActiveSetup | null = signal.status === "ready" && signal.data.access === "full" ? signal.data.setups.setup : null;
+  // The device lock is gone: drop what older versions saved for it.
+  useEffect(() => {
+    try {
+      window.localStorage.removeItem("gold-desk:locked-setup");
+      window.localStorage.removeItem("gold-desk:finished-setups");
+    } catch {
+      // Storage blocked: nothing saved to clear.
+    }
+  }, []);
+  // Every setup running now, not just the verdict's: each new one is shown and alerted.
   // Every mode's, for Active trades (filtered by style there) and the alerts.
   const running: ActiveSetup[] =
     signal.status === "ready" && signal.data.access === "full"
@@ -183,7 +190,7 @@ export default function Dashboard() {
   // Neutral -> Buy/Sell: one notification per new setup; the owner's dashboard also broadcasts it.
   // Setup alerts only on the broker's real-time data: the backup is about 10 minutes late.
   const backupData = signal.status === "ready" && signal.data.dataSource === "yahoo";
-  const alerts = useSetupAlerts({ locked, running, paused: backupData, signedIn, signedOut: authStatus === "signed-out", lang, getAccessToken });
+  const alerts = useSetupAlerts({ current, running, paused: backupData, signedIn, signedOut: authStatus === "signed-out", lang, getAccessToken });
   // Trades saved for background TP / SL alerts (Premium, like every alert).
   const savedTrades = useSavedTrades({ enabled: signedIn && alerts.premium, getAccessToken });
   const alertsReady = alerts.enabled && (alerts.settings?.telegram.linked ?? false);
@@ -217,8 +224,8 @@ export default function Dashboard() {
   const shownMode = signal.data.mode ?? DEFAULT_MODE;
   const shownStrategy: Strategy = signal.data.setups.strategy ?? DEFAULT_STRATEGY;
   const full = signal.data.access === "full" ? signal.data : null;
-  // Lot size for the locked setup: the user's balance and risk % over its stop distance.
-  const lockedSizing = locked && sizingNow ? sizePosition(Math.abs(locked.levels.entry - locked.levels.stopLoss), sizingNow) : undefined;
+  // Lot size for the verdict's setup: the user's balance and risk % over its stop distance.
+  const setupSizing = current && sizingNow ? sizePosition(Math.abs(current.levels.entry - current.levels.stopLoss), sizingNow) : undefined;
 
   // Every scenario is re-priced against the live price on each tick. Event
   // risk only counts while the release is inside the trade window. Signed-out
@@ -282,26 +289,25 @@ export default function Dashboard() {
         {/* 1. The answer */}
         <VerdictPanel
           setups={signal.data.setups}
-          locked={locked}
-          finished={finished}
+          setup={current}
           price={price}
           asOf={signal.data.generatedAt}
           mode={shownMode}
           strategy={shownStrategy}
-          sizing={lockedSizing}
+          sizing={setupSizing}
           advisor={
             <BeginnerTip
-              recommendation={locked ? (locked.side === "long" ? "buy" : "sell") : "hold"}
-              range={locked?.pattern === "range-bounce"}
+              recommendation={current ? (current.side === "long" ? "buy" : "sell") : "hold"}
+              range={current?.pattern === "range-bounce"}
             />
           }
           className="order-1 lg:col-span-5 xl:col-span-4"
         />
         <PriceChart
-          levels={calcPlan ?? (locked ? locked.levels : null)}
-          levelsSource={calcPlan ? "calculator" : locked ? "setup" : null}
+          levels={calcPlan ?? (current ? current.levels : null)}
+          levelsSource={calcPlan ? "calculator" : current ? "setup" : null}
           headerExtra={signedIn ? <AlertToggle alerts={alerts} /> : undefined}
-          levelsNote={!full ? t.chart.signInLevels : locked ? null : t.chart.waitNoLevels}
+          levelsNote={!full ? t.chart.signInLevels : current ? null : t.chart.waitNoLevels}
           hourly={hourly}
           shift={delta ?? 0}
           historyStatus={history.status}
@@ -314,7 +320,7 @@ export default function Dashboard() {
 
         {/* 1b. What's open now, and what's about to trigger */}
         <ActiveTrades
-          locked={locked}
+          current={current}
           running={running}
           previews={full ? [] : previewSetups(signal.data.setups)}
           price={price}
@@ -330,12 +336,13 @@ export default function Dashboard() {
           filter={styleFilter}
           onFilter={changeStyleFilter}
           price={price}
-          tradeRunning={locked !== null}
+          tradeRunning={running.length > 0}
           className="order-2 lg:order-3 lg:col-span-6"
         />
         {/* 1c. How big to trade it: lots from the risk, entry and stop (filled from the setups above) */}
         <PositionCalculator
-          locked={locked}
+          current={current}
+          running={running}
           pending={full ? full.setups.pending : []}
           price={price}
           sizing={sizingInputs}

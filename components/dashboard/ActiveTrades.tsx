@@ -3,9 +3,9 @@
 /**
  * Одоогийн арилжаа / Active trades: what's open right now.
  *
- *   - The signal trades: the setup locked on this device (hooks/useLockedSetup.ts), the
- *     "set and forget" trade the verdict shows, and every other setup running now (a new
- *     one shows here while an older one is still open, instead of waiting for it to finish). Priced against the live spot every
+ *   - The signal trades: every setup running now, as the server reports it on each refresh,
+ *     the verdict's first. A new one shows here at once while older ones are still open;
+ *     nothing is pinned on the device. Priced against the live spot every
  *     tick; P&L per ounce, in R (multiples of the risk), and in dollars when the user's lot
  *     size is known.
  *   - Saved trades (Premium, hooks/useSavedTrades.ts): trades the user saved, from here or the
@@ -15,11 +15,10 @@
  *
  * Signed out: the active setup's name stays, its levels don't (the server never sends them).
  */
-import { Activity, BellRing, CircleCheck, CircleX, Hash, Lock, X } from "lucide-react";
+import { Activity, BellRing, CircleCheck, CircleX, Hash, X } from "lucide-react";
 import { LockedOverlay } from "@/components/auth/LockedOverlay";
 import { useI18n } from "@/components/i18n/LanguageProvider";
 import { Panel } from "@/components/ui/Panel";
-import type { LockedSetup } from "@/hooks/useLockedSetup";
 import type { SavedTrades } from "@/hooks/useSavedTrades";
 import { cn } from "@/lib/cn";
 import { fmtLevel, fmtPrice, fmtSigned, fmtUsd, fmtUtcTime } from "@/lib/format";
@@ -34,9 +33,9 @@ import { StyleBadge, StyleFilterBar, styleCounts } from "./trade-styles";
 import { ConfidenceBadge, LevelGrid, LiveDot, ProgressTrack, SideBadge, TradeCard } from "./trade-cards";
 
 interface ActiveTradesProps {
-  /** The setup locked on this device (signed in). */
-  locked: LockedSetup | null;
-  /** Every setup running now (signed in), the locked one included; each gets its own card. */
+  /** The verdict's setup (signed in), listed first. */
+  current: ActiveSetup | null;
+  /** Every setup running now (signed in), the verdict's included; each gets its own card. */
   running: ActiveSetup[];
   /** Signed out: the running setups without levels. */
   previews: SetupInfo[];
@@ -54,13 +53,13 @@ interface ActiveTradesProps {
   className?: string;
 }
 
-export function ActiveTrades({ locked, running, previews, price, sizingFor, saved, alertsReady, filter, onFilter, className }: ActiveTradesProps) {
+export function ActiveTrades({ current, running, previews, price, sizingFor, saved, alertsReady, filter, onFilter, className }: ActiveTradesProps) {
   const { t } = useI18n();
   const a = t.trades;
   const all = saved?.trades ?? [];
   const open = all.filter((x) => x.status === "open");
-  // The locked setup first, then every other running one.
-  const signals: ActiveSetup[] = [...(locked ? [locked] : []), ...running.filter((s) => s.id !== locked?.id)];
+  // The verdict's setup first, then every other running one.
+  const signals: ActiveSetup[] = [...(current ? [current] : []), ...running.filter((s) => s.id !== current?.id)];
   // A saved signal trade stays one card (with its saved badge and Close).
   const savedFor = (id: string) => open.find((x) => x.setupId === id) ?? null;
   const shownIds = new Set(signals.map((s) => s.id));
@@ -110,7 +109,6 @@ export function ActiveTrades({ locked, running, previews, price, sizingFor, save
               sizing={sizingFor?.(s)}
               saved={saved}
               savedTrade={savedFor(s.id)}
-              lockedHere={s.id === locked?.id}
             />
           ))}
           {shownPreviews.map((p) => (
@@ -149,7 +147,6 @@ function SignalTradeCard({
   sizing,
   saved,
   savedTrade,
-  lockedHere,
 }: {
   setup: ActiveSetup;
   price: number;
@@ -157,8 +154,6 @@ function SignalTradeCard({
   saved: SavedTrades | null;
   /** This setup's open saved trade, once saved. */
   savedTrade: SavedTrade | null;
-  /** The setup the verdict shows, locked on this device. */
-  lockedHere: boolean;
 }) {
   const { t } = useI18n();
   const a = t.trades;
@@ -212,12 +207,6 @@ function SignalTradeCard({
         </span>
       </div>
 
-      {lockedHere && (
-        <p className="mt-2.5 flex items-start gap-1.5 text-xs text-fg-3">
-          <Lock aria-hidden className="mt-0.5 size-3 shrink-0" />
-          {d.lockedNote}
-        </p>
-      )}
 
       {saved && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">

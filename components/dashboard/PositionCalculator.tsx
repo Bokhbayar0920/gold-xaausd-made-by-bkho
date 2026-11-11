@@ -20,14 +20,13 @@ import { useEffect, useId, useState } from "react";
 import { useI18n } from "@/components/i18n/LanguageProvider";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { Panel } from "@/components/ui/Panel";
-import type { LockedSetup } from "@/hooks/useLockedSetup";
 import { cn } from "@/lib/cn";
 import { fmtPrice } from "@/lib/format";
 import { PIP, calculatePosition, entryCutoffs, evaluateLateEntry, type LateEntry, type LateStatus } from "@/lib/position-calculator";
 import { SIZING_LIMITS } from "@/lib/signal/agents/risk";
 import type { SavedTrades } from "@/hooks/useSavedTrades";
 import type { ChartLevels } from "./PriceChart";
-import type { PendingSetup } from "@/lib/signal/setups/types";
+import type { ActiveSetup, PendingSetup } from "@/lib/signal/setups/types";
 import { parseBalance, parsePrice, parseRisk, validBalance, validRisk } from "@/lib/sizing-input";
 import { writeSizing, type SavedSizing } from "./RiskSettings";
 import { SaveTradeButton } from "./saved-trade-controls";
@@ -93,8 +92,10 @@ const sameLevels = (a: Source | null, b: Source | null) =>
 const rrText = (rr: number) => (Math.floor(rr * 100 + 1e-9) / 100).toFixed(2);
 
 interface PositionCalculatorProps {
-  /** The setup locked on this device (signed in). */
-  locked: LockedSetup | null;
+  /** The verdict's setup (signed in): the first source. */
+  current: ActiveSetup | null;
+  /** Every setup running now (signed in): each is a source too. */
+  running: ActiveSetup[];
   /** Pending setups with levels (signed in); empty otherwise. */
   pending: PendingSetup[];
   /** Live price: the entry for Custom when nothing has been typed, and for a late entry. */
@@ -115,7 +116,7 @@ interface PositionCalculatorProps {
   className?: string;
 }
 
-export function PositionCalculator({ locked, pending, price, sizing, onSizingChange, tradeStore, premiumHint, onPlanChange, className }: PositionCalculatorProps) {
+export function PositionCalculator({ current: active, running, pending, price, sizing, onSizingChange, tradeStore, premiumHint, onPlanChange, className }: PositionCalculatorProps) {
   const { t } = useI18n();
   const c = t.calculator;
   const ids = {
@@ -132,9 +133,18 @@ export function PositionCalculator({ locked, pending, price, sizing, onSizingCha
   };
 
   const sources: Source[] = [
-    ...(locked
-      ? [{ id: locked.id, label: c.sourceActive, entry: locked.levels.entry, stop: locked.levels.stopLoss, target: locked.levels.takeProfit }]
+    ...(active
+      ? [{ id: active.id, label: c.sourceActive, entry: active.levels.entry, stop: active.levels.stopLoss, target: active.levels.takeProfit }]
       : []),
+    ...running
+      .filter((r) => r.id !== active?.id)
+      .map((r) => ({
+        id: r.id,
+        label: c.sourceRunning(r.tf, r.side === "long" ? t.trades.long : t.trades.short),
+        entry: r.levels.entry,
+        stop: r.levels.stopLoss,
+        target: r.levels.takeProfit,
+      })),
     ...pending.map((p) => ({
       id: p.id,
       label: c.sourcePending(p.tf, p.side === "long" ? t.trades.long : t.trades.short),

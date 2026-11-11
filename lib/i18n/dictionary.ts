@@ -576,6 +576,7 @@ const en = {
     source: "Levels from",
     sourceActive: "Active setup",
     sourcePending: (tf: string, side: string) => `Pending · ${tf} ${side}`,
+    sourceRunning: (tf: string, side: string) => `Running · ${tf} ${side}`,
     sourceCustom: "Custom",
     riskBy: "Risk",
     modePercent: "% of balance",
@@ -855,8 +856,6 @@ const en = {
     rr: "Reward : risk",
     lots: (lots: string) => `${lots} lot for your risk`,
     lock: "Set & Forget: the signal is active, so make no changes until the stop loss or take profit is hit.",
-    lockedNote: "Locked on this device until price reaches the stop loss or take profit. Later signals don't change it.",
-    finished: (target: boolean): string => (target ? "The last setup reached its take profit." : "The last setup reached its stop loss."),
     signIn: "Sign in to see the setup's entry, stop loss and take profit.",
   },
 
@@ -1574,6 +1573,7 @@ const mn: Dict = {
     source: "Түвшин",
     sourceActive: "Идэвхтэй загвар",
     sourcePending: (tf, side) => `Хүлээгдэж буй · ${tf} ${side}`,
+    sourceRunning: (tf, side) => `Идэвхтэй · ${tf} ${side}`,
     sourceCustom: "Гараар",
     riskBy: "Эрсдэл",
     modePercent: "Үлдэгдлийн %",
@@ -1850,8 +1850,6 @@ const mn: Dict = {
     rr: "Ашиг : Эрсдэл",
     lots: (lots: string) => `Таны эрсдэлд ${lots} лот`,
     lock: "Set & Forget: Дохио идэвхжсэн тул SL эсвэл TP хүртэл өөрчлөлт хийхгүй хүлээнэ үү.",
-    lockedNote: "Үнэ алдагдал зогсоох эсвэл ашиг авах түвшинд хүртэл энэ төхөөрөмж дээр түгжигдсэн. Дараагийн дохио үүнийг өөрчлөхгүй.",
-    finished: (target: boolean) => (target ? "Өмнөх загвар ашиг авах түвшинд хүрсэн." : "Өмнөх загвар алдагдал зогсоох түвшинд хүрсэн."),
     signIn: "Загварын орох үнэ, алдагдал зогсоох, ашиг авахыг харахын тулд нэвтэрнэ үү.",
   },
 

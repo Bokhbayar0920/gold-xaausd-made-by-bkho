@@ -6,7 +6,6 @@ import { ALERT_TITLE, MIN_ALERT_RR, alertBody, isFreshTrigger } from "@/lib/aler
 import type { Lang } from "@/lib/i18n/dictionary";
 import type { NotificationSettings, NotificationSettingsPatch, TelegramLinkResponse } from "@/lib/notifications-api";
 import type { ActiveSetup } from "@/lib/signal/setups/types";
-import type { LockedSetup } from "./useLockedSetup";
 
 const SENT_KEY = "gold-desk:alerted-setups";
 /** This device's FCM token, so signing out can remove it from the server. */
@@ -114,10 +113,10 @@ function broadcast(api: <T>(path: string, method: string, body?: unknown) => Pro
  * (/api/cron/setup-alerts) broadcasts every new setup to all users with alerts on, by
  * Telegram and FCM, with the dashboard closed. This hook adds two things for an open
  * dashboard:
- *  - the moment a setup gets locked (hooks/useLockedSetup.ts: "Саармаг (Хүлээх)" to Buy
- *    or Sell), or any other new setup starts running while one is open, a notification right
- *    away on this device, tagged with the setup id so the push for the same setup replaces it
- *    instead of ringing twice;
+ *  - the moment a new setup starts running (the verdict going from "Саармаг (Хүлээх)" to
+ *    Buy or Sell, or another setup while one is open), a notification right away on this
+ *    device, tagged with the setup id so the push for the same setup replaces it instead of
+ *    ringing twice;
  *  - on the owner's dashboard, the broadcast itself (/api/notifications/dispatch), so
  *    nobody waits for the next background run. The server sends each setup once.
  * Alerts are Premium only: the server refuses to switch them on otherwise, and
@@ -127,7 +126,7 @@ function broadcast(api: <T>(path: string, method: string, body?: unknown) => Pro
  * (isFreshTrigger) doesn't ring either.
  */
 export function useSetupAlerts({
-  locked,
+  current,
   running = [],
   paused = false,
   signedIn,
@@ -135,7 +134,8 @@ export function useSetupAlerts({
   lang,
   getAccessToken,
 }: {
-  locked: LockedSetup | null;
+  /** The verdict's setup (rings first). */
+  current: ActiveSetup | null;
   /**
    * Every setup running now (the signal's `setups.active`): each new one rings too, also while the
    * locked one is still open, rather than waiting for it to reach its stop or target.
@@ -363,8 +363,8 @@ export function useSetupAlerts({
     live.current = { enabled: settings?.enabled ?? false, owner: settings?.owner ?? false, api };
   }, [settings?.enabled, settings?.owner, api]);
 
-  // The locked setup and every other running one, each once.
-  const candidates = [...(locked ? [locked] : []), ...running.filter((s) => s.id !== locked?.id)];
+  // The verdict's setup and every other running one, each once.
+  const candidates = [...(current ? [current] : []), ...running.filter((s) => s.id !== current?.id)];
   const ids = candidates.map((s) => s.id).join(",");
   const latest = useRef(candidates);
   latest.current = candidates;
