@@ -244,7 +244,8 @@ export function PriceChart({
     const chart = chartRef.current;
     if (!series || !chart) return;
 
-    const candles = withSessionBars(history, rebucket(sessionRef.current, period));
+    // Live-built bars on the history's own grid (a broker's H4/D1 bars follow its server clock).
+    const candles = withSessionBars(history, rebucket(sessionRef.current, period, history[history.length - 1]?.time));
     series.setData(candles.map(toBar));
     // Fit once per timeframe, when its history arrives (not on the few live-built bars shown while it loads).
     if (history.length > 0 && fittedForRef.current !== timeframe) {

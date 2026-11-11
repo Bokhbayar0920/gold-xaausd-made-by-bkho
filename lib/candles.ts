@@ -26,18 +26,20 @@ export const TIMEFRAME_SECONDS: Record<ChartTimeframe, number> = {
 /**
  * Start (UTC seconds) of the candle a moment falls into. Candles sit on a UTC
  * grid; weeks start on Monday 00:00 UTC (UNIX time 0 was a Thursday, so the
- * weekly grid is shifted by 4 days).
+ * weekly grid is shifted by 4 days). `anchor`: the start of any candle on the
+ * wanted grid instead, e.g. a broker's H4 and D1 bars, which follow its server
+ * clock (22:00 UTC days on a UTC+2 server).
  */
-export function candleStart(seconds: number, period: number): number {
-  const offset = period === 7 * DAY ? 4 * DAY : 0;
+export function candleStart(seconds: number, period: number, anchor?: number): number {
+  const offset = anchor !== undefined ? ((anchor % period) + period) % period : period === 7 * DAY ? 4 * DAY : 0;
   return Math.floor((seconds - offset) / period) * period + offset;
 }
 
-/** Roll candles up into a longer period (seconds), on the same grid as candleStart. */
-export function rebucket(candles: Candle[], period: number): Candle[] {
+/** Roll candles up into a longer period (seconds), on the same grid as candleStart (and `anchor`). */
+export function rebucket(candles: Candle[], period: number, anchor?: number): Candle[] {
   const out: Candle[] = [];
   for (const c of candles) {
-    const t = candleStart(c.time, period);
+    const t = candleStart(c.time, period, anchor);
     const last = out[out.length - 1];
     if (last && last.time === t) {
       last.high = Math.max(last.high, c.high);

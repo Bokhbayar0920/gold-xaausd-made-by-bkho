@@ -1,4 +1,6 @@
-# Not part of the website: SQL to run in Supabase, and the Cloudflare Worker (deployed with wrangler).
+# Not part of the website: SQL to run in Supabase, the Cloudflare Worker (deployed with wrangler) and the
+# MT5 data bridge (runs next to MetaTrader 5).
 # Uploading them would only slow deployments.
 supabase/
 relay/
+mt5_bridge/

@@ -46,8 +46,15 @@ export interface FullSignal {
   mode: TradingMode;
   generatedAt: string;
   dataAsOf: { candles: string; macro: string | null };
-  /** "spot" when the futures history was shifted onto the live spot price. */
+  /** "spot" when the futures history was shifted onto the live spot price (MT5 data is spot already: shift 0). */
   priceBasis: { kind: "spot" | "futures"; shift: number };
+  /**
+   * Where the gold prices came from: "mt5", the broker's real-time data (the normal case), or
+   * "yahoo", the delayed futures backup while the MT5 bridge is unreachable (setup alerts pause).
+   */
+  dataSource: "mt5" | "yahoo";
+  /** Why the backup was used. */
+  dataNote?: string;
   /** Reference price the signal was computed at (last H1 close, after shift). */
   price: number;
   score: {
@@ -108,15 +115,30 @@ export interface ApiError {
 
 /** GET /api/candles */
 export interface CandlesResponse {
-  ticker: string; // "GC=F"
-  name: string; // "Gold Dec 26"
-  source: "Yahoo Finance";
+  ticker: string; // "XAUUSD" (MT5) or "GC=F" (Yahoo)
+  name: string; // "XAUUSD · MT5" or "Gold Dec 26"
+  source: "MT5" | "Yahoo Finance";
+  /** "mt5": the broker's real-time prices (spot, no shift needed). "yahoo": delayed futures, the backup. */
+  dataSource: "mt5" | "yahoo";
   /** The candle length: "1H" for the default 7-day history, otherwise the chart's selected timeframe. */
   interval: ChartTimeframe;
-  /** Latest Yahoo quote for the ticker (futures, ~10 min delayed). */
+  /** Latest price: the MT5 bid, or Yahoo's futures quote (~10 min delayed). */
   lastPrice: number;
   asOf: string; // ISO
   candles: Candle[];
+}
+
+/** GET /api/quote: the broker's live price from the MT5 data bridge (503 { source: null } while it's down). */
+export interface QuoteResponse {
+  source: "mt5";
+  symbol: string;
+  bid: number;
+  ask: number;
+  spread: number;
+  /** UTC ISO of the tick (null while the bridge learns the broker's UTC offset). */
+  time: string | null;
+  /** Seconds the price hasn't moved, as seen by the bridge: large while the market is closed. */
+  quietSeconds: number;
 }
 
 /** One macro series: latest value and change against the prior session's close. */

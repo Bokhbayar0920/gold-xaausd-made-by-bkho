@@ -25,7 +25,8 @@ export function toFullResponse(signal: FullSignal): FullSignal {
  *     setups' entry zones and levels
  */
 export function toPreview(signal: FullSignal): PreviewSignal {
-  const { plan, scenarios: _scenarios, preview, reasoning, score, technicals, market, access: _access, setups, ...rest } = signal;
+  // dataNote (why the backup data is used: bridge errors) is for signed-in users only.
+  const { plan, scenarios: _scenarios, preview, reasoning, score, technicals, market, access: _access, setups, dataNote: _note, ...rest } = signal;
   // `brief` quotes levels and `holdHours` follows from them: both are replaced or dropped.
   const { entryZone: _zone, takeProfit: _tp, stopLoss: _sl, brief: _brief, holdHours: _hold, analysis, ...publicPlan } = plan;
   const byId = new Map(score.components.map((c) => [c.id as string, c]));

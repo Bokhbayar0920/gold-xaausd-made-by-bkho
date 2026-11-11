@@ -80,7 +80,8 @@ export async function GET(request: Request) {
 
     const body: HistoryResponse = {
       access: user ? "full" : "preview",
-      priceBasis: GOLD_TICKER,
+      // The latest record's prices: "MT5:XAUUSD" (broker data) or "GC=F" (futures, older or backup records).
+      priceBasis: rows[0]?.price_basis ?? GOLD_TICKER,
       stats: trackStats(rows),
       signals: rows.slice(0, LIST_SIZE).map(toEntry),
     };

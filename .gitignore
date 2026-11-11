@@ -18,10 +18,10 @@ next-env.d.ts
 !.dev.vars.example
 .wrangler/
 
-# Python bridge
-python_bridge/__pycache__/
-python_bridge/.server_offset
-python_bridge/.halt
+# MT5 data bridge (its .env is covered above)
+mt5_bridge/__pycache__/
+mt5_bridge/.server_offset
+python_bridge/
 .venv/
 venv/
 

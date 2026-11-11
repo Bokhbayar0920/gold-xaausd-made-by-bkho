@@ -129,6 +129,7 @@ function broadcast(api: <T>(path: string, method: string, body?: unknown) => Pro
 export function useSetupAlerts({
   locked,
   running = [],
+  paused = false,
   signedIn,
   signedOut,
   lang,
@@ -140,6 +141,8 @@ export function useSetupAlerts({
    * locked one is still open, rather than waiting for it to reach its stop or target.
    */
   running?: ActiveSetup[];
+  /** Nothing rings (the signal is on the delayed backup data, not the broker's real-time prices). */
+  paused?: boolean;
   /** The full signal (with levels) is on screen. */
   signedIn: boolean;
   /** Definitely signed out (not just still loading): this device's push token is removed. */
@@ -369,7 +372,7 @@ export function useSetupAlerts({
   // owner = false, and the owner's dashboard would never broadcast it.
   const ready = settings !== null;
   useEffect(() => {
-    if (!signedIn || !ready || ids === "") return;
+    if (!signedIn || !ready || ids === "" || paused) return;
     if (sentRef.current === null) sentRef.current = readSent();
     for (const setup of latest.current) {
       if (sentRef.current.includes(setup.id)) continue; // once per setup
@@ -392,7 +395,7 @@ export function useSetupAlerts({
       if (now.owner) broadcast(now.api, setup);
     }
     // Only new setup ids (once the settings are in) matter here; the rest is read from refs.
-  }, [ids, signedIn, ready]);
+  }, [ids, signedIn, ready, paused]);
 
   const device: DeviceStatus =
     !fcmClientConfigured || settings?.push.available === false

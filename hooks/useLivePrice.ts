@@ -38,6 +38,11 @@ interface Options {
    * React at most once per window, always with the latest price.
    */
   flushMs?: number;
+  /**
+   * False: don't connect (and close an open socket). The dashboard turns this feed off while
+   * the broker's MT5 price (hooks/useBrokerQuote.ts) is live: it's the backup.
+   */
+  enabled?: boolean;
 }
 
 /** How much trade history to keep for time-matched lookups. */
@@ -95,7 +100,7 @@ export interface LivePriceFeed extends LivePrice {
  *   - Through the relay, a socket that goes silent for 75 s (heartbeats are
  *     every 30 s) is treated as dead and replaced.
  */
-export function useLivePrice(symbol: string = GOLD_SYMBOL, { flushMs = 250 }: Options = {}): LivePriceFeed {
+export function useLivePrice(symbol: string = GOLD_SYMBOL, { flushMs = 250, enabled = true }: Options = {}): LivePriceFeed {
   /** Every trade from the last 30 minutes, oldest first. */
   const bufferRef = useRef<{ t: number; p: number }[]>([]);
   const priceAtRef = useRef((ms: number, toleranceMs = 30_000): number | null => {
@@ -115,7 +120,7 @@ export function useLivePrice(symbol: string = GOLD_SYMBOL, { flushMs = 250 }: Op
   }));
 
   useEffect(() => {
-    if (!TRANSPORT) return;
+    if (!TRANSPORT || !enabled) return;
     const relay = TRANSPORT === "relay";
 
     let ws: WebSocket | null = null;
@@ -330,7 +335,7 @@ export function useLivePrice(symbol: string = GOLD_SYMBOL, { flushMs = 250 }: Op
         ws.close();
       }
     };
-  }, [symbol, flushMs]);
+  }, [symbol, flushMs, enabled]);
 
   return { ...state, priceAt: priceAtRef.current };
 }

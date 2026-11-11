@@ -295,7 +295,8 @@ function holdText(hours: number): string {
 /* ------------------------------------------------------------------ */
 
 /** Everything but the trade decision, which the setup engine adds (lib/server/signal-service.ts). */
-export type EngineSignal = Omit<FullSignal, "setups">;
+/** The score engine's part of the signal: the setups and the data source are added by lib/server/signal-service.ts. */
+export type EngineSignal = Omit<FullSignal, "setups" | "dataSource" | "dataNote">;
 
 export function generateSignal(input: SignalInput): EngineSignal {
   const cfg = SIGNAL_CONFIG;

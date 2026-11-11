@@ -54,6 +54,14 @@ On the import screen, or later under **Project → Settings → Environment Vari
 | `ADMIN_USER_ID` | Optional, recommended: your admin account's user id (see step 4) |
 | Firebase, Telegram, `CRON_SECRET` | Optional: trade alerts for every user (see "Trade alerts" below) |
 
+**Real-time prices from MT5 (tick Production):** see "MT5 data bridge" below.
+
+| Name | Value |
+|---|---|
+| `MT5_BRIDGE_URL` | The bridge's address (your ngrok static domain) |
+| `MT5_BRIDGE_TOKEN` | The bridge's `BRIDGE_TOKEN`. Tick **Sensitive** |
+| `MT5_SYMBOL` | Your broker's gold symbol, e.g. `XAUUSD` |
+
 **The owner (tick Production):**
 
 | Name | Value |
@@ -61,7 +69,7 @@ On the import screen, or later under **Project → Settings → Environment Vari
 | `TRADING_ALLOWED_EMAILS` | Your sign-in email (it must be confirmed). The owner gets alerts without Premium, and their open dashboard sends new setups' alerts at once |
 | `TRADING_ALLOWED_USER_IDS` | Optional, recommended: that account's User UID |
 
-You can delete these old variables if they're still set: `MT5_BRIDGE_URL`, `MT5_BRIDGE_TOKEN`, `MT5_SYMBOL`, `MAX_ORDER_LOTS`, `MAX_DAILY_LOSS_PERCENT`, `TRADE_PIN`, `MANUAL_PRICE_TOLERANCE`.
+You can delete these old trading variables if they're still set: `MAX_ORDER_LOTS`, `MAX_DAILY_LOSS_PERCENT`, `TRADE_PIN`, `MANUAL_PRICE_TOLERANCE`. (Keep, or set again, the three `MT5_*` ones above: the data bridge uses them.)
 
 Changing a variable takes effect on the next deployment: **Deployments → ⋯ → Redeploy**.
 
@@ -225,4 +233,5 @@ There's no payment system yet: Premium is whatever `/admin` grants.
 - **Everyone signs in once more** after this release: sessions moved from browser storage to cookies so the server can check `/admin` before rendering it.
 
 - **Yahoo Finance** may occasionally rate-limit Vercel's servers. Candles and macro data are cached at Vercel's edge (1–5 minutes) to keep requests low. If it happens, the dashboard shows the error and retries.
-- **Trading was removed from the site.** If you ran the MT5 bridge (on your PC or a VPS), stop it and its ngrok tunnel; nothing calls it any more. The old `trades` table in Supabase is no longer used (drop it if you like: `drop table if exists public.trades;`).
+- **Trading was removed from the site.** The old trading bridge (`python_bridge/`) is gone; if it still runs, stop it. The new `mt5_bridge/` is data only (it can't place orders). The old `trades` table in Supabase is no longer used (drop it if you like: `drop table if exists public.trades;`).
+- **MT5 data bridge.** Real-time candles, bid/ask and the live spread come from `mt5_bridge/` on the machine running MetaTrader 5 (your PC, or a Windows VPS to keep it up 24/5), reached through an ngrok tunnel. Setup: `mt5_bridge/README.md`, then the three `MT5_*` variables above and a redeploy. Check: the ticker says **Live from your broker (MT5)** with Bid, Ask and Spread. While the bridge can't be reached the site shows an orange **Backup data** note, runs on Yahoo's delayed futures, and pauses setup alerts (the cron's response says `setup alerts paused`); it switches back by itself within ~15 s of the bridge returning.

@@ -32,7 +32,7 @@ type Bias = "bullish" | "bearish" | "neutral";
 type Outcome = "pending" | "active" | "win" | "loss" | "expired";
 type Effect = "supports" | "weighs" | "mixed";
 type Weight = MacroDriver["weight"];
-type FeedKey = "live" | "marketClosed" | "waiting" | "connecting" | "reconnecting" | "noKey";
+type FeedKey = "live" | "liveMt5" | "marketClosed" | "waiting" | "connecting" | "reconnecting" | "noKey";
 type StatusKey = "watching" | "waiting" | "in-zone" | "past-zone" | "invalidated" | "target-hit";
 type Term =
   | "conviction"
@@ -103,8 +103,13 @@ const en = {
   },
 
   ticker: {
+    broker: (symbol: string) => `${symbol} · MT5`,
+    bid: "Bid",
+    ask: "Ask",
+    spread: "Spread",
     feed: {
-      live: "Live from Finnhub",
+      liveMt5: "Live from your broker (MT5)",
+      live: "Live from Finnhub (backup feed)",
       marketClosed: "Market closed",
       waiting: "Connected, waiting for trades",
       connecting: "Connecting to Finnhub…",
@@ -325,7 +330,9 @@ const en = {
     expired: "Expired",
     expiredNote: "Never filled, or ran past 5 days",
     explainer: (basis: string) =>
-      `Win rate counts only signals that reached their entry and then hit target 1 (win) or the stop (loss). If a candle touches both, it counts as a loss. Prices are recorded and scored on ${basis} futures.`,
+      `Win rate counts only signals that reached their entry and then hit target 1 (win) or the stop (loss). If a candle touches both, it counts as a loss. Prices are recorded and scored on ${basis}; each signal only against prices from its own source.`,
+    basisMt5: (symbol: string) => `your broker's ${symbol} (MT5)`,
+    basisFutures: (ticker: string) => `${ticker} futures`,
     caption: "Most recent signals and how they played out",
     recorded: "Recorded (UTC)",
     call: "Call",
@@ -353,8 +360,9 @@ const en = {
       `Chart history unavailable: ${error} ${hasLive ? "Showing candles built from live trades since this page opened." : "Candles will build from live trades as they arrive."}`,
     signInLevels: "Sign in to see the entry, stop loss and take profit drawn on the chart.",
     waitNoLevels: "No trade levels while the market is neutral: they're drawn only while a setup is active.",
+    sourceMt5: (symbol: string) => `Real-time broker prices: ${symbol} from MetaTrader 5.`,
     source: (name: string, ticker: string, shift: string | null, matched: boolean) =>
-      `History: COMEX ${name} futures (${ticker}) from Yahoo Finance, ${
+      `Backup history: COMEX ${name} futures (${ticker}) from Yahoo Finance, about 10 minutes delayed, ${
         shift === null
           ? "not yet aligned to spot (waiting for the first live trade)."
           : matched
@@ -523,6 +531,11 @@ const en = {
       `High risk: even the minimum 0.01 lot risks ${amount} (${pct}% of your balance), more than your ${limit}% limit.`,
     noSizing: "Enter your account balance above to get a lot size.",
     signedOut: "Sign in to get a lot size for your account.",
+  },
+
+  dataSource: {
+    backup:
+      "Backup data: the MT5 bridge can't be reached, so charts and signals use Yahoo's COMEX futures, about 10 minutes delayed. Setup alerts are paused until MT5 is back.",
   },
 
   styles: {
@@ -1083,8 +1096,13 @@ const mn: Dict = {
   },
 
   ticker: {
+    broker: (symbol) => `${symbol} · MT5`,
+    bid: "Bid",
+    ask: "Ask",
+    spread: "Спред",
     feed: {
-      live: "Finnhub-аас шууд",
+      liveMt5: "Брокероос шууд (MT5)",
+      live: "Finnhub-аас шууд (нөөц урсгал)",
       marketClosed: "Зах зээл хаалттай",
       waiting: "Холбогдсон, арилжаа хүлээж байна",
       connecting: "Finnhub-т холбогдож байна…",
@@ -1308,7 +1326,9 @@ const mn: Dict = {
     expired: "Хугацаа дууссан",
     expiredNote: "Биелээгүй, эсвэл 5 хоногоос хэтэрсэн",
     explainer: (basis: string) =>
-      `Амжилтын хувьд зөвхөн орох түвшиндээ хүрээд дараа нь ашиг авах 1 (ашигтай) эсвэл алдагдал зогсоох (алдагдалтай)-д хүрсэн дохиог тооцно. Нэг лаа хоёуланд нь хүрвэл алдагдалд тооцно. Үнийг ${basis} фьючерсээр бүртгэж үнэлнэ.`,
+      `Амжилтын хувьд зөвхөн орох түвшиндээ хүрээд дараа нь ашиг авах 1 (ашигтай) эсвэл алдагдал зогсоох (алдагдалтай)-д хүрсэн дохиог тооцно. Нэг лаа хоёуланд нь хүрвэл алдагдалд тооцно. Үнийг ${basis}-аар бүртгэж үнэлнэ; дохио бүрийг зөвхөн өөрийн эх сурвалжийн үнээр.`,
+    basisMt5: (symbol) => `таны брокерийн ${symbol} (MT5)`,
+    basisFutures: (ticker) => `${ticker} фьючерс`,
     caption: "Сүүлийн дохионууд ба тэдгээрийн үр дүн",
     recorded: "Бүртгэсэн (UTC)",
     call: "Дохио",
@@ -1336,8 +1356,9 @@ const mn: Dict = {
       `Графикийн түүх ачаалагдсангүй: ${error} ${hasLive ? "Хуудас нээгдсэнээс хойших шууд арилжаагаар үүсгэсэн лааг харуулж байна." : "Шууд арилжаа ирэх тусам лаа үүснэ."}`,
     signInLevels: "Орох үнэ, алдагдал зогсоох, ашиг авах түвшнийг график дээр харахын тулд нэвтэрнэ үү.",
     waitNoLevels: "Зах зээл саармаг үед арилжааны түвшин зурахгүй: зөвхөн идэвхтэй загвар байх үед гарна.",
+    sourceMt5: (symbol) => `Брокерийн бодит цагийн үнэ: MetaTrader 5-ын ${symbol}.`,
     source: (name: string, ticker: string, shift: string | null, matched: boolean) =>
-      `Түүх: Yahoo Finance-ийн COMEX ${name} фьючерс (${ticker}), ${
+      `Нөөц түүх: Yahoo Finance-ийн COMEX ${name} фьючерс (${ticker}), ойролцоогоор 10 минут хоцорсон, ${
         shift === null
           ? "спот үнэд хараахан тааруулаагүй (анхны шууд арилжааг хүлээж байна)."
           : matched
@@ -1508,6 +1529,11 @@ const mn: Dict = {
       `Өндөр эрсдэл: хамгийн бага 0.01 лот ч ${amount}-г (үлдэгдлийн ${pct}%) эрсдэлд оруулах бөгөөд энэ нь таны ${limit}%-ийн хязгаараас их.`,
     noSizing: "Лотын хэмжээг авахын тулд дээр дансны үлдэгдлээ оруулна уу.",
     signedOut: "Дансандаа тохирох лотын хэмжээг авахын тулд нэвтэрнэ үү.",
+  },
+
+  dataSource: {
+    backup:
+      "Нөөц өгөгдөл: MT5 гүүрт холбогдож чадахгүй байгаа тул график ба дохио Yahoo-ийн COMEX фьючерсээр, ойролцоогоор 10 минут хоцорч ажиллаж байна. MT5 сэргэх хүртэл загварын анхааруулга түр зогсоно.",
   },
 
   styles: {

@@ -46,7 +46,10 @@ The site installs to a phone's home screen (Android: browser menu → **Install 
 | `lib/signal/indicators.ts` | EMA, RSI, MACD, ATR, swing highs/lows |
 | `lib/signal/narrative.ts` | "Why this call" text, written from the engine's numbers |
 | `lib/signal/calendar.ts` | Payrolls and Fed decision dates (2026), New York time to UTC |
-| `lib/server/market-data.ts` | Shared Yahoo loaders for all routes |
+| `lib/server/market-data.ts` | Gold loaders for all routes: MT5 first, the Yahoo backup (`withMarketSource`), and the macro series |
+| `lib/server/mt5.ts` | Client for the MT5 data bridge: retries, a 15 s cooldown when it's down, short caches |
+| `mt5_bridge/main.py` | The MT5 data bridge (Python, next to MetaTrader 5): candles, bid/ask/spread. Data only |
+| `app/api/quote/route.ts` | The broker's live bid/ask/spread, polled by the dashboard every ~2 s |
 | `app/api/history/route.ts` | Track record: resolves open signals, returns win rate and recent calls |
 | `lib/track-record.ts` | Pure outcome scoring (fills, wins, losses, expiry) and stats |
 | `lib/server/track-recorder.ts` | Records signals and saves outcomes (secret key, server-only) |
@@ -58,7 +61,7 @@ The site installs to a phone's home screen (Android: browser menu → **Install 
 | `supabase/user-trades.sql` | Saved trades for TP / SL alerts (`user_trades`) |
 | `app/api/trades/*`, `lib/server/user-trades.ts` | Save, list and close saved trades; the background TP / SL check |
 | `lib/risk.ts` | Pure risk engine: reward to risk, expected value, 0–100 risk score |
-| `app/api/candles/route.ts` | 7 days of H1 gold candles (Yahoo `GC=F`), cached 60 s |
+| `app/api/candles/route.ts` | Gold candles per timeframe: MT5 (real time), or the Yahoo `GC=F` backup |
 | `app/api/macro/route.ts` | Dollar index (`DX-Y.NYB`) and US 10-year yield (`^TNX`), cached 5 min |
 | `lib/yahoo.ts` | Server-side Yahoo chart client and parsers |
 | `lib/market-api.ts` | Response types shared by the API routes and hooks |
@@ -79,13 +82,17 @@ The site installs to a phone's home screen (Android: browser menu → **Install 
 
 | Data | Source | Where it runs | Key |
 |---|---|---|---|
-| Live price | Finnhub WebSocket, `OANDA:XAU_USD` (spot) | Browser | `NEXT_PUBLIC_FINNHUB_API_KEY` (free tier works) |
-| Chart history, 7 days of H1 | Yahoo Finance `GC=F` via `/api/candles` | Server | None |
-| Dollar index, 10-year yield | Yahoo Finance `DX-Y.NYB`, `^TNX` via `/api/macro` | Server | None |
+| Live price | The broker's bid/ask from the MT5 data bridge via `/api/quote` (every ~2 s) | Server | `MT5_BRIDGE_URL`, `MT5_BRIDGE_TOKEN` |
+| Live price, backup | Finnhub WebSocket, `OANDA:XAU_USD` (spot), only while the bridge is down | Browser | `NEXT_PUBLIC_FINNHUB_API_KEY` |
+| Candles M1–W1, live spread | MT5 data bridge via `/api/candles` and the signal | Server | the same |
+| Candles, backup | Yahoo Finance `GC=F`, ~10 min delayed, only while the bridge is down | Server | None |
+| Dollar index, 10-year yield | Yahoo Finance `DX-Y.NYB`, `^TNX` via `/api/macro` (brokers don't carry them) | Server | None |
 
-No extra npm packages: the routes call Yahoo's public chart endpoint with `fetch`.
+**MT5 first, Yahoo as a backup.** Every computation (a signal, a chart request, the alert job, a track-record entry) loads all its gold prices from one source: the broker's MT5 data, or, if any MT5 call fails or the bridge isn't set up, everything from Yahoo (`withMarketSource`). The two are never mixed: Yahoo's futures sit a few dollars above the broker's spot. On MT5 there's no futures-to-spot shift, the bid is the price, and setups are priced with the broker's live spread instead of the assumed $0.30. On the backup the dashboard shows a "Backup data" note and setup alerts pause. The bridge client retries 3 times, then skips the bridge for 15 s so pages don't wait on timeouts. Track-record rows name their source (`price_basis`: `MT5:XAUUSD` or `GC=F`) and are scored only on prices from that source.
 
-**Futures vs. spot.** Yahoo has no spot gold series (`XAUUSD=X` is delisted), so history is COMEX front-month futures. These trade a few dollars above spot, and Yahoo delays them about 10 minutes. On the first live trade the dashboard measures the gap (spot − latest futures quote) and shifts the history by it. The chart notes the shift it applied. The front-month contract rolls near the end of each month, which can leave a small step in the history.
+No extra npm packages: the routes call the bridge and Yahoo's public chart endpoint with `fetch`.
+
+**Futures vs. spot (the backup).** Yahoo has no spot gold series (`XAUUSD=X` is delisted), so history is COMEX front-month futures. These trade a few dollars above spot, and Yahoo delays them about 10 minutes. On the first live trade the dashboard measures the gap (spot − latest futures quote) and shifts the history by it. The chart notes the shift it applied. The front-month contract rolls near the end of each month, which can leave a small step in the history.
 
 **Yahoo is unofficial.** The chart endpoint is undocumented and rate-limited, and Yahoo's terms limit it to personal use. The routes cache responses (60 s for candles, 5 min for macro) so traffic stays low however many people load the page. Each macro series fails on its own, and the panel says which one is unavailable.
 
@@ -142,7 +149,7 @@ Setup: DEPLOY.md, "Trade alerts".
   - Title: "🚨 XAU/USD High-Probability Trade Alert".
   - Body: `[BUY] Entry: … | SL: … | TP: … (R:R …)`.
   - Telegram gets a fuller message in the user's language.
-  - Sent for each new setup (every one running, not only the verdict's), which always has reward at least twice the risk (checked again before sending: under 2:1 never goes out), if it's fresh: within two of its bars (at least 15 minutes) plus 15 minutes for the feed delay. The candles arrive about 10 minutes late (plus up to one cron interval of cache), so without that allowance a 1-minute setup could be 12–13 minutes old before the job first saw it and miss its window. Even so, a 1-minute setup's alert reaches you 10+ minutes after its trigger time.
+  - Sent for each new setup (every one running, not only the verdict's), which always has reward at least twice the risk (checked again before sending: under 2:1 never goes out), if it's fresh: within 5 minutes of its trigger bar's close, on every timeframe (`ALERT_WINDOW_MS`). On the real-time MT5 data the job sees a new setup within about 3 minutes (2-minute cron, candles at most a minute old), so each setup gets two chances. Setup alerts pause while the site runs on the delayed backup.
 - **Broadcast, once per setup:** `dispatchSetupAlert` does it in three steps.
   1. Claims the setup id in `alert_log`. A second claim from anywhere fails, so it never goes out twice.
   2. Sends to every user with alerts on (`notification_preferences.enabled`) who is still allowed (up to 200 checked one by one, more read 1,000 users at a time): Telegram to each linked chat, then FCM to each of their devices (`fcm_tokens`, through the Firebase Admin SDK in batches of 500).
@@ -181,7 +188,7 @@ Shorts are the same rules on the price series turned upside down.
 **The verdict's setup, locked; every running setup listed.** Of the setups still running (neither stop nor target touched since the trigger), the highest timeframe is the verdict's. The dashboard locks its entry, stop and target on the device (`hooks/useLockedSetup.ts`) and shows them unchanged until the live price reaches one of them (checked every 100 ms against the WebSocket price) or the server reports that setup closed. A finished setup is never locked again. A running setup doesn't block new ones: `setups.active` (`lib/signal/setups/active.ts`, the engines' own scans, unchanged) lists every setup running now. Each shows under Active trades, can be saved for TP/SL alerts, and is alerted when it triggers, also while an older one is still open. The one rule kept: a pattern doesn't trigger again on the same side while its own setup is open. Active trades and Pending setups list every trading mode's setups (`setups.allModes`, each once), not only the selected mode's, with All / Scalp / Day trade / Swing filters and a style badge on each card. The style follows the chart (`lib/signal/styles.ts`): 1m and 5m are Scalp, 15m to 1H Day trade, 4H and up Swing. A trade typed by hand has no style and shows under All. No setup: *Саармаг (Хүлээх)*, no levels anywhere, and the gate values per timeframe.
 
 
-**Limits.** The candles are Yahoo's COMEX futures, about 10 minutes delayed and shifted onto spot, so short-timeframe setups are detected late; scalp-mode signals are the weakest for it. The 100 ms refresh is the live price and the stop/target check in the browser; candles and signals still refresh on the server's schedule (1–5 minutes), since Yahoo can't be polled every 100 ms. Setup rules turn book wording into numbers (pole ≥ 3 ATR, ADX 20, ...); they're not fitted to past data and there's no backtest.
+**Limits.** Real-time only while the MT5 bridge runs: on the Yahoo backup the candles are about 10 minutes late and short-timeframe setups are detected late (and not alerted). Candles and signals refresh on the server's schedule (seconds to a minute on MT5); the live price every ~2 s. Setup rules turn book wording into numbers (pole ≥ 3 ATR, ADX 20, ...); they're not fitted to past data and there's no backtest.
 
 ## Signal engine (`/api/signal`)
 
@@ -202,7 +209,7 @@ Shorts are the same rules on the price series turned upside down.
 
 Below 0.01 lot it shows 0.01 as the **smallest possible size**, with a High risk flag and the real exposure. The trade dialog never pre-fills that size. It also checks the broker's priced order against the budget, because a market fill away from the zone's middle, or a contract that isn't 100 oz, can lose more at the stop. When the loss is over budget, it offers the size that fits. Recommendations are capped at 100 lots. The balance field accepts `10,000`, `10,000.50` and `2500,5` (a decimal comma), and rejects ambiguous input. While a field is invalid, sizing pauses. Inputs travel as `X-Account-Balance` and `X-Risk-Percent` request headers, never in the URL, so they stay out of request logs. The server validates them: $1–1 billion and 0.01–10%. Signed-out previews never include a size, because with the risk % it would reveal the hidden stop distance. The size follows the mode: tighter scalp stops mean more lots.
 
-If a mode's own candles fail to load, it steps up a timeframe and the card says so. Yahoo's gold futures run a few minutes behind, so scalp levels come from slightly delayed M5 candles (the live price is real time). Session levels assume Yahoo's bar times are UTC. The track record follows day-trade mode only.
+If a mode's own candles fail to load, it steps up a timeframe and the card says so. On the Yahoo backup, scalp levels come from delayed M5 candles. Session levels use UTC bar times (the MT5 bridge converts the broker's server time to UTC). The track record follows day-trade mode only.
 
 **Direction score** (`lib/signal/scoring.ts`). The verdict comes from a point score between −100 and +100:
 

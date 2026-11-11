@@ -4,7 +4,7 @@
  * dashboard (hooks/useSetupAlerts.ts) and the server's broadcast
  * (lib/server/alert-dispatch.ts).
  */
-import { TIMEFRAME_SECONDS, isChartTimeframe } from "./candles";
+import { isChartTimeframe } from "./candles";
 import { fmtLevel, fmtUtcTime } from "./format";
 import { DICTIONARIES, type Lang } from "./i18n/dictionary";
 import type { ActiveSetup, SetupPattern } from "./signal/setups/types";
@@ -23,26 +23,18 @@ export function alertBody(setup: ActiveSetup): string {
 }
 
 /**
- * How late a setup can first be seen. Setups are found on Yahoo's COMEX futures bars, which
- * arrive about 10 minutes behind the market, plus up to one cron interval of cache (the chart
- * fetch is stale-while-revalidate). Without this allowance a 1-minute setup was already
- * 12-13 minutes old when the background job first saw it, leaving 2-3 minutes of its
- * 15-minute window: zero or one run of the 2-minute cron, so it could go unannounced.
+ * How soon after its trigger bar closes a setup must be announced, on every timeframe. The setups
+ * come from the broker's real-time MT5 data (no feed delay), the background job runs every
+ * 2 minutes and candles are at most a minute old, so a new setup is seen within about 3 minutes:
+ * 5 gives every setup two runs. Later than that it doesn't ring (opening the dashboard after a
+ * setup started, or after the bridge was down, stays quiet).
  */
-export const FEED_DELAY_ALLOWANCE_MS = 15 * 60_000;
+export const ALERT_WINDOW_MS = 5 * 60_000;
 
-/**
- * Whether a setup is new enough to announce: triggered within the last two bars of its
- * timeframe (at least 15 minutes), counted from when the delayed data can first show it
- * (FEED_DELAY_ALLOWANCE_MS). Opening the dashboard hours after a 5-minute setup started
- * still doesn't ring as if it just happened.
- */
+/** Whether a setup is new enough to announce: its trigger bar closed within ALERT_WINDOW_MS. */
 export function isFreshTrigger(setup: Pick<ActiveSetup, "tf" | "triggeredAt">, nowMs: number): boolean {
-  return triggerAgeMs(setup, nowMs) <= freshWindowMs(setup.tf) && Date.parse(setup.triggeredAt) <= nowMs + 60_000;
+  return triggerAgeMs(setup, nowMs) <= ALERT_WINDOW_MS && Date.parse(setup.triggeredAt) <= nowMs + 60_000;
 }
-
-/** How long a setup on this timeframe counts as new: two bars (at least 15 minutes) plus the feed delay. */
-export const freshWindowMs = (tf: ActiveSetup["tf"]) => Math.max(15 * 60, 2 * TIMEFRAME_SECONDS[tf]) * 1000 + FEED_DELAY_ALLOWANCE_MS;
 
 /** Time since the setup's trigger bar closed (Infinity for a bad timestamp). */
 export function triggerAgeMs(setup: Pick<ActiveSetup, "triggeredAt">, nowMs: number): number {

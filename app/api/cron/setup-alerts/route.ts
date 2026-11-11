@@ -3,19 +3,20 @@
  * Authorization: Bearer <CRON_SECRET>
  * Body: { trades: [[unixMs, price], …] }   recent spot trades from the relay
  *
- * Runs the setup engine for every mode with the dashboard closed, on spot
- * prices, and broadcasts each new setup (every one running, not only the one
- * the verdict shows; reward at least twice the risk) once to every user with alerts on
- * (Telegram and FCM push, through lib/server/alert-dispatch.ts, shared with
- * the owner's open dashboard so nothing is sent twice). Only setups that triggered within their freshness window
- * (lib/alerts.ts isFreshTrigger) are announced.
+ * Runs the setup engine for every mode with the dashboard closed, on the broker's real-time MT5
+ * data priced with the live spread, and broadcasts each new setup (every one running, not only
+ * the one the verdict shows; reward at least twice the risk) once to every user with alerts on
+ * (Telegram and FCM push, through lib/server/alert-dispatch.ts, shared with the owner's open
+ * dashboard so nothing is sent twice). Only setups that triggered within the last few minutes
+ * (lib/alerts.ts ALERT_WINDOW_MS) are announced. While the MT5 bridge is unreachable, setup
+ * alerts pause: the backup data is about 10 minutes late.
  *
- * First, on the same prices, the users' saved trades (lib/server/user-trades.ts): a trade whose
+ * First, on the relay's prices, the users' saved trades (lib/server/user-trades.ts): a trade whose
  * stop or target the price reached is closed and its owner gets one Telegram alert. That part
- * needs no futures basis (saved levels are spot prices) and runs even when the setup part can't.
+ * runs even when the setup part can't.
  */
 import { timingSafeEqual } from "node:crypto";
-import { MIN_ALERT_RR, freshWindowMs, isFreshTrigger, triggerAgeMs } from "@/lib/alerts";
+import { ALERT_WINDOW_MS, MIN_ALERT_RR, isFreshTrigger, triggerAgeMs } from "@/lib/alerts";
 import { dispatchSetupAlert, fcmConfigured, telegramConfigured } from "@/lib/server/alert-dispatch";
 import { computeBackgroundSetups } from "@/lib/server/signal-service";
 import { parseTrades } from "@/lib/server/spot-basis";
@@ -62,10 +63,12 @@ export async function POST(request: Request) {
     return Response.json({ ok: true, levels, skipped: "no alert channels configured" }, { headers: noStore });
   }
   try {
-    const { basis, states } = await computeBackgroundSetups(trades, now);
-    if (!basis) {
-      // No live spot (relay idle, market closed): levels would be in futures terms, so nothing is sent.
-      return Response.json({ ok: true, levels, skipped: "no spot price" }, { headers: noStore });
+    const { source, reason, spread, spot, states } = await computeBackgroundSetups(now);
+    if (source !== "mt5") {
+      return Response.json(
+        { ok: true, source, levels, skipped: `setup alerts paused: no real-time MT5 data (${reason ?? "the bridge is unreachable"})` },
+        { headers: noStore },
+      );
     }
 
     // Every running setup of every mode, not just the one each mode's verdict shows: a new setup is
@@ -80,8 +83,7 @@ export async function POST(request: Request) {
         if (s.levels.rewardToRisk < MIN_ALERT_RR) skipped[s.id] = `R:R ${s.levels.rewardToRisk} under ${MIN_ALERT_RR}`;
         else if (!isFreshTrigger(s, now.getTime())) {
           const min = (ms: number) => Math.round(ms / 60_000);
-          skipped[s.id] =
-            `stale: ${min(triggerAgeMs(s, now.getTime()))} min after its trigger (window ${min(freshWindowMs(s.tf))} min)`;
+          skipped[s.id] = `stale: ${min(triggerAgeMs(s, now.getTime()))} min after its trigger (window ${min(ALERT_WINDOW_MS)} min)`;
         } else fresh.set(s.id, s);
       }
     }
@@ -92,7 +94,9 @@ export async function POST(request: Request) {
     return Response.json(
       {
         ok: true,
-        basis: { delta: Math.round(basis.delta * 100) / 100, matched: basis.matched, spot: basis.spot },
+        source,
+        spread,
+        spot,
         modes: Object.fromEntries(Object.entries(states).map(([m, s]) => [m, s?.status === "active" ? s.setup?.id : "wait"])),
         alerts: results,
         skipped,

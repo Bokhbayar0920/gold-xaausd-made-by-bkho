@@ -63,7 +63,7 @@ export function TrackRecordPanel({ state, className }: { state: TrackRecordState
         </div>
 
         <p className="mt-4 max-w-prose text-xs leading-relaxed text-fg-3">
-          {t.explainer(priceBasis)}
+          {t.explainer(priceBasis.startsWith("MT5:") ? t.basisMt5(priceBasis.slice(4)) : t.basisFutures(priceBasis))}
         </p>
 
         {signals.length > 0 && (

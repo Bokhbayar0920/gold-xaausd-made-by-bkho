@@ -1,17 +1,63 @@
 /**
  * Market data loaders shared by the API routes. Server-side only.
  *
- * Every call goes through fetchChart's Next data cache, so /api/candles,
- * /api/macro and /api/signal read the same Yahoo snapshot within each
- * cache window instead of calling each other over HTTP.
+ * Gold prices come from one of two sources, never mixed within one computation:
+ *   "mt5"    the broker's real-time XAUUSD from the MT5 data bridge (lib/server/mt5.ts): the
+ *            primary source.
+ *   "yahoo"  COMEX gold futures (GC=F) from Yahoo Finance, about 10 minutes delayed and a few
+ *            dollars above spot: the backup, only while the bridge is unreachable or not set up.
+ * Each gold loader takes the source; withMarketSource runs a whole computation on MT5 and, if any
+ * MT5 call fails, runs it again on Yahoo. The dollar index and the 10-year yield always come from
+ * Yahoo (brokers don't carry them).
+ *
+ * Yahoo calls go through fetchChart's Next data cache; MT5 calls through the bridge client's
+ * short memory cache.
  */
 import { rebucket, TIMEFRAME_SECONDS, type ChartTimeframe } from "../candles";
 import type { DailyQuote, MacroKey } from "../market-api";
 import type { Candle } from "../types";
 import { fetchChart, toCandles, toDailyCandles, toDailyQuote, toHourlyCandles } from "../yahoo";
+import { BridgeError, MT5_SYMBOL, getCandles, getTick, mt5Configured } from "./mt5";
 
 /** COMEX gold futures, front month. Yahoo has no spot series (XAUUSD=X is delisted). */
 export const GOLD_TICKER = "GC=F";
+
+export type MarketSource = "mt5" | "yahoo";
+
+/** How records name their prices (public.signals.price_basis): MT5 data, or Yahoo's futures ticker. */
+export const priceBasisOf = (source: MarketSource) => (source === "mt5" ? `MT5:${MT5_SYMBOL}` : GOLD_TICKER);
+
+/**
+ * Runs `load` on MT5 data; if the bridge isn't set up or any MT5 call fails, runs it again on
+ * Yahoo's. `fallbackReason` says why the backup was used.
+ */
+export async function withMarketSource<T>(
+  load: (source: MarketSource) => Promise<T>,
+): Promise<{ value: T; source: MarketSource; fallbackReason?: string }> {
+  if (mt5Configured) {
+    try {
+      return { value: await load("mt5"), source: "mt5" };
+    } catch (err) {
+      if (!(err instanceof BridgeError)) throw err;
+      console.warn("[market-data] MT5 unavailable, using the Yahoo backup:", err.message);
+      return { value: await load("yahoo"), source: "yahoo", fallbackReason: err.message };
+    }
+  }
+  return { value: await load("yahoo"), source: "yahoo", fallbackReason: "The MT5 bridge isn't set up." };
+}
+
+/** One MT5 timeframe with the live tick: the bid as the last price, the tick's time as of. */
+async function fromMt5(tf: ChartTimeframe): Promise<GoldHourly> {
+  const [candles, tick] = await Promise.all([getCandles(tf), getTick()]);
+  return {
+    ticker: MT5_SYMBOL,
+    name: `${MT5_SYMBOL} · MT5`,
+    lastPrice: tick.bid,
+    asOf: tick.time ?? new Date((candles[candles.length - 1].time) * 1000).toISOString(),
+    candles,
+    source: "mt5",
+  };
+}
 
 export const CANDLES_REVALIDATE = 60;
 export const DAILY_REVALIDATE = 300;
@@ -23,10 +69,12 @@ export interface GoldHourly {
   lastPrice: number;
   asOf: string;
   candles: Candle[];
+  source: MarketSource;
 }
 
-/** Last 7 days of H1 gold candles. */
-export async function getGoldHourly(): Promise<GoldHourly> {
+/** H1 gold candles: MT5's last 1,500 bars, or Yahoo's last 7 days. */
+export async function getGoldHourly(source: MarketSource): Promise<GoldHourly> {
+  if (source === "mt5") return fromMt5("1H");
   // `range` (not a moving period1/period2) keeps the URL stable, so the cache hits.
   const chart = await fetchChart(GOLD_TICKER, { interval: "1h", range: "7d", includePrePost: "false" }, CANDLES_REVALIDATE);
   const candles = toHourlyCandles(chart);
@@ -38,11 +86,13 @@ export async function getGoldHourly(): Promise<GoldHourly> {
     lastPrice: chart.meta.regularMarketPrice ?? lastBar.close,
     asOf: new Date((chart.meta.regularMarketTime ?? lastBar.time) * 1000).toISOString(),
     candles,
+    source: "yahoo",
   };
 }
 
-/** A year of D1 gold candles: a settled 50-day EMA and a 200-day EMA for swing mode. */
-export async function getGoldDaily(): Promise<Candle[]> {
+/** A year or more of D1 gold candles: a settled 50-day EMA and a 200-day EMA for swing mode. */
+export async function getGoldDaily(source: MarketSource): Promise<Candle[]> {
+  if (source === "mt5") return getCandles("1D");
   const chart = await fetchChart(GOLD_TICKER, { interval: "1d", range: "1y" }, DAILY_REVALIDATE);
   return toDailyCandles(chart);
 }
@@ -54,7 +104,10 @@ const INTRADAY = {
   M30: { interval: "30m", range: "5d", seconds: 1800, revalidate: 120 },
 } as const;
 
-export async function getGoldIntraday(tf: keyof typeof INTRADAY): Promise<Candle[]> {
+const INTRADAY_TF: Record<keyof typeof INTRADAY, ChartTimeframe> = { M5: "5m", M15: "15m", M30: "30m" };
+
+export async function getGoldIntraday(tf: keyof typeof INTRADAY, source: MarketSource): Promise<Candle[]> {
+  if (source === "mt5") return getCandles(INTRADAY_TF[tf]);
   const spec = INTRADAY[tf];
   const chart = await fetchChart(GOLD_TICKER, { interval: spec.interval, range: spec.range, includePrePost: "false" }, spec.revalidate);
   return toCandles(chart, spec.seconds);
@@ -77,15 +130,16 @@ const CHART_SOURCES: Record<Exclude<ChartTimeframe, "1H">, { interval: string; r
 
 export const chartRevalidate = (tf: Exclude<ChartTimeframe, "1H">) => CHART_SOURCES[tf].revalidate;
 
-export async function getGoldChart(tf: Exclude<ChartTimeframe, "1H">): Promise<GoldHourly> {
+export async function getGoldChart(tf: Exclude<ChartTimeframe, "1H">, source: MarketSource): Promise<GoldHourly> {
+  if (source === "mt5") return fromMt5(tf);
   const spec = CHART_SOURCES[tf];
   const chart = await fetchChart(GOLD_TICKER, { interval: spec.interval, range: spec.range, includePrePost: "false" }, spec.revalidate);
   const period = TIMEFRAME_SECONDS[tf];
   // Clean on the source grid first, then roll up when the chart wants longer bars. Weekly bars
   // are cleaned on the daily grid: a 7-day grid from UNIX time 0 starts on Thursdays, which
   // would file each week under the wrong Monday.
-  const source = toCandles(chart, tf === "4H" ? 3600 : tf === "1W" ? 86_400 : period);
-  const candles = tf === "4H" || tf === "1W" ? rebucket(source, period) : source;
+  const grid = toCandles(chart, tf === "4H" ? 3600 : tf === "1W" ? 86_400 : period);
+  const candles = tf === "4H" || tf === "1W" ? rebucket(grid, period) : grid;
   const lastBar = candles[candles.length - 1];
   if (!lastBar) throw new Error("Yahoo Finance returned no gold candles.");
   return {
@@ -94,11 +148,13 @@ export async function getGoldChart(tf: Exclude<ChartTimeframe, "1H">): Promise<G
     lastPrice: chart.meta.regularMarketPrice ?? lastBar.close,
     asOf: new Date((chart.meta.regularMarketTime ?? lastBar.time) * 1000).toISOString(),
     candles,
+    source: "yahoo",
   };
 }
 
-/** About 60 days of H1, which swing mode aggregates into H4 structure. */
-export async function getGoldHourlyLong(): Promise<Candle[]> {
+/** About 60 days of H1 (MT5: the last 1,500 bars), which swing mode aggregates into H4 structure. */
+export async function getGoldHourlyLong(source: MarketSource): Promise<Candle[]> {
+  if (source === "mt5") return getCandles("1H");
   const chart = await fetchChart(GOLD_TICKER, { interval: "1h", range: "60d", includePrePost: "false" }, DAILY_REVALIDATE);
   return toHourlyCandles(chart);
 }

@@ -5,7 +5,9 @@
  *
  * Data flow
  *   useCandles     ->  7 days of H1 history (/api/candles: Yahoo GC=F futures)
- *   useLivePrice   ->  streaming trades (Finnhub WebSocket, OANDA:XAU_USD spot)
+ *   useBrokerQuote ->  the broker's live bid/ask from the MT5 data bridge (/api/quote, every 2 s)
+ *   useLivePrice   ->  streaming trades (Finnhub WebSocket, OANDA:XAU_USD spot): the backup,
+ *                      connected only while the broker's price is down
  *   useSignal      ->  verdict, levels, scenario models, evidence, reasoning
  *                      (/api/signal: rules engine over candles + macro + calendar).
  *                      Signed out, the server sends a preview with no levels.
@@ -16,10 +18,12 @@
  * the hairline gaps between them are the only borders. On mobile the
  * order changes so the "what if" answer comes before the chart.
  */
+import { TriangleAlert } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useI18n } from "@/components/i18n/LanguageProvider";
 import { useCandles } from "@/hooks/useCandles";
+import { useBrokerQuote } from "@/hooks/useBrokerQuote";
 import { useLivePrice } from "@/hooks/useLivePrice";
 import { useNow } from "@/hooks/useNow";
 import { useSignal } from "@/hooks/useSignal";
@@ -104,7 +108,10 @@ function pendingView<S extends SetupState | PreviewSetupState>(setups: S): S {
 export default function Dashboard() {
   const history = useCandles();
   // Live trades reach the screen every 100 ms (the WebSocket pushes them; nothing is polled).
-  const live = useLivePrice(GOLD_SYMBOL, { flushMs: 100 });
+  // The broker's MT5 price; the streaming feed only while that's down (it's the backup).
+  const broker = useBrokerQuote();
+  const stream = useLivePrice(GOLD_SYMBOL, { flushMs: 100, enabled: broker.state === "down" });
+  const live = broker.state === "up" ? broker : stream;
   const now = useNow(30_000);
   const { getAccessToken, userId, status: authStatus } = useAuth();
   const { t, lang } = useI18n();
@@ -141,7 +148,10 @@ export default function Dashboard() {
 
   // History is COMEX futures, which trade above spot. Shift it onto spot by
   // the gap measured at matched timestamps (see useSpotBasis).
-  const basis = useSpotBasis(history.status === "ready" ? history.meta : null, live.price, live.priceAt);
+  const measured = useSpotBasis(history.status === "ready" ? history.meta : null, live.price, live.priceAt);
+  // MT5 candles are already the broker's spot prices: nothing to shift.
+  const mt5History = history.status === "ready" && history.meta.dataSource === "mt5";
+  const basis = mt5History ? { delta: 0, matched: true, asOf: history.meta.asOf, contract: history.meta.ticker } : measured;
   const delta = basis?.delta ?? null;
 
   // The signal uses the same shift, and the live spot at fetch time, so its
@@ -171,7 +181,9 @@ export default function Dashboard() {
     }
   };
   // Neutral -> Buy/Sell: one notification per new setup; the owner's dashboard also broadcasts it.
-  const alerts = useSetupAlerts({ locked, running, signedIn, signedOut: authStatus === "signed-out", lang, getAccessToken });
+  // Setup alerts only on the broker's real-time data: the backup is about 10 minutes late.
+  const backupData = signal.status === "ready" && signal.data.dataSource === "yahoo";
+  const alerts = useSetupAlerts({ locked, running, paused: backupData, signedIn, signedOut: authStatus === "signed-out", lang, getAccessToken });
   // Trades saved for background TP / SL alerts (Premium, like every alert).
   const savedTrades = useSavedTrades({ enabled: signedIn && alerts.premium, getAccessToken });
   const alertsReady = alerts.enabled && (alerts.settings?.telegram.linked ?? false);
@@ -183,7 +195,9 @@ export default function Dashboard() {
 
   const historySource =
     history.status === "ready"
-      ? t.chart.source(
+      ? mt5History
+        ? t.chart.sourceMt5(history.meta.ticker)
+        : t.chart.source(
           history.meta.name,
           history.meta.ticker,
           basis === null ? null : fmtSigned(basis.delta),
@@ -234,6 +248,12 @@ export default function Dashboard() {
     <main className="mx-auto max-w-[1680px] p-2 sm:p-4">
       <h1 className="sr-only">XAU/USD signal and risk dashboard</h1>
       <SiteNav alertsAvailable={signedIn} />
+      {backupData && (
+        <p role="status" className="mb-2 flex items-start gap-2 rounded-lg border border-risk/40 bg-risk/10 px-3 py-2 text-xs text-risk sm:mb-3">
+          <TriangleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+          {t.dataSource.backup}
+        </p>
+      )}
 
       <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-line bg-line lg:grid-cols-12">
         <TickerBar
@@ -242,6 +262,7 @@ export default function Dashboard() {
           day={day}
           feed={{ status: live.status, message: live.message }}
           priceFromHistory={live.price === null}
+          broker={broker.state === "up" ? { symbol: broker.symbol, ask: broker.ask, spread: broker.spread } : null}
         />
 
         {/* 0. How the user trades: changes every level below */}

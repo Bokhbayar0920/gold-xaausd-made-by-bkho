@@ -28,13 +28,15 @@ interface TickerBarProps {
   feed: { status: FeedStatus; message?: string };
   /** True when no live trade has arrived and the price is the last futures close. */
   priceFromHistory?: boolean;
+  /** The broker's live quote from MT5 (the price shown is its bid); null on the backup feed. */
+  broker?: { symbol: string | null; ask: number | null; spread: number | null } | null;
 }
 
 /** Plain-language feed state, shown where the mock build said "Simulated feed". */
-function feedLabel(t: Dict["ticker"], status: FeedStatus, marketOpen: boolean | null, message?: string) {
+function feedLabel(t: Dict["ticker"], status: FeedStatus, marketOpen: boolean | null, message?: string, mt5 = false) {
   switch (status) {
     case "live":
-      return { text: t.feed.live, tone: "text-fg-3" };
+      return { text: mt5 ? t.feed.liveMt5 : t.feed.live, tone: "text-fg-3" };
     case "waiting":
       return { text: marketOpen === false ? t.feed.marketClosed : t.feed.waiting, tone: "text-fg-3" };
     case "connecting":
@@ -59,7 +61,7 @@ function duration(ms: number, u: Dict["ticker"]["duration"]) {
   return `${total}${u.s}`;
 }
 
-export function TickerBar({ market, quote, day, feed, priceFromHistory = false }: TickerBarProps) {
+export function TickerBar({ market, quote, day, feed, priceFromHistory = false, broker = null }: TickerBarProps) {
   const { t: dict } = useI18n();
   const t = dict.ticker;
   const now = useNow(1000);
@@ -85,7 +87,7 @@ export function TickerBar({ market, quote, day, feed, priceFromHistory = false }
           ? t.eventIn(duration(eventMs - now.getTime(), t.duration))
           : t.released;
 
-  const status = feedLabel(t, feed.status, marketOpen, feed.message);
+  const status = feedLabel(t, feed.status, marketOpen, feed.message, broker !== null);
 
   return (
     <header className="col-span-full flex flex-wrap items-center gap-x-8 gap-y-4 bg-frame px-4 py-3.5 sm:px-5">
@@ -159,6 +161,22 @@ export function TickerBar({ market, quote, day, feed, priceFromHistory = false }
         {status.text}
         {priceFromHistory && feed.status !== "live" && t.futuresClose}
       </div>
+
+      {/* The broker's quote: bid (the price above), ask and spread, from MT5. */}
+      {broker && broker.ask !== null && broker.spread !== null && (
+        <p className="num flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-fg-3">
+          <span className="font-sans font-medium text-fg-2">{t.broker(broker.symbol ?? market.symbol)}</span>
+          <span>
+            {t.bid} <span className="text-fg-2">{fmtPrice(quote.price)}</span>
+          </span>
+          <span>
+            {t.ask} <span className="text-fg-2">{fmtPrice(broker.ask)}</span>
+          </span>
+          <span>
+            {t.spread} <span className="text-fg-2">{broker.spread.toFixed(2)}</span>
+          </span>
+        </p>
+      )}
 
       {/* Language and account: far end of the first row */}
       {/* On phones this moves up beside the brand, so the first row is brand + controls. */}

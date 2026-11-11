@@ -3,9 +3,12 @@
  * Server-only (uses the secret key).
  *
  * The recorder never uses request input. It recomputes the signal from
- * server-side data in futures (GC=F) terms, so a visitor can't push crafted
- * prices into the track record. Outcomes are resolved against the same
- * futures candles, so entries, exits and results are internally consistent.
+ * server-side data, so a visitor can't push crafted prices into the track
+ * record: the broker's MT5 prices, or Yahoo's GC=F futures while the MT5
+ * bridge is down. Each row names its prices in price_basis ("MT5:XAUUSD" or
+ * "GC=F"), and is resolved only against candles of that same source (a
+ * futures row is never scored on broker prices, which sit a few dollars
+ * apart), so entries, exits and results are internally consistent.
  */
 import "server-only";
 import { generateSignal } from "../signal/engine";
@@ -19,7 +22,7 @@ import {
   type SignalRow,
 } from "../track-record";
 import type { Candle } from "../types";
-import { GOLD_TICKER, getGoldDaily, getGoldHourly, getGoldIntraday, getMacroSnapshot } from "./market-data";
+import { getGoldDaily, getGoldHourly, getGoldIntraday, getMacroSnapshot, priceBasisOf, withMarketSource, type MarketSource } from "./market-data";
 import { getSupabaseAdmin } from "./supabase-admin";
 
 /** At most one recording attempt per server instance in this window. */
@@ -38,12 +41,12 @@ export async function maybeRecordSignal(now = new Date()): Promise<void> {
 
   // The track record follows day-trade mode only, so it stays one consistent series; scalp and
   // swing signals resolve on other timescales than the scoring in lib/track-record.ts.
-  const [gold, daily, macro, m30] = await Promise.all([
-    getGoldHourly(),
-    getGoldDaily(),
-    getMacroSnapshot(),
-    getGoldIntraday("M30").catch(() => undefined),
-  ]);
+  const {
+    value: [gold, daily, macro, m30],
+    source,
+  } = await withMarketSource((source) =>
+    Promise.all([getGoldHourly(source), getGoldDaily(source), getMacroSnapshot(), getGoldIntraday("M30", source).catch(() => undefined)]),
+  );
   const signal = generateSignal({ mode: "day", hourly: gold.candles, m30, daily, macro, now, shift: 0, candlesAsOf: gold.asOf });
   const { plan } = signal;
   if (plan.recommendation === "hold") return;
@@ -59,7 +62,7 @@ export async function maybeRecordSignal(now = new Date()): Promise<void> {
   const closed = gold.candles.filter((c) => c.time + 3600 <= nowSec);
   const candleTime = (closed[closed.length - 1] ?? gold.candles[gold.candles.length - 1]).time;
 
-  const row = buildSignalRow(plan, signal.score.total, new Date(candleTime * 1000).toISOString(), GOLD_TICKER);
+  const row = buildSignalRow(plan, signal.score.total, new Date(candleTime * 1000).toISOString(), priceBasisOf(source));
   if (!row) return;
   const { error: insertError } = await admin
     .from("signals")
@@ -94,18 +97,24 @@ export async function resolveOpenSignals(
   if (!force && now.getTime() - lastResolve < RESOLVE_EVERY_MS) return rows;
   lastResolve = now.getTime();
 
-  let candles: Candle[];
-  try {
-    const [gold, daily] = await Promise.all([getGoldHourly(), getGoldDaily()]);
-    candles = replayCandles(daily, gold.candles);
-  } catch (err) {
-    console.error("[track-record] candles unavailable, outcomes not updated:", err);
-    return rows;
+  // Each row against candles of its own source: MT5 rows on MT5 data, futures rows on Yahoo's.
+  const sourceOf = (row: SignalRow): MarketSource => (row.price_basis.startsWith("MT5:") ? "mt5" : "yahoo");
+  const candlesBy = new Map<MarketSource, Candle[] | null>();
+  for (const source of new Set(open.map(sourceOf))) {
+    try {
+      const [gold, daily] = await Promise.all([getGoldHourly(source), getGoldDaily(source)]);
+      candlesBy.set(source, replayCandles(daily, gold.candles));
+    } catch (err) {
+      console.error(`[track-record] ${source} candles unavailable, those outcomes not updated:`, err instanceof Error ? err.message : err);
+      candlesBy.set(source, null);
+    }
   }
 
   const updated = new Map<string, SignalRow>();
   await Promise.all(
     open.map(async (row) => {
+      const candles = candlesBy.get(sourceOf(row));
+      if (!candles) return; // its source is down: try again next time
       const next = resolveSignal(row, candles, now);
       if (!resolutionChanged(row, next)) return;
       // Compare-and-set on the status we read, so concurrent resolvers can't overwrite each other.
