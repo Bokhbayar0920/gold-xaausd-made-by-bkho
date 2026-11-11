@@ -148,15 +148,15 @@ Setup: DEPLOY.md, "Trade alerts".
 - **What and when:**
   - Title: "🚨 XAU/USD High-Probability Trade Alert".
   - Body: `[BUY] Entry: … | SL: … | TP: … (R:R …)`.
-  - Telegram gets a fuller message in the user's language.
-  - Sent for each new setup (every one running, not only the verdict's), which always has reward at least twice the risk (checked again before sending: under 2:1 never goes out), if it's fresh: within 5 minutes of its trigger bar's close, on every timeframe (`ALERT_WINDOW_MS`). On the real-time MT5 data the job sees a new setup within about 3 minutes (2-minute cron, candles at most a minute old), so each setup gets two chances. Setup alerts pause while the site runs on the delayed backup.
+  - Telegram gets a fuller message in the user's language. A range setup's message also carries its confidence score (`Итгэл 67/100`, `Confidence 67/100`).
+  - Sent for each new setup from both engines, Strict Trend and Active / Range (every one running, not only the verdict's), which always has reward at least twice the risk (checked again before sending: under 2:1 never goes out), if it's fresh: within 5 minutes of its trigger bar's close, on every timeframe (`ALERT_WINDOW_MS`). On the real-time MT5 data the job sees a new setup within about 3 minutes (2-minute cron, candles at most a minute old), so each setup gets two chances. Setup alerts pause while the site runs on the delayed backup.
 - **Broadcast, once per setup:** `dispatchSetupAlert` does it in three steps.
   1. Claims the setup id in `alert_log`. A second claim from anywhere fails, so it never goes out twice.
   2. Sends to every user with alerts on (`notification_preferences.enabled`) who is still allowed (up to 200 checked one by one, more read 1,000 users at a time): Telegram to each linked chat, then FCM to each of their devices (`fcm_tokens`, through the Firebase Admin SDK in batches of 500).
   3. Cleans up. Chats that blocked the bot are unlinked and dead device tokens are deleted. If nothing at all was delivered, the claim is released so the next run retries.
 - **Who calls it:**
-  - The price relay's cron (`relay/`, every 2 minutes) posts recent spot prices to `/api/cron/setup-alerts` (secret: `CRON_SECRET`). That runs the setup engine for every mode on spot: the futures-to-spot gap is measured like the dashboard does, and no spot means no alert.
-  - The owner's open dashboard calls `/api/notifications/dispatch` the moment it locks a setup. That route is owner only, checks the setup field by field (`lib/alerts.ts`) and allows at most 6 calls a minute.
+  - The price relay's cron (`relay/`, every 2 minutes) posts recent spot prices to `/api/cron/setup-alerts` (secret: `CRON_SECRET`). That runs both setup engines (Strict Trend and Active / Range) for every mode on the broker's real-time MT5 data, priced with the live spread (`computeBackgroundSetups`); the relay's prices are used for the saved trades' TP / SL check.
+  - The owner's open dashboard calls `/api/notifications/dispatch` the moment a new setup appears on it, in either strategy. That route is owner only, checks the setup field by field (`lib/alerts.ts`, a range setup's confidence score included) and allows at most 6 calls a minute.
 - **Push (`lib/firebase-client.ts`, `public/firebase-messaging-sw.js`):**
   - Turning alerts on registers the device's FCM token (`/api/notifications/devices`). Signing out removes it.
   - Firebase's worker sits under its own scope, next to `public/sw.js`, and shows pushes while the app is closed. Pushes that arrive while the dashboard is open are shown by the page.

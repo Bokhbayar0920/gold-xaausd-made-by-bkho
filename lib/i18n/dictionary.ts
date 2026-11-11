@@ -862,13 +862,13 @@ const en = {
   strategy: {
     label: "Strategy",
     explain:
-      "Strict Trend trades only confirmed trends, with the four books' patterns: few setups, the most selective. Active / Range also trades sideways markets: a bounce off a tested support or resistance while ADX is below 20, when its confidence checklist scores 60 or more. More setups, less selective. Alerts go out for Strict Trend setups only.",
+      "Strict Trend trades only confirmed trends, with the four books' patterns: few setups, the most selective. Active / Range also trades sideways markets: a bounce off a tested support or resistance while ADX is below 20, when its confidence checklist scores 60 or more. More setups, less selective. Alerts go out for both; a range setup's alert includes its confidence score.",
     name: { trend: "Strict Trend", range: "Active / Range" } as Record<"trend" | "range", string>,
     tip: {
       trend: "Default. Only with a confirmed trend (ADX above 20 and rising).",
       range: "Sideways markets: bounces off support and resistance while ADX is below 20.",
     } as Record<"trend" | "range", string>,
-    rangeNote: "Range mode: more setups in sideways markets, less selective than Strict Trend. Confidence is a checklist score, not a win probability. No alerts are sent for range setups.",
+    rangeNote: "Range mode: more setups in sideways markets, less selective than Strict Trend. Confidence is a checklist score, not a win probability. Range setups are alerted too, with their confidence score.",
   },
 
   range: {
@@ -1856,13 +1856,13 @@ const mn: Dict = {
   strategy: {
     label: "Стратеги",
     explain:
-      "Хатуу чиг хандлага нь зөвхөн батлагдсан чиг хандлагатай үед дөрвөн номын загвараар арилжаална: цөөн загвар, хамгийн сонгомол. Идэвхтэй / Хүрээ нь хажуу тийш хөдөлж буй зах зээлд ч арилжаална: ADX 20-оос доош үед шалгагдсан дэмжлэг эсвэл эсэргүүцлээс ойлт, итгэлийн шалгуур 60 ба түүнээс дээш оноо авбал. Илүү олон загвар, бага сонгомол. Мэдэгдэл зөвхөн Хатуу чиг хандлагын загварт илгээгдэнэ.",
+      "Хатуу чиг хандлага нь зөвхөн батлагдсан чиг хандлагатай үед дөрвөн номын загвараар арилжаална: цөөн загвар, хамгийн сонгомол. Идэвхтэй / Хүрээ нь хажуу тийш хөдөлж буй зах зээлд ч арилжаална: ADX 20-оос доош үед шалгагдсан дэмжлэг эсвэл эсэргүүцлээс ойлт, итгэлийн шалгуур 60 ба түүнээс дээш оноо авбал. Илүү олон загвар, бага сонгомол. Мэдэгдэл хоёуланд нь илгээгдэнэ; хүрээний загварын мэдэгдэлд итгэлийн оноо орно.",
     name: { trend: "Хатуу чиг хандлага", range: "Идэвхтэй / Хүрээ" },
     tip: {
       trend: "Үндсэн. Зөвхөн батлагдсан чиг хандлагатай үед (ADX 20-оос дээш, өсөж буй).",
       range: "Хажуу тийш зах зээл: ADX 20-оос доош үед дэмжлэг, эсэргүүцлээс ойлт.",
     },
-    rangeNote: "Хүрээний горим: хажуу тийш зах зээлд илүү олон загвар, Хатуу чиг хандлагаас бага сонгомол. Итгэлийн оноо бол шалгуурын оноо, ялах магадлал биш. Хүрээний загварт мэдэгдэл илгээхгүй.",
+    rangeNote: "Хүрээний горим: хажуу тийш зах зээлд илүү олон загвар, Хатуу чиг хандлагаас бага сонгомол. Итгэлийн оноо бол шалгуурын оноо, ялах магадлал биш. Хүрээний загварт ч мэдэгдэл илгээгдэнэ, итгэлийн оноотой нь.",
   },
 
   range: {

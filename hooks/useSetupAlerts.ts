@@ -382,9 +382,8 @@ export function useSetupAlerts({
       } catch {}
 
       // Reward at least twice the risk, and new (a setup first seen long after it triggered stays quiet).
+      // Both engines: Strict Trend and Active / Range setups alike.
       if (setup.levels.rewardToRisk < MIN_ALERT_RR || !isFreshTrigger(setup, Date.now())) continue;
-      // Alerts are "High-Probability" by name: Strict Trend setups only, never Active / Range bounces.
-      if (setup.pattern === "range-bounce") continue;
       const now = live.current;
       if (now.enabled && browserPermission() === "granted") {
         showNotification(ALERT_TITLE, alertBody(setup), setup.id).catch(() => {

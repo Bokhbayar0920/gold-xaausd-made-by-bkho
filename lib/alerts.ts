@@ -7,12 +7,13 @@
 import { isChartTimeframe } from "./candles";
 import { fmtLevel, fmtUtcTime } from "./format";
 import { DICTIONARIES, type Lang } from "./i18n/dictionary";
-import type { ActiveSetup, SetupPattern } from "./signal/setups/types";
+import type { ActiveSetup, Confidence, SetupPattern } from "./signal/setups/types";
 
 export const ALERT_TITLE = "🚨 XAU/USD High-Probability Trade Alert";
 export const MIN_ALERT_RR = 2;
 
-const PATTERNS: readonly SetupPattern[] = ["flag", "false-breakout", "perfect-order", "spike-high1", "high2-ema"];
+const PATTERNS: readonly SetupPattern[] = ["flag", "false-breakout", "perfect-order", "spike-high1", "high2-ema", "range-bounce"];
+const CONFIDENCE_KEYS: readonly Confidence["parts"][number]["key"][] = ["touches", "adx", "rejection", "room", "rsi", "width"];
 /** A setup id: "<timeframe>:<pattern>:<side>:<trigger bar UNIX seconds>". */
 export const SETUP_ID_PATTERN = /^[0-9A-Za-z]{2,3}:[a-z0-9-]{3,20}:(long|short):\d{6,12}$/;
 
@@ -44,32 +45,53 @@ export function triggerAgeMs(setup: Pick<ActiveSetup, "triggeredAt">, nowMs: num
 
 const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-/** The Telegram message (HTML parse mode). Every value is a number or a fixed phrase, escaped anyway. */
+/**
+ * The Telegram message (HTML parse mode). Every value is a number or a fixed phrase, escaped anyway.
+ * A range setup (Active / Range engine) says so in its trigger line and adds its confidence score
+ * ("Итгэл 67/100").
+ */
 export function telegramMessage(setup: ActiveSetup, lang: Lang): string {
   const t = DICTIONARIES[lang];
   const d = t.decision;
   const long = setup.side === "long";
+  const range = setup.pattern === "range-bounce";
   const { entry, stopLoss, takeProfit, rewardToRisk } = setup.levels;
   const lines = [
     `🚨 <b>${escapeHtml(ALERT_TITLE.replace(/^🚨\s*/, ""))}</b>`,
     "",
     `${long ? "🟢" : "🔴"} <b>${escapeHtml(d.side(long).toUpperCase())}</b> · ${escapeHtml(d.pattern[setup.pattern](long))}`,
-    escapeHtml(d.triggered(setup.tf, setup.directionTf, fmtUtcTime(setup.triggeredAt))),
+    escapeHtml((range ? t.range.triggered : d.triggered)(setup.tf, setup.directionTf, fmtUtcTime(setup.triggeredAt))),
     "",
     `${escapeHtml(d.entry)}: <code>${fmtLevel(entry)}</code>`,
     `${escapeHtml(d.stopLoss)} (SL): <code>${fmtLevel(stopLoss)}</code>`,
     `${escapeHtml(d.takeProfit)} (TP): <code>${fmtLevel(takeProfit)}</code>`,
     `${escapeHtml(d.rr)}: <b>${rewardToRisk.toFixed(1)} : 1</b>`,
+    ...(range && setup.confidence ? [`${escapeHtml(t.range.confidence)} <b>${Math.round(setup.confidence.score)}/100</b>`] : []),
     "",
     `🔒 ${escapeHtml(d.lock)}`,
   ];
   return lines.join("\n");
 }
 
+/** A confidence score from an untrusted request: known parts, finite numbers, 0-100. Null otherwise. */
+function parseConfidence(v: unknown): Confidence | null {
+  const c = v as Partial<Confidence> | null;
+  if (!c || typeof c !== "object" || typeof c.score !== "number" || !Number.isFinite(c.score) || c.score < 0 || c.score > 100) return null;
+  if (!Array.isArray(c.parts) || c.parts.length > CONFIDENCE_KEYS.length) return null;
+  const parts: Confidence["parts"] = [];
+  for (const p of c.parts as unknown[]) {
+    const q = p as Partial<Confidence["parts"][number]> | null;
+    if (!q || typeof q !== "object" || !CONFIDENCE_KEYS.includes(q.key as Confidence["parts"][number]["key"])) return null;
+    if (![q.points, q.max, q.value].every((n) => typeof n === "number" && Number.isFinite(n))) return null;
+    parts.push({ key: q.key!, points: q.points!, max: q.max!, value: q.value! });
+  }
+  return { score: Math.round(c.score), parts };
+}
+
 /**
  * A setup from an untrusted request, checked field by field: only known
  * values and finite numbers on the right sides of the entry, reward at least
- * twice the risk. Returns null for anything else.
+ * twice the risk, and a range setup's confidence score. Returns null for anything else.
  */
 export function parseAlertSetup(v: unknown): ActiveSetup | null {
   const s = v as Partial<ActiveSetup> | null;
@@ -87,6 +109,9 @@ export function parseAlertSetup(v: unknown): ActiveSetup | null {
   if (!(rr >= MIN_ALERT_RR - 0.01)) return null;
   // The id must describe the same setup.
   if (s.id.split(":")[0] !== s.tf || s.id.split(":")[1] !== s.pattern || s.id.split(":")[2] !== s.side) return null;
+  // A range setup always carries its score (the message shows it); the other patterns have none.
+  const confidence = s.pattern === "range-bounce" ? parseConfidence(s.confidence) : null;
+  if (s.pattern === "range-bounce" && !confidence) return null;
   return {
     id: s.id,
     side: s.side,
@@ -95,5 +120,6 @@ export function parseAlertSetup(v: unknown): ActiveSetup | null {
     pattern: s.pattern as SetupPattern,
     triggeredAt: new Date(s.triggeredAt).toISOString(),
     levels: { entry: l.entry, stopLoss: l.stopLoss, takeProfit: l.takeProfit, rewardToRisk: Math.round(rr * 100) / 100 },
+    ...(confidence ? { confidence } : {}),
   };
 }

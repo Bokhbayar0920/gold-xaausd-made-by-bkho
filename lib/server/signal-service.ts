@@ -177,9 +177,10 @@ function everyModeSetups(
 }
 
 /**
- * The background alert job's view: every mode's Strict Trend setups on the broker's real-time
- * MT5 data, priced with the live spread. Only on MT5: on the backup (Yahoo's futures, about 10
- * minutes late) setup alerts pause, so `states` is empty and `reason` says why.
+ * The background alert job's view: every mode's setups from both engines, Strict Trend (`states`)
+ * and Active / Range (`range`), on the broker's real-time MT5 data, priced with the live spread.
+ * Only on MT5: on the backup (Yahoo's futures, about 10 minutes late) setup alerts pause, so both
+ * are empty and `reason` says why.
  */
 export async function computeBackgroundSetups(now = new Date()): Promise<{
   source: MarketSource;
@@ -187,7 +188,10 @@ export async function computeBackgroundSetups(now = new Date()): Promise<{
   spread: number;
   /** The live bid. */
   spot: number | null;
+  /** Strict Trend, per mode. */
   states: Partial<Record<TradingMode, SetupState>>;
+  /** Active / Range, per mode. */
+  range: Partial<Record<TradingMode, SetupState>>;
 }> {
   const { value, source, fallbackReason } = await withMarketSource(async (source) => {
     if (source !== "mt5") return null; // no Yahoo load: nothing is sent from the backup
@@ -195,12 +199,14 @@ export async function computeBackgroundSetups(now = new Date()): Promise<{
     const spread = liveSpread(tick, SETUP_RULES.spread);
     const all = await Promise.all(TRADING_MODES.map((mode) => setupBars(mode, "mt5")));
     const states: Partial<Record<TradingMode, SetupState>> = {};
+    const range: Partial<Record<TradingMode, SetupState>> = {};
     TRADING_MODES.forEach((mode, i) => {
       const input = { mode, bars: all[i], now, shift: 0, spread };
-      states[mode] = { ...evaluateSetups(input), active: activeSetups(input) };
+      states[mode] = { ...evaluateSetups(input), active: activeSetups(input, "trend") };
+      range[mode] = { ...evaluateRangeSetups(input), active: activeSetups(input, "range") };
     });
-    return { spread, spot: tick.bid, states };
+    return { spread, spot: tick.bid, states, range };
   });
-  if (!value) return { source, reason: fallbackReason, spread: SETUP_RULES.spread, spot: null, states: {} };
+  if (!value) return { source, reason: fallbackReason, spread: SETUP_RULES.spread, spot: null, states: {}, range: {} };
   return { source, ...value };
 }

@@ -2,7 +2,7 @@
  * POST /api/notifications/dispatch  { setup }
  * Authorization: Bearer <access token> of the site owner (lib/server/owner.ts).
  *
- * The owner's open dashboard reports the setup it just locked, so alerts go out without
+ * The owner's open dashboard reports each new setup it sees (Strict Trend or Active / Range), so alerts go out without
  * waiting for the next background run (/api/cron/setup-alerts). The setup is checked field
  * by field (lib/alerts.ts parseAlertSetup) and broadcast through the same sender, which
  * claims it first: whichever comes first sends, the other sees "duplicate".

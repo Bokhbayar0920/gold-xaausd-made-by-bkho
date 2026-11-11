@@ -3,9 +3,10 @@
  * Authorization: Bearer <CRON_SECRET>
  * Body: { trades: [[unixMs, price], …] }   recent spot trades from the relay
  *
- * Runs the setup engine for every mode with the dashboard closed, on the broker's real-time MT5
- * data priced with the live spread, and broadcasts each new setup (every one running, not only
- * the one the verdict shows; reward at least twice the risk) once to every user with alerts on
+ * Runs both setup engines, Strict Trend and Active / Range, for every mode with the dashboard
+ * closed, on the broker's real-time MT5 data priced with the live spread, and broadcasts each new
+ * setup (every one running, not only the one the verdict shows; reward at least twice the risk;
+ * a range setup's message carries its confidence score) once to every user with alerts on
  * (Telegram and FCM push, through lib/server/alert-dispatch.ts, shared with the owner's open
  * dashboard so nothing is sent twice). Only setups that triggered within the last few minutes
  * (lib/alerts.ts ALERT_WINDOW_MS) are announced. While the MT5 bridge is unreachable, setup
@@ -63,7 +64,7 @@ export async function POST(request: Request) {
     return Response.json({ ok: true, levels, skipped: "no alert channels configured" }, { headers: noStore });
   }
   try {
-    const { source, reason, spread, spot, states } = await computeBackgroundSetups(now);
+    const { source, reason, spread, spot, states, range } = await computeBackgroundSetups(now);
     if (source !== "mt5") {
       return Response.json(
         { ok: true, source, levels, skipped: `setup alerts paused: no real-time MT5 data (${reason ?? "the bridge is unreachable"})` },
@@ -71,13 +72,13 @@ export async function POST(request: Request) {
       );
     }
 
-    // Every running setup of every mode, not just the one each mode's verdict shows: a new setup is
-    // alerted while an older one is still open. The same setup can be active in two modes (15m is
-    // in scalp and day): alert it once. One that isn't alerted says why (in the response, so
-    // `wrangler tail` shows it). Only setups with reward at least twice the risk go out.
+    // Every running setup of every mode and both engines, not just the one each mode's verdict
+    // shows: a new setup is alerted while an older one is still open. The same setup can be active
+    // in two modes (15m is in scalp and day): alert it once. One that isn't alerted says why (in
+    // the response, so `wrangler tail` shows it). Only setups with reward at least twice the risk go out.
     const fresh = new Map<string, ActiveSetup>();
     const skipped: Record<string, string> = {};
-    for (const state of Object.values(states)) {
+    for (const state of [...Object.values(states), ...Object.values(range)]) {
       for (const s of state?.active ?? (state?.setup ? [state.setup] : [])) {
         if (fresh.has(s.id) || skipped[s.id]) continue;
         if (s.levels.rewardToRisk < MIN_ALERT_RR) skipped[s.id] = `R:R ${s.levels.rewardToRisk} under ${MIN_ALERT_RR}`;
@@ -98,6 +99,7 @@ export async function POST(request: Request) {
         spread,
         spot,
         modes: Object.fromEntries(Object.entries(states).map(([m, s]) => [m, s?.status === "active" ? s.setup?.id : "wait"])),
+        rangeModes: Object.fromEntries(Object.entries(range).map(([m, s]) => [m, s?.status === "active" ? s.setup?.id : "wait"])),
         alerts: results,
         skipped,
         levels,
