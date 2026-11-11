@@ -525,6 +525,12 @@ const en = {
     signedOut: "Sign in to get a lot size for your account.",
   },
 
+  styles: {
+    label: "Trading style",
+    all: "All",
+    empty: (style: string) => `No ${style} setups right now. Pick All to see every style.`,
+  },
+
   nav: {
     label: "Sections",
     open: "Open the menu",
@@ -1502,6 +1508,12 @@ const mn: Dict = {
       `Өндөр эрсдэл: хамгийн бага 0.01 лот ч ${amount}-г (үлдэгдлийн ${pct}%) эрсдэлд оруулах бөгөөд энэ нь таны ${limit}%-ийн хязгаараас их.`,
     noSizing: "Лотын хэмжээг авахын тулд дээр дансны үлдэгдлээ оруулна уу.",
     signedOut: "Дансандаа тохирох лотын хэмжээг авахын тулд нэвтэрнэ үү.",
+  },
+
+  styles: {
+    label: "Арилжааны хэв маяг",
+    all: "Бүгд",
+    empty: (style) => `Одоогоор «${style}» загвар алга. Бүх төрлийг харахын тулд «Бүгд»-ийг сонгоно уу.`,
   },
 
   nav: {

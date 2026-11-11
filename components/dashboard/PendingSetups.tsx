@@ -19,7 +19,9 @@ import { Panel } from "@/components/ui/Panel";
 import { cn } from "@/lib/cn";
 import { fmtLevel, fmtUsd, fmtUtcTime } from "@/lib/format";
 import type { PendingSetup, PendingSetupInfo, PreviewSetupState, SetupGate, SetupState } from "@/lib/signal/setups/types";
+import { STYLE_OF_TIMEFRAME, type StyleFilter, type TradeStyle } from "@/lib/signal/styles";
 import { SetupIdLine } from "./ActiveTrades";
+import { StyleBadge, StyleFilterBar, styleCounts } from "./trade-styles";
 import { ConfidenceBadge, Countdown, LevelGrid, SideBadge, TradeCard } from "./trade-cards";
 
 interface PendingSetupsProps {
@@ -29,17 +31,22 @@ interface PendingSetupsProps {
   price: number;
   /** A trade is running: a new trigger becomes another trade (and alert), it doesn't replace it. */
   tradeRunning: boolean;
+  /** Which trading style to show (shared with Active trades). */
+  filter: StyleFilter;
+  onFilter: (next: StyleFilter) => void;
   className?: string;
 }
 
 const hasZone = (p: PendingSetup | PendingSetupInfo): p is PendingSetup => "entryZone" in p;
 
-export function PendingSetups({ setups, price, tradeRunning, className }: PendingSetupsProps) {
+export function PendingSetups({ setups, price, tradeRunning, filter, onFilter, className }: PendingSetupsProps) {
   const { t } = useI18n();
   const a = t.trades;
   // A signal from before pending setups existed has none.
-  const pending = setups.pending ?? [];
-  const count = pending.length;
+  const all = setups.pending ?? [];
+  const counts = styleCounts(all.map((p) => STYLE_OF_TIMEFRAME[p.tf]));
+  const pending = filter === "all" ? all : all.filter((p) => STYLE_OF_TIMEFRAME[p.tf] === filter);
+  const count = all.length;
   const gate = (tf: string) => setups.gates.find((g) => g.tf === tf);
   const anyTrend = setups.gates.some((g) => g.data && g.trend !== "none");
 
@@ -62,11 +69,16 @@ export function PendingSetups({ setups, price, tradeRunning, className }: Pendin
           {a.oneAtATime}
         </p>
       )}
+      {count > 0 && <StyleFilterBar value={filter} onChange={onFilter} counts={counts} />}
       {count === 0 ? (
         <div className="rounded-xl border border-dashed border-line px-4 py-6 text-center">
           <p className="text-sm text-fg-2">{a.pendingEmpty}</p>
           <p className="mx-auto mt-1 max-w-md text-xs text-fg-3">{anyTrend ? a.noPattern : a.noTrend}</p>
         </div>
+      ) : pending.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-sm text-fg-3">
+          {t.styles.empty(t.mode.name[filter as TradeStyle])}
+        </p>
       ) : (
         <ul className="space-y-3">
           {pending.map((p) =>
@@ -91,6 +103,7 @@ function CardHeader({ setup }: { setup: PendingSetupInfo }) {
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <SideBadge side={setup.side} />
+          <StyleBadge style={STYLE_OF_TIMEFRAME[setup.tf]} />
           <span className="text-sm font-semibold text-fg">
             {setup.tf} · {t.decision.pattern[setup.pattern](long)}
           </span>

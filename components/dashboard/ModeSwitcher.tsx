@@ -5,14 +5,14 @@
  * changes every level on the dashboard (zone, stop, targets, which news
  * counts), so it sits above all of them. The verdict itself is shared.
  */
-import { CalendarRange, LoaderCircle, Sun, Timer, type LucideIcon } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import { useRef } from "react";
 import { useI18n } from "@/components/i18n/LanguageProvider";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { cn } from "@/lib/cn";
 import { TRADING_MODES, type TradingMode } from "@/lib/signal/modes";
 
-const ICON: Record<TradingMode, LucideIcon> = { scalp: Timer, day: Sun, swing: CalendarRange };
+import { STYLE_ICON as ICON } from "./trade-styles";
 
 interface ModeSwitcherProps {
   mode: TradingMode;

@@ -12,9 +12,10 @@ import { evaluateSetups, timeframesFor } from "../signal/setups/engine";
 import { evaluateRangeSetups } from "../signal/setups/range-engine";
 import { activeSetups } from "../signal/setups/active";
 import { DEFAULT_STRATEGY, isStrategy, type Strategy } from "../signal/strategy";
-import type { SetupState } from "../signal/setups/types";
+import type { ActiveSetup, PendingSetup, SetupGate, SetupState } from "../signal/setups/types";
+import { TIMEFRAME_SECONDS } from "../candles";
 import { basisFrom, type ServerBasis, type SpotTrade } from "./spot-basis";
-import { DEFAULT_MODE, isTradingMode, type TradingMode } from "../signal/modes";
+import { DEFAULT_MODE, TRADING_MODES, isTradingMode, type TradingMode } from "../signal/modes";
 import {
   getGoldChart,
   getGoldDaily,
@@ -84,12 +85,15 @@ export async function computeSignal(
   // Strict Trend (engine.ts) unless the caller picked Active / Range (range-engine.ts).
   const rawStrategy = read("strategy");
   const strategy: Strategy = isStrategy(rawStrategy) ? rawStrategy : DEFAULT_STRATEGY;
-  const [gold, daily, macro, { trend, ...candles }, bars] = await Promise.all([
+  // The other modes' charts load alongside, for the every-mode setup lists.
+  const others = TRADING_MODES.filter((m) => m !== mode);
+  const [gold, daily, macro, { trend, ...candles }, bars, otherBars] = await Promise.all([
     getGoldHourly(),
     getGoldDaily(),
     getMacroSnapshot(),
     modeData(mode),
     setupBars(mode),
+    Promise.all(others.map((m) => setupBars(m))),
   ]);
 
   const rawShift = Number(read("shift"));
@@ -112,8 +116,41 @@ export async function computeSignal(
   });
   const now = new Date();
   const setups = strategy === "range" ? evaluateRangeSetups({ mode, bars, now, shift }) : evaluateSetups({ mode, bars, now, shift });
+  // Every mode's setups, for Active trades and Pending setups (filtered by style there).
+  const allModes = everyModeSetups(
+    [[mode, bars], ...others.map((m, i) => [m, otherBars[i]] as const)],
+    { now, shift, strategy },
+  );
   // Every running setup, not just the one the verdict shows (a new one doesn't wait for the old one to finish).
-  return { ...signal, setups: { ...setups, active: activeSetups({ mode, bars, now, shift }, strategy) } };
+  return { ...signal, setups: { ...setups, active: activeSetups({ mode, bars, now, shift }, strategy), allModes } };
+}
+
+/**
+ * Every mode's running and pending setups and chart gates, each once (15m is in both scalp and
+ * day mode): the highest timeframe first, then the most recent (pending: the soonest to close).
+ */
+function everyModeSetups(
+  modes: readonly (readonly [TradingMode, Awaited<ReturnType<typeof setupBars>>])[],
+  { now, shift, strategy }: { now: Date; shift: number; strategy: Strategy },
+): NonNullable<SetupState["allModes"]> {
+  const active = new Map<string, ActiveSetup>();
+  const pending = new Map<string, PendingSetup>();
+  const gates = new Map<string, SetupGate>();
+  for (const [mode, bars] of modes) {
+    const input = { mode, bars, now, shift };
+    const state = strategy === "range" ? evaluateRangeSetups(input) : evaluateSetups(input);
+    for (const s of activeSetups(input, strategy)) if (!active.has(s.id)) active.set(s.id, s);
+    for (const p of state.pending) if (!pending.has(p.id)) pending.set(p.id, p);
+    for (const g of state.gates) if (!gates.has(g.tf) || (!gates.get(g.tf)!.data && g.data)) gates.set(g.tf, g);
+  }
+  const rank = (tf: ChartTimeframe) => TIMEFRAME_SECONDS[tf];
+  return {
+    active: [...active.values()]
+      .sort((a, b) => rank(b.tf) - rank(a.tf) || Date.parse(b.triggeredAt) - Date.parse(a.triggeredAt))
+      .slice(0, 15),
+    pending: [...pending.values()].sort((a, b) => rank(b.tf) - rank(a.tf) || Date.parse(a.closesAt) - Date.parse(b.closesAt)).slice(0, 12),
+    gates: [...gates.values()],
+  };
 }
 
 /**

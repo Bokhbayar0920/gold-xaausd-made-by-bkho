@@ -122,6 +122,11 @@ export interface SetupState {
    * alerted while an older one is still open, instead of waiting for it to reach its stop or target.
    */
   active?: ActiveSetup[];
+  /**
+   * Every trading mode's setups (the same strategy), each once: what Active trades and Pending
+   * setups list, filtered by style (lib/signal/styles.ts). `gates` covers every chart they use.
+   */
+  allModes?: { active: ActiveSetup[]; pending: PendingSetup[]; gates: SetupGate[] };
   /** Setups waiting for the forming bar's close (highest timeframe first, at most 6). */
   pending: PendingSetup[];
   /** Setups from the lookback that already hit their stop or target, so a locked copy can be released. */
@@ -132,8 +137,9 @@ export interface SetupState {
 }
 
 /** Signed-out view: the call stays, the levels go. */
-export interface PreviewSetupState extends Omit<SetupState, "setup" | "pending" | "active"> {
+export interface PreviewSetupState extends Omit<SetupState, "setup" | "pending" | "active" | "allModes"> {
   setup: SetupInfo | null;
   pending: PendingSetupInfo[];
   active?: SetupInfo[];
+  allModes?: { active: SetupInfo[]; pending: PendingSetupInfo[]; gates: SetupGate[] };
 }

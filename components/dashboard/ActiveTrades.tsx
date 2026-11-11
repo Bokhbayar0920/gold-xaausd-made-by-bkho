@@ -28,7 +28,9 @@ import { OZ_PER_LOT } from "@/lib/risk";
 import type { ActiveSetup, SetupInfo } from "@/lib/signal/setups/types";
 import type { PositionSizing } from "@/lib/types";
 import type { SavedTrade, TradeSide } from "@/lib/user-trades";
+import { STYLE_OF_TIMEFRAME, styleOfSetupId, type StyleFilter, type TradeStyle } from "@/lib/signal/styles";
 import { CloseTradeButton, SaveTradeButton } from "./saved-trade-controls";
+import { StyleBadge, StyleFilterBar, styleCounts } from "./trade-styles";
 import { ConfidenceBadge, LevelGrid, LiveDot, ProgressTrack, SideBadge, TradeCard } from "./trade-cards";
 
 interface ActiveTradesProps {
@@ -46,10 +48,13 @@ interface ActiveTradesProps {
   saved: SavedTrades | null;
   /** The bell is on and Telegram linked: TP / SL alerts can reach the user. */
   alertsReady: boolean;
+  /** Which trading style to show (shared with Pending setups). */
+  filter: StyleFilter;
+  onFilter: (next: StyleFilter) => void;
   className?: string;
 }
 
-export function ActiveTrades({ locked, running, previews, price, sizingFor, saved, alertsReady, className }: ActiveTradesProps) {
+export function ActiveTrades({ locked, running, previews, price, sizingFor, saved, alertsReady, filter, onFilter, className }: ActiveTradesProps) {
   const { t } = useI18n();
   const a = t.trades;
   const all = saved?.trades ?? [];
@@ -62,6 +67,17 @@ export function ActiveTrades({ locked, running, previews, price, sizingFor, save
   const others = open.filter((x) => !x.setupId || !shownIds.has(x.setupId));
   const closed = all.filter((x) => x.status === "closed").slice(0, 5);
   const count = signals.length + previews.length + others.length;
+  // By trading style: a setup's chart decides it; a trade typed by hand has none (shown under All).
+  const counts = styleCounts([
+    ...signals.map((s) => STYLE_OF_TIMEFRAME[s.tf]),
+    ...previews.map((p) => STYLE_OF_TIMEFRAME[p.tf]),
+    ...others.map((x) => styleOfSetupId(x.setupId)),
+  ]);
+  const keep = (style: TradeStyle | null) => filter === "all" || style === filter;
+  const shownSignals = signals.filter((s) => keep(STYLE_OF_TIMEFRAME[s.tf]));
+  const shownPreviews = previews.filter((p) => keep(STYLE_OF_TIMEFRAME[p.tf]));
+  const shownOthers = others.filter((x) => keep(styleOfSetupId(x.setupId)));
+  const shown = shownSignals.length + shownPreviews.length + shownOthers.length;
 
   return (
     <Panel
@@ -77,11 +93,16 @@ export function ActiveTrades({ locked, running, previews, price, sizingFor, save
       bodyClassName="px-4 pb-4 sm:px-5"
       className={className}
     >
+      {count > 0 && <StyleFilterBar value={filter} onChange={onFilter} counts={counts} />}
       {count === 0 ? (
         <p className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-sm text-fg-3">{a.activeEmpty}</p>
+      ) : shown === 0 ? (
+        <p className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-sm text-fg-3">
+          {t.styles.empty(t.mode.name[filter as TradeStyle])}
+        </p>
       ) : (
         <ul className="space-y-3">
-          {signals.map((s) => (
+          {shownSignals.map((s) => (
             <SignalTradeCard
               key={s.id}
               setup={s}
@@ -92,10 +113,10 @@ export function ActiveTrades({ locked, running, previews, price, sizingFor, save
               lockedHere={s.id === locked?.id}
             />
           ))}
-          {previews.map((p) => (
+          {shownPreviews.map((p) => (
             <PreviewTradeCard key={p.id} setup={p} />
           ))}
-          {saved && others.map((trade) => <SavedTradeCard key={trade.id} trade={trade} price={price} saved={saved} />)}
+          {saved && shownOthers.map((trade) => <SavedTradeCard key={trade.id} trade={trade} price={price} saved={saved} />)}
         </ul>
       )}
       {saved && open.length > 0 && (
@@ -153,6 +174,7 @@ function SignalTradeCard({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <SideBadge side={setup.side} />
+            <StyleBadge style={STYLE_OF_TIMEFRAME[setup.tf]} />
             <span className="text-2xs font-semibold tracking-wide text-fg-3 uppercase">{a.signalTrade}</span>
             {setup.confidence && <ConfidenceBadge confidence={setup.confidence} />}
           </div>
@@ -235,6 +257,7 @@ function SavedTradeCard({ trade, price, saved }: { trade: SavedTrade; price: num
   const { perOz, r, state, toTarget, toStop } = livePnl(trade.side, entry, stopLoss, takeProfit, price);
   const toward = perOz >= 0 ? a.toTarget(toTarget.toFixed(0)) : a.toStop(toStop.toFixed(0));
   const rr = Math.abs(takeProfit - entry) / Math.abs(entry - stopLoss);
+  const style = styleOfSetupId(trade.setupId);
 
   return (
     <TradeCard side={trade.side} label={`${s.title}: ${trade.side === "long" ? a.long : a.short} ${fmtPrice(entry)}`}>
@@ -242,6 +265,7 @@ function SavedTradeCard({ trade, price, saved }: { trade: SavedTrade; price: num
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <SideBadge side={trade.side} />
+            {style && <StyleBadge style={style} />}
             <span className="text-2xs font-semibold tracking-wide text-fg-3 uppercase">{s.title}</span>
           </div>
           {trade.setupId ? <SetupIdLine id={trade.setupId} /> : <p className="mt-1.5 text-xs text-fg-2">{s.custom}</p>}
@@ -335,6 +359,7 @@ function PreviewTradeCard({ setup }: { setup: SetupInfo }) {
     <TradeCard side={setup.side}>
       <div className="flex flex-wrap items-center gap-2">
         <SideBadge side={setup.side} />
+        <StyleBadge style={STYLE_OF_TIMEFRAME[setup.tf]} />
         <span className="text-sm font-semibold text-fg">
           {setup.tf} · {t.decision.pattern[setup.pattern](long)}
         </span>

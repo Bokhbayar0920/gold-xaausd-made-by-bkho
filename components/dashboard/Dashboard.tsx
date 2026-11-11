@@ -52,16 +52,27 @@ import { TrackRecordPanel } from "./TrackRecordPanel";
 import { DEFAULT_MODE, isTradingMode, type TradingMode } from "@/lib/signal/modes";
 import { DEFAULT_STRATEGY, isStrategy, type Strategy } from "@/lib/signal/strategy";
 import type { ActiveSetup, PreviewSetupState, SetupInfo, SetupState } from "@/lib/signal/setups/types";
+import { isStyleFilter, type StyleFilter } from "@/lib/signal/styles";
 import { ModeSwitcher } from "./ModeSwitcher";
 import { readSizing, RiskSettings, toSizingInput, useDebounced, type SavedSizing } from "./RiskSettings";
 import { StrategySwitcher } from "./StrategySwitcher";
 import { VerdictPanel } from "./VerdictPanel";
 
 const MODE_KEY = "gold-desk:mode";
+const STYLE_FILTER_KEY = "gold-desk:style-filter";
 
-/** Signed out: the running setups' names (the verdict's first), without levels. */
+function readStyleFilter(): StyleFilter {
+  try {
+    const saved = window.localStorage.getItem(STYLE_FILTER_KEY);
+    return isStyleFilter(saved) ? saved : "all";
+  } catch {
+    return "all";
+  }
+}
+
+/** Signed out: the running setups' names (the verdict's first, then every mode's), without levels. */
 function previewSetups(setups: SetupState | PreviewSetupState): SetupInfo[] {
-  const list = [...(setups.setup ? [setups.setup] : []), ...(setups.active ?? [])];
+  const list = [...(setups.setup ? [setups.setup] : []), ...(setups.allModes?.active ?? setups.active ?? [])];
   const seen = new Set<string>();
   return list.filter((s) => !("levels" in s) && !seen.has(s.id) && seen.add(s.id));
 }
@@ -83,6 +94,11 @@ function readMode(): TradingMode {
   } catch {
     return DEFAULT_MODE;
   }
+}
+
+/** Pending setups of every mode (and every chart's gate), when the signal carries them. */
+function pendingView<S extends SetupState | PreviewSetupState>(setups: S): S {
+  return setups.allModes ? { ...setups, pending: setups.allModes.pending, gates: setups.allModes.gates } : setups;
 }
 
 export default function Dashboard() {
@@ -139,7 +155,21 @@ export default function Dashboard() {
   const getLivePrice = useCallback(() => live.price, [live.price]);
   const { locked, finished } = useLockedSetup(setupState, signedIn, getLivePrice);
   // Every setup running now, not just the locked one: each new one is shown and alerted.
-  const running: ActiveSetup[] = signal.status === "ready" && signal.data.access === "full" ? (signal.data.setups.active ?? []) : [];
+  // Every mode's, for Active trades (filtered by style there) and the alerts.
+  const running: ActiveSetup[] =
+    signal.status === "ready" && signal.data.access === "full"
+      ? (signal.data.setups.allModes?.active ?? signal.data.setups.active ?? [])
+      : [];
+  // All / Scalp / Day trade / Swing for Active trades and Pending setups, remembered on this device.
+  const [styleFilter, setStyleFilter] = useState<StyleFilter>(readStyleFilter);
+  const changeStyleFilter = (next: StyleFilter) => {
+    setStyleFilter(next);
+    try {
+      window.localStorage.setItem(STYLE_FILTER_KEY, next);
+    } catch {
+      // Private mode: the choice lasts until reload.
+    }
+  };
   // Neutral -> Buy/Sell: one notification per new setup; the owner's dashboard also broadcasts it.
   const alerts = useSetupAlerts({ locked, running, signedIn, signedOut: authStatus === "signed-out", lang, getAccessToken });
   // Trades saved for background TP / SL alerts (Premium, like every alert).
@@ -270,10 +300,14 @@ export default function Dashboard() {
           sizingFor={(s) => (sizingNow ? sizePosition(Math.abs(s.levels.entry - s.levels.stopLoss), sizingNow) : undefined)}
           saved={savedTrades}
           alertsReady={alertsReady}
+          filter={styleFilter}
+          onFilter={changeStyleFilter}
           className="order-2 lg:order-3 lg:col-span-6"
         />
         <PendingSetups
-          setups={signal.data.setups}
+          setups={pendingView(signal.data.setups)}
+          filter={styleFilter}
+          onFilter={changeStyleFilter}
           price={price}
           tradeRunning={locked !== null}
           className="order-2 lg:order-3 lg:col-span-6"

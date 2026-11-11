@@ -40,6 +40,11 @@ export function toPreview(signal: FullSignal): PreviewSignal {
       ...setups,
       setup: setups.setup ? (({ levels: _levels, ...info }) => info)(setups.setup) : null,
       active: (setups.active ?? []).map(({ levels: _levels, ...info }) => info),
+      allModes: setups.allModes && {
+        active: setups.allModes.active.map(({ levels: _levels, ...info }) => info),
+        pending: setups.allModes.pending.map(({ entryZone: _zone, levels: _levels, touch: _touch, ...info }) => info),
+        gates: setups.allModes.gates.map((g) => (g.range ? { ...g, range: { ...g.range, support: null, resistance: null } } : g)),
+      },
       pending: (setups.pending ?? []).map(({ entryZone: _zone, levels: _levels, touch: _touch, ...info }) => info),
       gates: setups.gates.map((g) => (g.range ? { ...g, range: { ...g.range, support: null, resistance: null } } : g)),
     },
