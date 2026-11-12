@@ -92,6 +92,8 @@ export async function POST(request: Request) {
     for (const setup of fresh.values()) {
       results[setup.id] = (await dispatchSetupAlert(setup, "cron")).status;
     }
+    // One line per run in the Vercel logs: what was sent and why anything else wasn't.
+    console.info(JSON.stringify({ event: "setup-alerts.run", source, alerts: results, skipped }));
     return Response.json(
       {
         ok: true,

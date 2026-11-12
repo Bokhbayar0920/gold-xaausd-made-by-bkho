@@ -30,7 +30,9 @@ export function alertBody(setup: ActiveSetup): string {
  * 5 gives every setup two runs. Later than that it doesn't ring (opening the dashboard after a
  * setup started, or after the bridge was down, stays quiet).
  */
-export const ALERT_WINDOW_MS = 5 * 60_000;
+// 20 minutes: covers the 2-minute cron, a late or skipped relay run, and candle/bridge lag, so a new
+// setup isn't rejected as stale between runs. Duplicates are still prevented by alert_log.
+export const ALERT_WINDOW_MS = 20 * 60_000;
 
 /** Whether a setup is new enough to announce: its trigger bar closed within ALERT_WINDOW_MS. */
 export function isFreshTrigger(setup: Pick<ActiveSetup, "tf" | "triggeredAt">, nowMs: number): boolean {

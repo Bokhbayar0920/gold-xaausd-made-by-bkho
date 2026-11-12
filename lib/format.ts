@@ -32,9 +32,11 @@ export const fmtRatio = (n: number) => `${n.toFixed(2)} : 1`;
 export const fmtR = (n: number) => `${fmtSigned(n, 2)}R`;
 
 /** "09:42 UTC" */
+/** "14:52 UTC (22:52 МН)": UTC and Ulaanbaatar time (UTC+8, no daylight saving). */
 export const fmtUtcTime = (iso: string) => {
   const d = new Date(iso);
-  return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")} UTC`;
+  const hm = (x: Date) => `${String(x.getUTCHours()).padStart(2, "0")}:${String(x.getUTCMinutes()).padStart(2, "0")}`;
+  return `${hm(d)} UTC (${hm(new Date(d.getTime() + 8 * 3600_000))} МН)`;
 };
 
 /** 27d 23h / 3h 12m / 12m / 45s */

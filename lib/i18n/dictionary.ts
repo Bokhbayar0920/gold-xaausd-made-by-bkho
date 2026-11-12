@@ -72,7 +72,9 @@ const signed = (n: number, digits: number) => `${n >= 0 ? "+" : "−"}${Math.abs
 const sourceDate = (s: ZoneSource, locale: string) =>
   s.tf === "D1"
     ? new Date((s.time ?? 0) * 1000).toLocaleDateString(locale, { month: "short", day: "numeric", timeZone: "UTC" })
-    : `${shortDate(s.time ?? 0, locale)} UTC`;
+    : `${shortDate(s.time ?? 0, locale)} UTC (${mnTime((s.time ?? 0) * 1000)} МН)`;
+/** "22:52": Ulaanbaatar time (UTC+8, no daylight saving) for a UTC instant in ms. */
+const mnTime = (ms: number) => new Date(ms + 8 * 3600_000).toISOString().slice(11, 16);
 const shortDate = (unix: number, locale: string) =>
   new Date(unix * 1000).toLocaleString(locale, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" });
 const usd = (n: number) => fmtUsd(Math.abs(n));
@@ -461,7 +463,7 @@ const en = {
     fundamental: (p: FundamentalPoint, eventName: (n: string) => string): string => {
       switch (p.kind) {
         case "event-ahead":
-          return `${eventName(p.name)} in ${p.hoursAway}h (${shortDate(Date.parse(p.time) / 1000, "en-US")} UTC) can move gold ${p.move}, often straight through nearby levels. Waiting for the zone avoids entering just before that spike.`;
+          return `${eventName(p.name)} in ${p.hoursAway}h (${shortDate(Date.parse(p.time) / 1000, "en-US")} UTC, ${mnTime(Date.parse(p.time))} МН) can move gold ${p.move}, often straight through nearby levels. Waiting for the zone avoids entering just before that spike.`;
         case "event-released":
           return `${eventName(p.name)} just came out: expect ${p.move} swings while the market digests it.`;
         case "dollar": {
@@ -1045,7 +1047,7 @@ const WEEKDAY = {
 /** "Fri 13:30 UTC" / "Баасан гарагийн 13:30 UTC" */
 function eventWhen(iso: string, lang: Lang = "en") {
   const d = new Date(iso);
-  return `${WEEKDAY[lang][d.getUTCDay()]} ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")} UTC`;
+  return `${WEEKDAY[lang][d.getUTCDay()]} ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")} UTC (${mnTime(d.getTime())} МН)`;
 }
 
 /** Engine level names ("7-day low", "Nov 3 daily swing high") in Mongolian; dates stay as sent. */
@@ -1457,7 +1459,7 @@ const mn: Dict = {
       const effect = (e: "tailwind" | "headwind") => (e === "tailwind" ? "энэ арилжаанд түлхэц болно" : "энэ арилжаанд саад болно");
       switch (p.kind) {
         case "event-ahead":
-          return `${eventName(p.name)} ${p.hoursAway} цагийн дараа (${shortDate(Date.parse(p.time) / 1000, "mn-MN")} UTC) гарах бөгөөд алтыг ${p.move} хөдөлгөж, ойрын түвшнүүдийг амархан нэвтэлж болно. Бүсийг хүлээвэл огцом хөдөлгөөний яг өмнө орохоос сэргийлнэ.`;
+          return `${eventName(p.name)} ${p.hoursAway} цагийн дараа (${shortDate(Date.parse(p.time) / 1000, "mn-MN")} UTC, ${mnTime(Date.parse(p.time))} МН) гарах бөгөөд алтыг ${p.move} хөдөлгөж, ойрын түвшнүүдийг амархан нэвтэлж болно. Бүсийг хүлээвэл огцом хөдөлгөөний яг өмнө орохоос сэргийлнэ.`;
         case "event-released":
           return `${eventName(p.name)} саяхан гарсан: зах зээл шингээх хооронд ${p.move} хэлбэлзэл хүлээгдэнэ.`;
         case "dollar": {

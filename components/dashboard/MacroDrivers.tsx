@@ -174,7 +174,7 @@ function EventTimeline({ events, active }: { events: UpcomingEvent[]; active: Di
                     <p className={cn("num text-xs font-semibold", isActive ? "text-risk" : "text-fg-2")}>{countdown}</p>
                   </div>
                   <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-fg-3">
-                    <span className="num">{when} UTC</span>
+                    <span className="num">{when} UTC ({new Date(at + 8 * 3600_000).toISOString().slice(11, 16)} МН)</span>
                     <span className="inline-flex items-center gap-1.5">
                       <span aria-hidden className="flex items-end gap-px">
                         {[1, 2, 3].map((i) => (
