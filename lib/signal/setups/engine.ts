@@ -55,6 +55,12 @@ export const SETUP_RULES = {
   newsAfterMin: 15,
   /** Scalp charts: no trigger closing in this UTC hour range [from, to) (the thin Asian session). */
   asianSessionUtc: [0, 7] as const,
+  /**
+   * The dashboard verdict shows only a setup that triggered within this many closed bars of its own
+   * chart: an older one that is still running (neither stop nor target touched) stays in Active trades
+   * but no longer holds the verdict, so it can't hide a fresh signal.
+   */
+  verdictMaxAgeBars: 20,
   adxRiseBars: 3,
   minRewardToRisk: 2,
   /** Retail XAUUSD spread, dollars (0.2-0.4 is typical). Inside every entry and ratio. */
@@ -186,7 +192,7 @@ export function scanTimeframe(
   dirBars: Candle[],
   nowSec: number,
   spread: number,
-): { candidates: Candidate[]; gate: SetupGate } {
+): { candidates: Candidate[]; gate: SetupGate; closed: number } {
   const period = TIMEFRAME_SECONDS[tf];
   const dirPeriod = TIMEFRAME_SECONDS[dirTf];
   const dirDmi = dmi(dirBars);
@@ -265,7 +271,7 @@ export function scanTimeframe(
       }
     }
   }
-  return { candidates, gate };
+  return { candidates, gate, closed };
 }
 
 type Priced = NonNullable<ReturnType<typeof priceSetup>>;
@@ -406,6 +412,8 @@ export function evaluateSetups({ mode, bars, now, shift = 0, spread = SETUP_RULE
   const nowSec = Math.floor(now.getTime() / 1000);
   const gates: SetupGate[] = [];
   const all: Candidate[] = [];
+  /** Candidates whose trigger is recent enough to hold the verdict (the last verdictMaxAgeBars closed bars). */
+  const recent = new Set<Candidate>();
   const pending: PendingSetup[] = [];
   const marketPrice: Partial<Record<ChartTimeframe, number>> = {};
 
@@ -417,9 +425,11 @@ export function evaluateSetups({ mode, bars, now, shift = 0, spread = SETUP_RULE
       gates.push({ tf, directionTf: dirTf, adx: null, adxRising: false, trend: "none", tradeAdx: null, data: false });
       continue;
     }
-    const { candidates, gate } = scanTimeframe(tf, b, dirTf, d, nowSec, spread);
+    const { candidates, gate, closed: closedBars } = scanTimeframe(tf, b, dirTf, d, nowSec, spread);
     gates.push(gate);
     all.push(...candidates);
+    // Bar `closedBars - 1` is the last closed one: a trigger within the last N closed bars has index >= closedBars - N.
+    for (const c of candidates) if (c.index >= closedBars - SETUP_RULES.verdictMaxAgeBars) recent.add(c);
     const busy = new Set(candidates.filter((c) => c.outcome === null).map((c) => `${c.setup.side}:${c.setup.pattern}`));
     pending.push(...pendingSetups(tf, b, dirTf, d, nowSec, spread, busy));
     marketPrice[tf] = b[b.length - 1].close;
@@ -442,7 +452,8 @@ export function evaluateSetups({ mode, bars, now, shift = 0, spread = SETUP_RULE
     .slice(0, 30)
     .map((c) => ({ id: c.setup.id, outcome: c.outcome! }));
 
-  const best = active[0];
+  // The verdict: the best running setup that triggered recently (see verdictMaxAgeBars).
+  const best = active.find((c) => recent.has(c));
   const nearness = (p: PendingSetup) => Math.abs(p.entryZone.from - (marketPrice[p.tf] ?? p.entryZone.from));
   return {
     status: best ? "active" : "wait",

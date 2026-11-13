@@ -833,7 +833,7 @@ const en = {
     gateAdx: (adx: string, rising: boolean) => `ADX ${adx}, ${rising ? "rising" : "not rising"}`,
     gateTradeAdx: (adx: string) => `chart ADX ${adx}`,
     noData: "No data",
-    rule: "A trade needs: the higher chart's ADX above 20 and rising, the chart's own ADX above 20, a setup from the four books, and reward at least twice the risk after spread.",
+    rule: "A trade needs: the higher chart's ADX above 25 and rising, with its close on the trade's side of its 20 EMA; the chart's own ADX above 22; a setup from the four books, closing within 2 ATR of the 20 EMA; a spread of at most 15% of the risk; and reward at least twice the risk after spread. Scalp and day charts skip 30 min before to 15 min after CPI, FOMC and payrolls; 1m, 5m and 15m skip 00:00-07:00 UTC.",
     setupTitle: "Active setup",
     pattern: {
       flag: (long: boolean): string => (long ? "Bull flag breakout" : "Bear flag breakdown"),
@@ -864,10 +864,10 @@ const en = {
   strategy: {
     label: "Strategy",
     explain:
-      "Strict Trend trades only confirmed trends, with the four books' patterns: few setups, the most selective. Active / Range also trades sideways markets: a bounce off a tested support or resistance while ADX is below 20, when its confidence checklist scores 60 or more. More setups, less selective. Alerts go out for both; a range setup's alert includes its confidence score.",
+      "Strict Trend trades only confirmed trends, with the four books' patterns: few setups, the most selective. Active / Range also trades sideways markets: a bounce off a tested support or resistance while ADX is below 20, when its confidence checklist scores 60 or more. More setups, less selective. Alerts go out for Strict Trend setups only; Active / Range setups are shown for analysis and never alerted.",
     name: { trend: "Strict Trend", range: "Active / Range" } as Record<"trend" | "range", string>,
     tip: {
-      trend: "Default. Only with a confirmed trend (ADX above 20 and rising).",
+      trend: "Default. Only with a confirmed trend (higher chart ADX above 25 and rising, chart ADX above 22).",
       range: "Sideways markets: bounces off support and resistance while ADX is below 20.",
     } as Record<"trend" | "range", string>,
     rangeNote: "Range mode: more setups in sideways markets, less selective than Strict Trend. Confidence is a checklist score, not a win probability. Range setups are alerted too, with their confidence score.",
@@ -936,13 +936,14 @@ const en = {
     condCap: (to: string, long: boolean): string =>
       long ? `…but not above about ${to}: beyond it reward falls under 2× risk and the setup is skipped` : `…but not below about ${to}: beyond it reward falls under 2× risk and the setup is skipped`,
     condTime: (time: string): string => `That bar closes at ${time}; if it doesn't close in the zone, this setup is re-checked on the next bar`,
-    condTrend: (dirTf: string, up: boolean, adx: string): string => `The ${dirTf} trend stays ${up ? "up" : "down"}: ADX ${adx}, above 20 and rising`,
-    condAdx: (tf: string, adx: string): string => `The ${tf} chart's ADX stays above 20 (now ${adx})`,
+    condTrend: (dirTf: string, up: boolean, adx: string): string =>
+      `The ${dirTf} trend stays ${up ? "up" : "down"}: ADX ${adx}, above 25 and rising, close ${up ? "above" : "below"} its 20 EMA`,
+    condAdx: (tf: string, adx: string): string => `The ${tf} chart's ADX stays above 22 (now ${adx})`,
     inZone: "Price is inside the zone now",
     away: (d: string): string => `${d} from the zone`,
     pastZone: (long: boolean): string => (long ? "Price is above the zone: a close here is skipped" : "Price is below the zone: a close here is skipped"),
     pendingEmpty: "No setup is waiting for a close right now.",
-    noTrend: "No chart in this mode has a confirmed trend (ADX above 20 and rising), so nothing can trigger.",
+    noTrend: "No chart in this mode has a confirmed trend (higher chart ADX above 25 and rising, on the right side of its 20 EMA), so nothing can trigger.",
     noPattern: "The trend is there, but no pattern is ready to trigger on the next close.",
     pendingSignIn: "Sign in to see each setup's entry zone, stop loss and take profit.",
     oneAtATime: "A trade is running. A setup that triggers now is alerted and shown under Active trades as a new trade, next to it.",
@@ -1827,7 +1828,7 @@ const mn: Dict = {
     gateAdx: (adx: string, rising: boolean) => `ADX ${adx}, ${rising ? "өсөж байна" : "өсөхгүй байна"}`,
     gateTradeAdx: (adx: string) => `графикийн ADX ${adx}`,
     noData: "Өгөгдөлгүй",
-    rule: "Арилжаанд: дээд графикийн ADX 20-иос дээш ба өсөж буй, тухайн графикийн ADX 20-иос дээш, дөрвөн номын нэг загвар, спрэдийг тооцоод ашиг нь эрсдэлээс дор хаяж 2 дахин их байх шаардлагатай.",
+    rule: "Арилжаанд: дээд графикийн ADX 25-аас дээш ба өсөж буй, хаалт нь 20 EMA-ийн арилжааны талд; тухайн графикийн ADX 22-оос дээш; 20 EMA-аас 2 ATR дотор хаагдсан дөрвөн номын нэг загвар; спрэд эрсдэлийн 15%-иас ихгүй; спрэдийг тооцоод ашиг нь эрсдэлээс дор хаяж 2 дахин их байх шаардлагатай. Скальп ба өдрийн графикт CPI, FOMC, ажлын байрны тайлангаас 30 минутын өмнөөс 15 минутын дараа хүртэл, 1m, 5m, 15m графикт 00:00-07:00 UTC-д загвар идэвхжихгүй.",
     setupTitle: "Идэвхтэй загвар",
     pattern: {
       flag: (long: boolean) => (long ? "Өсөх тугны цөмрөлт" : "Буурах тугны цөмрөлт"),
@@ -1858,10 +1859,10 @@ const mn: Dict = {
   strategy: {
     label: "Стратеги",
     explain:
-      "Хатуу чиг хандлага нь зөвхөн батлагдсан чиг хандлагатай үед дөрвөн номын загвараар арилжаална: цөөн загвар, хамгийн сонгомол. Идэвхтэй / Хүрээ нь хажуу тийш хөдөлж буй зах зээлд ч арилжаална: ADX 20-оос доош үед шалгагдсан дэмжлэг эсвэл эсэргүүцлээс ойлт, итгэлийн шалгуур 60 ба түүнээс дээш оноо авбал. Илүү олон загвар, бага сонгомол. Мэдэгдэл хоёуланд нь илгээгдэнэ; хүрээний загварын мэдэгдэлд итгэлийн оноо орно.",
+      "Хатуу чиг хандлага нь зөвхөн батлагдсан чиг хандлагатай үед дөрвөн номын загвараар арилжаална: цөөн загвар, хамгийн сонгомол. Идэвхтэй / Хүрээ нь хажуу тийш хөдөлж буй зах зээлд ч арилжаална: ADX 20-оос доош үед шалгагдсан дэмжлэг эсвэл эсэргүүцлээс ойлт, итгэлийн шалгуур 60 ба түүнээс дээш оноо авбал. Илүү олон загвар, бага сонгомол. Мэдэгдэл зөвхөн Хатуу чиг хандлагын загварт илгээгдэнэ; Идэвхтэй / Хүрээний загвар зөвхөн шинжилгээнд харагдах бөгөөд мэдэгдэл илгээгдэхгүй.",
     name: { trend: "Хатуу чиг хандлага", range: "Идэвхтэй / Хүрээ" },
     tip: {
-      trend: "Үндсэн. Зөвхөн батлагдсан чиг хандлагатай үед (ADX 20-оос дээш, өсөж буй).",
+      trend: "Үндсэн. Зөвхөн батлагдсан чиг хандлагатай үед (дээд графикийн ADX 25-аас дээш, өсөж буй; графикийн ADX 22-оос дээш).",
       range: "Хажуу тийш зах зээл: ADX 20-оос доош үед дэмжлэг, эсэргүүцлээс ойлт.",
     },
     rangeNote: "Хүрээний горим: хажуу тийш зах зээлд илүү олон загвар, Хатуу чиг хандлагаас бага сонгомол. Итгэлийн оноо бол шалгуурын оноо, ялах магадлал биш. Хүрээний загварт ч мэдэгдэл илгээгдэнэ, итгэлийн оноотой нь.",
@@ -1932,13 +1933,14 @@ const mn: Dict = {
         ? `…гэхдээ ойролцоогоор ${to}-оос дээш биш: түүнээс цааш ашиг эрсдэлийн 2 дахин хүрэхгүй тул загварыг алгасна`
         : `…гэхдээ ойролцоогоор ${to}-оос доош биш: түүнээс цааш ашиг эрсдэлийн 2 дахин хүрэхгүй тул загварыг алгасна`,
     condTime: (time: string) => `Тэр лаа ${time}-д хаагдана; бүсэд хаагдахгүй бол дараагийн лаан дээр дахин шалгана`,
-    condTrend: (dirTf: string, up: boolean, adx: string) => `${dirTf} чиг хандлага ${up ? "өсөх" : "буурах"} хэвээр: ADX ${adx}, 20-оос дээш, өсөж буй`,
-    condAdx: (tf: string, adx: string) => `${tf} графикийн ADX 20-оос дээш хэвээр (одоо ${adx})`,
+    condTrend: (dirTf: string, up: boolean, adx: string) =>
+      `${dirTf} чиг хандлага ${up ? "өсөх" : "буурах"} хэвээр: ADX ${adx}, 25-аас дээш, өсөж буй, хаалт 20 EMA-аас ${up ? "дээш" : "доош"}`,
+    condAdx: (tf: string, adx: string) => `${tf} графикийн ADX 22-оос дээш хэвээр (одоо ${adx})`,
     inZone: "Үнэ одоо бүсийн дотор байна",
     away: (d: string) => `бүс хүртэл ${d}`,
     pastZone: (long: boolean) => (long ? "Үнэ бүсээс дээш байна: энд хаагдвал алгасна" : "Үнэ бүсээс доош байна: энд хаагдвал алгасна"),
     pendingEmpty: "Одоогоор лаа хаагдахыг хүлээж буй загвар алга.",
-    noTrend: "Энэ горимын аль ч графикт батлагдсан чиг хандлага (ADX 20-оос дээш, өсөж буй) алга тул юу ч идэвхжихгүй.",
+    noTrend: "Энэ горимын аль ч графикт батлагдсан чиг хандлага (дээд графикийн ADX 25-аас дээш, өсөж буй, 20 EMA-ийн зөв талд) алга тул юу ч идэвхжихгүй.",
     noPattern: "Чиг хандлага бий, гэхдээ дараагийн лааны хаалтаар идэвхжих загвар алга.",
     pendingSignIn: "Загвар бүрийн орох бүс, алдагдал зогсоох, ашиг авах түвшинг харахын тулд нэвтэрнэ үү.",
     oneAtATime: "Арилжаа явагдаж байна. Одоо идэвхжсэн загвар анхааруулгатайгаар «Одоогийн арилжаа» хэсэгт шинэ арилжаа болж түүний хажууд гарна.",
