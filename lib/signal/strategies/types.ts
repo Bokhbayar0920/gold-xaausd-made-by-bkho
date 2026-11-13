@@ -10,10 +10,10 @@ import type { SetupLevels, SetupPattern, SetupSide } from "../setups/types";
 export const STRICT_PATTERNS = ["flag", "spike-high1", "high2-ema", "false-breakout", "perfect-order"] as const satisfies readonly SetupPattern[];
 export type StrictPattern = (typeof STRICT_PATTERNS)[number];
 
-export type StrategyId = `strict:${StrictPattern}` | "liquidity-sweep" | "fvg";
+export type StrategyId = `strict:${StrictPattern}` | "liquidity-sweep" | "fvg" | "bos-choch";
 
 /** Every strategy, in report order (also the tie-break when two signals of a composite share a bar). */
-export const STRATEGY_IDS: readonly StrategyId[] = [...STRICT_PATTERNS.map((p) => `strict:${p}` as const), "liquidity-sweep", "fvg"];
+export const STRATEGY_IDS: readonly StrategyId[] = [...STRICT_PATTERNS.map((p) => `strict:${p}` as const), "liquidity-sweep", "fvg", "bos-choch"];
 
 export interface StrategySignal {
   /** `<tf>:<strategy>:<side>:<trigger bar open time>`. */
@@ -32,6 +32,8 @@ export interface StrategySignal {
   doneAt: number | null;
   /** The swing level the setup is built on (single-counting key), for strategies that have one. */
   level?: { key: string; price: number };
+  /** Strategy-specific tags (BOS / CHoCH: subtype "BOS" or "CHoCH"). */
+  meta?: { subtype?: string };
 }
 
 export interface ScanInput {

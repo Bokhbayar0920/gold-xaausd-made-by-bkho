@@ -11,7 +11,7 @@
  * candles only, never the token, and .cache/ is gitignored.
  *
  * Runs lib/signal/strategies/backtest.ts runBacktest on 1m-1D (1W direction only): the 5 Strict Trend
- * patterns, Liquidity Sweep and Fair Value Gap, each strategy
+ * patterns, Liquidity Sweep, Fair Value Gap and BOS / CHoCH, each strategy
  * isolated, single-counted, overlaps linked, and prints the per-strategy, per-chart and dedup /
  * overlap tables. Then an A/B for Liquidity Sweep only, computed here and never written back:
  *   A   the current gates (as in liquidity-sweep.ts): direction ADX > 25 and rising with DI and
@@ -187,6 +187,7 @@ const LABEL: Record<string, string> = {
   "strict:perfect-order": "Perfect order",
   "liquidity-sweep": "Liquidity Sweep",
   fvg: "Fair Value Gap (FVG)",
+  "bos-choch": "BOS / CHoCH",
 };
 const pct = (v: number | null) => (v === null ? "-" : `${(v * 100).toFixed(1)}%`);
 const HEAD = `${"".padEnd(22)}${"setups".padStart(7)}${"wins".padStart(6)}${"losses".padStart(7)}${"open".padStart(6)}${"winRate".padStart(9)}${"netR".padStart(9)}${"PF".padStart(7)}${"overlap".padStart(9)}`;
@@ -229,6 +230,16 @@ async function main() {
       const s = report.strategies[id]!.byTimeframe[tf];
       if (s) console.log(row(LABEL[id], s));
     }
+  }
+
+  title("BOS / CHoCH subtype split (single-counted)");
+  const structure = report.composites.flatMap((e) => e.members).filter((s) => s.strategy === "bos-choch");
+  console.log(HEAD);
+  const merged = new Set(report.composites.filter((e) => e.members.length > 1).flatMap((e) => e.members));
+  for (const subtype of ["BOS", "CHoCH"]) console.log(row(subtype, scoreSignals(structure.filter((s) => s.meta?.subtype === subtype), merged)));
+  console.log(`${"".padEnd(22)}${BACKTEST_TIMEFRAMES.map((tf) => tf.padStart(9)).join("")}   (setups per chart)`);
+  for (const subtype of ["BOS", "CHoCH"]) {
+    console.log(`${subtype.padEnd(22)}${BACKTEST_TIMEFRAMES.map((tf) => String(structure.filter((s) => s.meta?.subtype === subtype && s.tf === tf).length).padStart(9)).join("")}`);
   }
 
   title("Deduplication and overlap audit");
