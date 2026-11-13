@@ -135,6 +135,12 @@ export async function computeSignal(
     });
     const now = new Date();
     const input = { mode, bars, now, shift, spread };
+    // Live broker data only: on the Yahoo backup (delayed futures) no setup is generated or shown;
+    // the dashboard shows the bridge-offline banner instead.
+    if (source !== "mt5") {
+      const none: SetupState = { status: "wait", setup: null, active: [], pending: [], closed: [], gates: [], spread, allModes: { active: [], pending: [], gates: [] } };
+      return { ...signal, setups: none };
+    }
     const setups = strategy === "range" ? evaluateRangeSetups(input) : evaluateSetups(input);
     // Every mode's setups, for Active trades and Pending setups (filtered by style there).
     const allModes = everyModeSetups([[mode, bars], ...others.map((m, i) => [m, otherBars[i]] as const)], { now, shift, spread, strategy });

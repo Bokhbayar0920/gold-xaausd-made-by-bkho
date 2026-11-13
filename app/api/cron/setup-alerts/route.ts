@@ -72,15 +72,17 @@ export async function POST(request: Request) {
       );
     }
 
-    // Every running setup of every mode and both engines, not just the one each mode's verdict
-    // shows: a new setup is alerted while an older one is still open. The same setup can be active
-    // in two modes (15m is in scalp and day): alert it once. One that isn't alerted says why (in
-    // the response, so `wrangler tail` shows it). Only setups with reward at least twice the risk go out.
+    // Every running STRICT TREND setup of every mode, not just the one each mode's verdict shows: a
+    // new setup is alerted while an older one is still open. Active / Range setups are never alerted
+    // (`range` is reported below as analysis only). The same setup can be active in two modes (15m is
+    // in scalp and day): alert it once. One that isn't alerted says why (in the response, so
+    // `wrangler tail` shows it). Only setups with reward at least twice the risk go out.
     const fresh = new Map<string, ActiveSetup>();
     const skipped: Record<string, string> = {};
-    for (const state of [...Object.values(states), ...Object.values(range)]) {
+    for (const state of Object.values(states)) {
       for (const s of state?.active ?? (state?.setup ? [state.setup] : [])) {
         if (fresh.has(s.id) || skipped[s.id]) continue;
+        if (s.pattern === "range-bounce") continue; // never from a Strict Trend state; belt and braces
         if (s.levels.rewardToRisk < MIN_ALERT_RR) skipped[s.id] = `R:R ${s.levels.rewardToRisk} under ${MIN_ALERT_RR}`;
         else if (!isFreshTrigger(s, now.getTime())) {
           const min = (ms: number) => Math.round(ms / 60_000);
@@ -101,6 +103,7 @@ export async function POST(request: Request) {
         spread,
         spot,
         modes: Object.fromEntries(Object.entries(states).map(([m, s]) => [m, s?.status === "active" ? s.setup?.id : "wait"])),
+        // Active / Range: what that engine sees, for information only; never alerted.
         rangeModes: Object.fromEntries(Object.entries(range).map(([m, s]) => [m, s?.status === "active" ? s.setup?.id : "wait"])),
         alerts: results,
         skipped,

@@ -85,6 +85,17 @@ export function nextScheduledEvent(now: Date): ScheduledEvent | null {
   return EVENTS.find((e) => Date.parse(e.time) >= cutoff) ?? null;
 }
 
+/**
+ * The high-impact release (CPI, FOMC, nonfarm payrolls: every event on this calendar) whose window
+ * contains `atMs`: from `beforeMin` minutes before it to `afterMin` minutes after. Null when none.
+ */
+export function releaseWindowAt(atMs: number, beforeMin: number, afterMin: number): ScheduledEvent | null {
+  return EVENTS.find((e) => {
+    const t = Date.parse(e.time);
+    return atMs >= t - beforeMin * 60_000 && atMs <= t + afterMin * 60_000;
+  }) ?? null;
+}
+
 /** Every release from 30 minutes ago up to `horizonMs` ahead, soonest first. */
 export function upcomingEvents(now: Date, horizonMs: number): ScheduledEvent[] {
   const from = now.getTime() - 30 * 60_000;

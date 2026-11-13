@@ -199,6 +199,8 @@ function trigger(b: Candle[], i: number, range: Range, atr: number, adx: number,
   const target = range.resistance - (spread + R.targetBufferAtr * atr);
   const risk = fill - stop;
   if (!(risk > 0)) return null;
+  // The spread must stay a small cost of the trade: at most 15% of the risk (same rule as engine.ts).
+  if (spread > SETUP_RULES.maxSpreadRiskShare * risk) return null;
   const rr = (target - fill) / risk;
   if (!(rr >= R.minRewardToRisk)) return null;
 

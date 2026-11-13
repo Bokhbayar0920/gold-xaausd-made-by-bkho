@@ -12,7 +12,8 @@ import type { ActiveSetup, Confidence, SetupPattern } from "./signal/setups/type
 export const ALERT_TITLE = "🚨 XAU/USD High-Probability Trade Alert";
 export const MIN_ALERT_RR = 2;
 
-const PATTERNS: readonly SetupPattern[] = ["flag", "false-breakout", "perfect-order", "spike-high1", "high2-ema", "range-bounce"];
+/** Patterns that may be alerted: the Strict Trend detectors only (Active / Range setups are never alerted). */
+const PATTERNS: readonly SetupPattern[] = ["flag", "false-breakout", "perfect-order", "spike-high1", "high2-ema"];
 const CONFIDENCE_KEYS: readonly Confidence["parts"][number]["key"][] = ["touches", "adx", "rejection", "room", "rsi", "width"];
 /** A setup id: "<timeframe>:<pattern>:<side>:<trigger bar UNIX seconds>". */
 export const SETUP_ID_PATTERN = /^[0-9A-Za-z]{2,3}:[a-z0-9-]{3,20}:(long|short):\d{6,12}$/;

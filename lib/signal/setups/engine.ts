@@ -35,10 +35,26 @@ import type { Candle } from "../../types";
 import type { TradingMode } from "../modes";
 import { DETECTORS, type Ctx } from "./detectors";
 import { dmi, ema, mirror, sma, type Dmi } from "./ta";
+import { releaseWindowAt } from "../calendar";
 import type { ActiveSetup, PendingSetup, SetupGate, SetupPattern, SetupSide, SetupState } from "./types";
 
 export const SETUP_RULES = {
+  /** Shared ADX line (the Active / Range engine's "trending against" test uses it). */
   minAdx: 20,
+  /** Strict Trend: the trading chart's ADX(14) must be above this. */
+  minTradeAdx: 22,
+  /** Strict Trend: the direction chart's ADX(14) must be above this (and rising, DI aligned). */
+  minDirectionAdx: 25,
+  /** Strict Trend: the trigger close may be at most this many ATR from the trading chart's 20 EMA. */
+  maxEmaStretchAtr: 2,
+  /** Every setup: the spread may be at most this share of the risk (entry to stop). */
+  maxSpreadRiskShare: 0.15,
+  /** Scalp and day charts: no trigger from this many minutes before a high-impact release ... */
+  newsBeforeMin: 30,
+  /** ... to this many minutes after it (CPI, FOMC, nonfarm payrolls; lib/signal/calendar.ts). */
+  newsAfterMin: 15,
+  /** Scalp charts: no trigger closing in this UTC hour range [from, to) (the thin Asian session). */
+  asianSessionUtc: [0, 7] as const,
   adxRiseBars: 3,
   minRewardToRisk: 2,
   /** Retail XAUUSD spread, dollars (0.2-0.4 is typical). Inside every entry and ratio. */
@@ -108,6 +124,8 @@ function priceSetup(raw: { stopAnchor: number; target: number | null }, close: n
   const stop = raw.stopAnchor - (spread + SETUP_RULES.bufferAtr * atr);
   const risk = fill - stop;
   if (!(risk > 0)) return null;
+  // The spread must stay a small cost of the trade: at most 15% of the risk.
+  if (spread > SETUP_RULES.maxSpreadRiskShare * risk) return null;
   const target = raw.target ?? fill + 2 * risk + spread;
   const rr = (target - fill) / risk;
   return rr >= SETUP_RULES.minRewardToRisk ? { fill, stop, target, rr } : null;
@@ -121,8 +139,28 @@ interface Candidate {
   outcome: "target" | "stop" | null;
 }
 
+/** Charts the news guardrail covers (scalp and day trade), and the Asian-session one (scalp). */
+const NEWS_TFS: ReadonlySet<ChartTimeframe> = new Set(["1m", "5m", "15m", "30m", "1H"]);
+const SCALP_TFS: ReadonlySet<ChartTimeframe> = new Set(["1m", "5m", "15m"]);
+
+/**
+ * Time guardrails for a trigger closing at `closeSec` on `tf`: blocked within 30 min before to 15 min
+ * after a high-impact release (scalp and day charts), and during 00:00-07:00 UTC (scalp charts).
+ */
+export function triggerTimeBlocked(tf: ChartTimeframe, closeSec: number): boolean {
+  if (NEWS_TFS.has(tf) && releaseWindowAt(closeSec * 1000, SETUP_RULES.newsBeforeMin, SETUP_RULES.newsAfterMin)) return true;
+  if (SCALP_TFS.has(tf)) {
+    const h = new Date(closeSec * 1000).getUTCHours();
+    if (h >= SETUP_RULES.asianSessionUtc[0] && h < SETUP_RULES.asianSessionUtc[1]) return true;
+  }
+  return false;
+}
+
+/** The trigger close is too far from the trading chart's 20 EMA (an exhausted move). */
+const overextended = (close: number, ema20: number, atr: number) => !(Math.abs(close - ema20) <= SETUP_RULES.maxEmaStretchAtr * atr);
+
 /** The direction chart's state at a moment: the last bar closed by then. */
-function directionAt(dir: Candle[], d: Dmi, period: number, closeTime: number) {
+function directionAt(dir: Candle[], d: Dmi, period: number, closeTime: number, dirEma20: number[] = ema(dir.map((c) => c.close), 20)) {
   let j = -1;
   for (let k = dir.length - 1; k >= 0; k--) {
     if (dir[k].time + period <= closeTime) {
@@ -132,8 +170,11 @@ function directionAt(dir: Candle[], d: Dmi, period: number, closeTime: number) {
   }
   const adx = j >= 0 ? d.adx[j] : NaN;
   const before = j - SETUP_RULES.adxRiseBars >= 0 ? d.adx[j - SETUP_RULES.adxRiseBars] : NaN;
-  const ok = adx > SETUP_RULES.minAdx && adx > before;
-  const trend: "up" | "down" | "none" = !ok ? "none" : d.plusDi[j] > d.minusDi[j] ? "up" : "down";
+  const ok = adx > SETUP_RULES.minDirectionAdx && adx > before;
+  const di: "up" | "down" = d.plusDi[j] > d.minusDi[j] ? "up" : "down";
+  // The direction chart's close on the trade's side of its own 20 EMA.
+  const emaOk = j >= 0 && (di === "up" ? dir[j].close > dirEma20[j] : dir[j].close < dirEma20[j]);
+  const trend: "up" | "down" | "none" = !ok || !emaOk ? "none" : di;
   return { adx: Number.isFinite(adx) ? adx : null, rising: adx > before, trend };
 }
 
@@ -149,12 +190,13 @@ export function scanTimeframe(
   const period = TIMEFRAME_SECONDS[tf];
   const dirPeriod = TIMEFRAME_SECONDS[dirTf];
   const dirDmi = dmi(dirBars);
+  const dirEma20 = ema(dirBars.map((c) => c.close), 20);
   const tradeDmi = dmi(bars);
   // The last bar is still forming (and Yahoo's newest bar can be partial): never a trigger.
   let closed = bars.length - 1;
   while (closed > 0 && bars[closed - 1].time + period > nowSec) closed--;
 
-  const now = directionAt(dirBars, dirDmi, dirPeriod, nowSec);
+  const now = directionAt(dirBars, dirDmi, dirPeriod, nowSec, dirEma20);
   const gate: SetupGate = {
     tf,
     directionTf: dirTf,
@@ -172,9 +214,11 @@ export function scanTimeframe(
     const x = context(b);
     const busyUntil = new Map<string, number>(); // pattern -> bar index its active setup ended at
     for (let i = from; i < closed; i++) {
-      if (!(tradeDmi.adx[i] > SETUP_RULES.minAdx)) continue;
+      if (!(tradeDmi.adx[i] > SETUP_RULES.minTradeAdx)) continue;
       const closeTime = b[i].time + period;
-      const dir = directionAt(dirBars, dirDmi, dirPeriod, closeTime);
+      if (triggerTimeBlocked(tf, closeTime)) continue; // news window / Asian session
+      if (overextended(b[i].close, x.ema20[i], x.atr[i])) continue; // exhausted: too far from the 20 EMA
+      const dir = directionAt(dirBars, dirDmi, dirPeriod, closeTime, dirEma20);
       if (dir.trend !== (side === "long" ? "up" : "down")) continue;
 
       for (const detect of DETECTORS) {
@@ -250,6 +294,8 @@ export function pendingSetups(
   const time = forming?.time ?? last.time + period;
   // Nothing is forming (market closed, or the data stopped): no bar to wait for.
   if (time + period <= nowSec) return [];
+  // The forming bar would close inside a news window or the Asian session: it can't trigger.
+  if (triggerTimeBlocked(tf, time + period)) return [];
 
   // The direction chart doesn't change with this bar's close: a side against it can't trigger.
   const dir = directionAt(dirBars, dmi(dirBars), TIMEFRAME_SECONDS[dirTf], time + period);
@@ -277,10 +323,11 @@ export function pendingSetups(
     const i = series.length - 1;
     const d = dmi(series); // ADX and ATR are the same on the mirror image
     const out: Record<SetupSide, Map<SetupPattern, Priced>> = { long: new Map(), short: new Map() };
-    if (d.adx[i] > SETUP_RULES.minAdx) {
+    if (d.adx[i] > SETUP_RULES.minTradeAdx) {
       for (const side of sides) {
         const b = side === "long" ? series : mirror(series);
         const x = context(b, d.atr);
+        if (overextended(b[i].close, x.ema20[i], d.atr[i])) continue;
         for (const detect of DETECTORS) {
           const raw = detect(b, i, x);
           if (!raw || busy.has(`${side}:${raw.pattern}`) || out[side].has(raw.pattern)) continue;

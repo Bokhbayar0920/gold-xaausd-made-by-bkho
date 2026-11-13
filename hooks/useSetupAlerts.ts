@@ -364,7 +364,8 @@ export function useSetupAlerts({
   }, [settings?.enabled, settings?.owner, api]);
 
   // The verdict's setup and every other running one, each once.
-  const candidates = [...(current ? [current] : []), ...running.filter((s) => s.id !== current?.id)];
+  // Strict Trend setups only: Active / Range setups never ring or broadcast.
+  const candidates = [...(current ? [current] : []), ...running.filter((s) => s.id !== current?.id)].filter((s) => s.pattern !== "range-bounce");
   const ids = candidates.map((s) => s.id).join(",");
   const latest = useRef(candidates);
   latest.current = candidates;
