@@ -16,9 +16,6 @@
  * Alerts are Premium only (lib/server/alert-access.ts): a code from an account that lost
  * Premium in the meantime doesn't link, and /status says Premium is needed.
  *
- * Button presses (callback_query) under setup alerts: the owner's 1-click trade buttons
- * (lib/server/trade-exec.ts: exec / breakeven / close). Only TELEGRAM_CHAT_ID may press them.
- *
  * Always answers 200 for a valid request (Telegram retries anything else), even when
  * the reply can't be sent.
  */
@@ -27,7 +24,6 @@ import { DICTIONARIES, type Lang } from "@/lib/i18n/dictionary";
 import { userAllowed } from "@/lib/server/alert-access";
 import { getSupabaseAdmin } from "@/lib/server/supabase-admin";
 import { sendTelegram, telegramConfigured, webhookSecret, webhookSecretStatus } from "@/lib/server/telegram";
-import { handleTradeCallback, type CallbackQuery } from "@/lib/server/trade-exec";
 
 const ok = () => Response.json({ ok: true });
 
@@ -50,7 +46,6 @@ const notConfigured = !telegramConfigured
         : null;
 
 interface Update {
-  callback_query?: CallbackQuery;
   message?: {
     text?: string;
     chat?: { id?: number; type?: string };
@@ -71,14 +66,6 @@ export async function POST(request: Request) {
   if (!admin) return Response.json({ error: "No database." }, { status: 503 });
 
   const update = (await request.json().catch(() => null)) as Update | null;
-  if (update?.callback_query && typeof update.callback_query.id === "string") {
-    try {
-      await handleTradeCallback(update.callback_query, admin);
-    } catch (err) {
-      console.error("[telegram/webhook] trade button:", err instanceof Error ? err.message : err);
-    }
-    return ok();
-  }
   const msg = update?.message;
   const chatId = msg?.chat?.id;
   if (!msg?.text || typeof chatId !== "number" || msg.chat?.type !== "private") return ok();

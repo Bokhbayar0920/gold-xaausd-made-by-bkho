@@ -16,13 +16,13 @@
  *      released so the next run retries.
  */
 import "server-only";
-import { ALERT_TITLE, alertBody, setupAlertKeyboard, telegramMessage } from "../alerts";
+import { ALERT_TITLE, alertBody, telegramMessage } from "../alerts";
 import type { Lang } from "../i18n/dictionary";
 import type { ActiveSetup } from "../signal/setups/types";
 import { allowedUserIds, pool } from "./alert-access";
 import { fcmConfigured, sendFcm } from "./fcm";
 import { getSupabaseAdmin } from "./supabase-admin";
-import { appUrl, ownerChatId, sendTelegram, telegramConfigured } from "./telegram";
+import { sendTelegram, telegramConfigured } from "./telegram";
 
 export { fcmConfigured } from "./fcm";
 export { telegramConfigured } from "./telegram";
@@ -95,9 +95,7 @@ export async function dispatchSetupAlert(setup: ActiveSetup, source: "dashboard"
     const chats = recipients.filter((r) => r.telegram_chat_id !== null);
     const gone: number[] = [];
     await pool(chats, 10, async (r) => {
-      // The 1-click BUY/SELL button only in the owner's own chat (TELEGRAM_CHAT_ID); everyone gets "open MT5".
-      const keyboard = setupAlertKeyboard(setup, { execute: ownerChatId !== null && r.telegram_chat_id === ownerChatId, appUrl });
-      const res = await sendTelegram(r.telegram_chat_id!, telegramMessage(setup, r.lang === "mn" ? "mn" : "en"), keyboard);
+      const res = await sendTelegram(r.telegram_chat_id!, telegramMessage(setup, r.lang === "mn" ? "mn" : "en"));
       if (res.ok) telegram.sent++;
       else {
         telegram.failed++;

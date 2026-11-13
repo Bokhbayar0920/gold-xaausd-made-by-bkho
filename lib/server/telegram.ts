@@ -8,26 +8,6 @@ export const telegramConfigured = /^\d+:[A-Za-z0-9_-]{30,}$/.test(BOT_TOKEN);
 
 export type TelegramResult = { ok: true } | { ok: false; reason: string; /** The user blocked the bot or the chat is gone: unlink it. */ gone: boolean };
 
-/** Inline keyboard buttons: a callback (our webhook) or a link. */
-export type InlineButton = { text: string; callback_data: string } | { text: string; url: string };
-export interface ReplyMarkup {
-  inline_keyboard: InlineButton[][];
-}
-
-/**
- * The owner's own Telegram chat (TELEGRAM_CHAT_ID): the only chat that gets trade buttons, and the only
- * one whose button presses the webhook acts on. Null when unset: no trade buttons, every press refused.
- */
-export const ownerChatId: number | null = (() => {
-  const raw = (process.env.TELEGRAM_CHAT_ID ?? "").trim();
-  return /^-?\d{1,20}$/.test(raw) ? Number(raw) : null;
-})();
-
-/** The site's public address (APP_URL, else Vercel's production URL), for link buttons. "" when unknown. */
-export const appUrl =
-  process.env.APP_URL?.trim().replace(/\/+$/, "") ||
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "");
-
 async function call(method: string, payload: unknown): Promise<Response> {
   return fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
     method: "POST",
@@ -38,12 +18,12 @@ async function call(method: string, payload: unknown): Promise<Response> {
   });
 }
 
-/** Send one message (HTML parse mode), with optional inline buttons. Waits out one "too many requests" (up to 5 s) and retries. */
-export async function sendTelegram(chatId: number | string, text: string, replyMarkup?: ReplyMarkup): Promise<TelegramResult> {
+/** Send one message (HTML parse mode). Waits out one "too many requests" (up to 5 s) and retries. */
+export async function sendTelegram(chatId: number | string, text: string): Promise<TelegramResult> {
   for (let attempt = 0; attempt < 2; attempt++) {
     let res: Response;
     try {
-      res = await call("sendMessage", { chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true, ...(replyMarkup ? { reply_markup: replyMarkup } : {}) });
+      res = await call("sendMessage", { chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true });
     } catch {
       return { ok: false, reason: "Couldn't reach Telegram.", gone: false };
     }
@@ -60,32 +40,6 @@ export async function sendTelegram(chatId: number | string, text: string, replyM
     return { ok: false, reason, gone };
   }
   return { ok: false, reason: "Telegram kept rate limiting.", gone: false };
-}
-
-/** Stops the button's spinner, optionally with a short toast (at most 200 characters). Never throws. */
-export async function answerCallbackQuery(id: string, text?: string): Promise<void> {
-  try {
-    await call("answerCallbackQuery", { callback_query_id: id, ...(text ? { text: text.slice(0, 200) } : {}) });
-  } catch {
-    // The press still gets its message edit.
-  }
-}
-
-/** Replaces a message's text (HTML) and buttons. Never throws: false when Telegram refused it. */
-export async function editTelegramMessage(chatId: number, messageId: number, text: string, replyMarkup?: ReplyMarkup): Promise<boolean> {
-  try {
-    const res = await call("editMessageText", {
-      chat_id: chatId,
-      message_id: messageId,
-      text,
-      parse_mode: "HTML",
-      disable_web_page_preview: true,
-      reply_markup: replyMarkup ?? { inline_keyboard: [] },
-    });
-    return res.ok;
-  } catch {
-    return false;
-  }
 }
 
 let username: string | null = process.env.TELEGRAM_BOT_USERNAME?.trim().replace(/^@/, "") || null;
@@ -148,12 +102,12 @@ export async function webhookInfo(): Promise<WebhookInfo | { error: string }> {
   }
 }
 
-/** Point the bot at `url` with the secret header (setWebhook). Messages and button presses (callback_query) only. */
+/** Point the bot at `url` with the secret header (setWebhook). Messages only: no other update types. */
 export async function setWebhook(url: string): Promise<{ ok: true } | { ok: false; error: string }> {
   if (!telegramConfigured) return { ok: false, error: "TELEGRAM_BOT_TOKEN is missing or malformed." };
   if (webhookSecretStatus !== "ok") return { ok: false, error: "TELEGRAM_WEBHOOK_SECRET is missing, shorter than 24 characters, or has characters other than A-Z a-z 0-9 _ -." };
   try {
-    const res = await call("setWebhook", { url, secret_token: WEBHOOK_SECRET, allowed_updates: ["message", "callback_query"] });
+    const res = await call("setWebhook", { url, secret_token: WEBHOOK_SECRET, allowed_updates: ["message"] });
     const body = (await res.json()) as { ok?: boolean; description?: string };
     return body.ok ? { ok: true } : { ok: false, error: body.description ?? `HTTP ${res.status}` };
   } catch {
