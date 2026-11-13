@@ -75,6 +75,39 @@ async function call<T>(path: string): Promise<T> {
   throw last;
 }
 
+/**
+ * One POST to a bridge order route (/api/order, /api/breakeven, /api/close). Never retried (a retried
+ * order could double up; the bridge also refuses a second order for the same setup) and never cached.
+ * `ok` false carries the bridge's code and message, or why it couldn't be reached.
+ */
+export async function bridgePost(
+  path: "/api/order" | "/api/breakeven" | "/api/close",
+  body: Record<string, unknown>,
+): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; code: string; message: string }> {
+  if (!mt5Configured) return { ok: false, code: "NOT_CONFIGURED", message: "The MT5 bridge isn't set up (MT5_BRIDGE_URL, MT5_BRIDGE_TOKEN)." };
+  try {
+    const res = await fetch(BRIDGE_URL + path, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${BRIDGE_TOKEN}`,
+        "X-Bridge-Token": BRIDGE_TOKEN,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        "ngrok-skip-browser-warning": "1",
+      },
+      body: JSON.stringify(body),
+      cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
+    });
+    const data = (await res.json().catch(() => null)) as (Record<string, unknown> & { detail?: { code?: string; message?: string } }) | null;
+    if (res.ok && data) return { ok: true, data };
+    return { ok: false, code: data?.detail?.code ?? `HTTP_${res.status}`, message: data?.detail?.message ?? `The bridge answered HTTP ${res.status}.` };
+  } catch (err) {
+    const timeout = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+    return { ok: false, code: timeout ? "TIMEOUT" : "UNREACHABLE", message: timeout ? "The bridge didn't answer within 15 s: check MT5 before trying again." : "Couldn't reach the MT5 bridge." };
+  }
+}
+
 /** Short-lived memory cache with in-flight sharing. */
 function cached<T>(ttlMs: number, load: () => Promise<T>) {
   let value: { at: number; data: T } | null = null;

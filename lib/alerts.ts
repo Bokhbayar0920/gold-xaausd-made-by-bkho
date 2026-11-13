@@ -12,6 +12,45 @@ import type { ActiveSetup, Confidence, SetupPattern } from "./signal/setups/type
 export const ALERT_TITLE = "🚨 XAU/USD High-Probability Trade Alert";
 export const MIN_ALERT_RR = 2;
 
+/** A trade button is refused once its setup triggered longer ago than this. */
+export const EXEC_MAX_AGE_MS = 60 * 60_000;
+
+/** Telegram inline buttons (lib/server/telegram.ts ReplyMarkup has the same shape). */
+export interface AlertReplyMarkup {
+  inline_keyboard: ({ text: string; callback_data: string } | { text: string; url: string })[][];
+}
+
+const openMt5Row = (appUrl: string) => (/^https:\/\//.test(appUrl) ? [[{ text: "📱 MT5 апп нээх", url: `${appUrl}/open-mt5` }]] : []);
+
+/**
+ * The buttons under a Strict Trend setup alert. `execute`: the owner's chat only, a 1-click
+ * BUY/SELL whose callback carries just the setup id (the webhook reads the levels from its own record).
+ * Everyone else gets the "open MT5" link only. Undefined when there is nothing to show.
+ */
+export function setupAlertKeyboard(setup: Pick<ActiveSetup, "id" | "side" | "pattern">, opts: { execute: boolean; appUrl: string }): AlertReplyMarkup | undefined {
+  const rows: AlertReplyMarkup["inline_keyboard"] = [];
+  const data = `exec:${setup.id}`;
+  // Telegram's limit for callback_data is 64 bytes; Range setups never get a trade button.
+  if (opts.execute && setup.pattern !== "range-bounce" && new TextEncoder().encode(data).length <= 64) {
+    rows.push([{ text: setup.side === "long" ? "✅ АВАХ (BUY)" : "🔴 ЗАРАХ (SELL)", callback_data: data }]);
+  }
+  rows.push(...openMt5Row(opts.appUrl));
+  return rows.length ? { inline_keyboard: rows } : undefined;
+}
+
+/** The buttons after a fill: breakeven and close for `ticket`, plus "open MT5" (after a close: the link only). */
+export function positionKeyboard(ticket: number | null, appUrl: string): AlertReplyMarkup | undefined {
+  const rows: AlertReplyMarkup["inline_keyboard"] =
+    ticket === null
+      ? []
+      : [
+          [{ text: "🛡️ SL → Entry (Breakeven)", callback_data: `be:${ticket}` }],
+          [{ text: "❌ Арилжаа хаах (Close)", callback_data: `close:${ticket}` }],
+        ];
+  rows.push(...openMt5Row(appUrl));
+  return rows.length ? { inline_keyboard: rows } : undefined;
+}
+
 /** Patterns that may be alerted: the Strict Trend detectors only (Active / Range setups are never alerted). */
 const PATTERNS: readonly SetupPattern[] = ["flag", "false-breakout", "perfect-order", "spike-high1", "high2-ema"];
 const CONFIDENCE_KEYS: readonly Confidence["parts"][number]["key"][] = ["touches", "adx", "rejection", "room", "rsi", "width"];
