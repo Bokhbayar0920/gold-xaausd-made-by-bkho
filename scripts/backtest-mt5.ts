@@ -10,7 +10,8 @@
  * bridge's read-only bars route, at most 5000 bars per timeframe, newest back). The cache holds
  * candles only, never the token, and .cache/ is gitignored.
  *
- * Runs lib/signal/strategies/backtest.ts runBacktest on 1m-1D (1W direction only), each strategy
+ * Runs lib/signal/strategies/backtest.ts runBacktest on 1m-1D (1W direction only): the 5 Strict Trend
+ * patterns, Liquidity Sweep and Fair Value Gap, each strategy
  * isolated, single-counted, overlaps linked, and prints the per-strategy, per-chart and dedup /
  * overlap tables. Then an A/B for Liquidity Sweep only, computed here and never written back:
  *   A   the current gates (as in liquidity-sweep.ts): direction ADX > 25 and rising with DI and
@@ -185,6 +186,7 @@ const LABEL: Record<string, string> = {
   "strict:false-breakout": "False breakout",
   "strict:perfect-order": "Perfect order",
   "liquidity-sweep": "Liquidity Sweep",
+  fvg: "Fair Value Gap (FVG)",
 };
 const pct = (v: number | null) => (v === null ? "-" : `${(v * 100).toFixed(1)}%`);
 const HEAD = `${"".padEnd(22)}${"setups".padStart(7)}${"wins".padStart(6)}${"losses".padStart(7)}${"open".padStart(6)}${"winRate".padStart(9)}${"netR".padStart(9)}${"PF".padStart(7)}${"overlap".padStart(9)}`;
@@ -249,7 +251,8 @@ async function main() {
   for (const [k, n] of Object.entries(combos).sort((a, b) => b[1] - a[1])) console.log(`  ${String(n).padStart(4)} × ${k}`);
 
   title("A/B: Liquidity Sweep gates (analysis only, liquidity-sweep.ts unchanged)");
-  const strictKept = report.composites.flatMap((e) => e.members).filter((s) => s.strategy !== "liquidity-sweep");
+  // Every other strategy's counted signals, to count each sweep variant's overlaps against.
+  const othersKept = report.composites.flatMap((e) => e.members).filter((s) => s.strategy !== "liquidity-sweep");
   const now = Math.max(...CHART_TIMEFRAMES.map((tf) => (bars[tf]?.length ? bars[tf][bars[tf].length - 1].time + TIMEFRAME_SECONDS[tf] : -Infinity)));
   const variants: [string, StrategySignal[]][] = [["A  current gates", report.composites.flatMap((e) => e.members).filter((s) => s.strategy === "liquidity-sweep")]];
   for (const v of ["B", "B+"] as Variant[]) {
@@ -261,7 +264,7 @@ async function main() {
     variants.push([v === "B" ? "B  sweep-tailored" : "B+ B + 20 EMA bias", kept]);
   }
   const overlapCount = (sweeps: StrategySignal[]) => {
-    const ev = linkOverlaps([...strictKept, ...sweeps]);
+    const ev = linkOverlaps([...othersKept, ...sweeps]);
     return new Set(ev.filter((e) => e.members.length > 1 && e.members.some((m) => m.strategy === "liquidity-sweep")).flatMap((e) => e.members.filter((m) => m.strategy === "liquidity-sweep")));
   };
   console.log(HEAD);
