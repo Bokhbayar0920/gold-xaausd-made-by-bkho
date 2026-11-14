@@ -1,6 +1,7 @@
 "use client";
 
 import { Scale } from "lucide-react";
+import Link from "next/link";
 import { useI18n } from "@/components/i18n/LanguageProvider";
 import { cn } from "@/lib/cn";
 
@@ -18,7 +19,16 @@ export function RiskDisclaimer({ variant = "full", className }: { variant?: "ful
     return (
       <p role="note" className={cn("flex items-start gap-2 text-xs leading-relaxed text-fg-3", className)}>
         <Scale aria-hidden className="mt-0.5 size-3.5 shrink-0 text-risk" />
-        <span>{l.short}</span>
+        <span>
+          {l.short}{" "}
+          <Link href="/terms" target="_blank" className="underline underline-offset-2 hover:text-fg">
+            Terms
+          </Link>
+          {" · "}
+          <Link href="/privacy" target="_blank" className="underline underline-offset-2 hover:text-fg">
+            Privacy
+          </Link>
+        </span>
       </p>
     );
   }
@@ -33,6 +43,14 @@ export function RiskDisclaimer({ variant = "full", className }: { variant?: "ful
         <p>{l.risk}</p>
         <p>{l.jurisdiction}</p>
       </div>
+      <p className="mt-3 flex gap-4 text-2xs text-fg-3">
+        <Link href="/terms" className="underline-offset-2 hover:text-fg hover:underline">
+          Terms of use
+        </Link>
+        <Link href="/privacy" className="underline-offset-2 hover:text-fg hover:underline">
+          Privacy policy
+        </Link>
+      </p>
     </aside>
   );
 }

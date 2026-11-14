@@ -2,8 +2,11 @@
  * Client for the MT5 data bridge (mt5_bridge/main.py): real-time candles and bid/ask from the
  * broker. Server-only: the token never leaves the server.
  *
- *   MT5_BRIDGE_URL    the bridge's address (an https tunnel, e.g. https://name.ngrok-free.app)
- *   MT5_BRIDGE_TOKEN  its BRIDGE_TOKEN
+ *   MT5_BRIDGE_URL     the bridge's address (an https tunnel, e.g. https://name.ngrok-free.app)
+ *   MT5_BRIDGE_SECRET  its BRIDGE_TOKEN (the shared secret; MT5_BRIDGE_TOKEN, the older name, still
+ *                      works). Sent as "Authorization: Bearer ..."; the bridge compares it in
+ *                      constant time and refuses anything else. Data only flows bridge -> server
+ *                      (the server asks): no route accepts prices pushed from outside.
  *   MT5_SYMBOL        the broker's gold symbol (default XAUUSD); the bridge has its own copy
  *
  * When the bridge drops:
@@ -20,9 +23,11 @@ import type { ChartTimeframe } from "../candles";
 import type { Candle } from "../types";
 
 const BRIDGE_URL = (process.env.MT5_BRIDGE_URL ?? "").trim().replace(/\/+$/, "");
-const BRIDGE_TOKEN = (process.env.MT5_BRIDGE_TOKEN ?? "").trim();
+const BRIDGE_TOKEN = (process.env.MT5_BRIDGE_SECRET || process.env.MT5_BRIDGE_TOKEN || "").trim();
 export const MT5_SYMBOL = (process.env.MT5_SYMBOL ?? "XAUUSD").trim() || "XAUUSD";
-export const mt5Configured = /^https?:\/\/[^\s]+$/.test(BRIDGE_URL) && BRIDGE_TOKEN.length >= 16;
+// https only (the secret travels in a header), except a bridge on this same machine (local testing).
+const bridgeUrlOk = /^https:\/\/[^\s]+$/.test(BRIDGE_URL) || /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/.test(BRIDGE_URL);
+export const mt5Configured = bridgeUrlOk && BRIDGE_TOKEN.length >= 16;
 
 const TIMEOUT_MS = 4_000;
 const ATTEMPTS = 3;
@@ -47,7 +52,7 @@ let downReason = "";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function call<T>(path: string): Promise<T> {
-  if (!mt5Configured) throw new BridgeError("The MT5 bridge isn't set up (MT5_BRIDGE_URL, MT5_BRIDGE_TOKEN).", true);
+  if (!mt5Configured) throw new BridgeError("The MT5 bridge isn't set up (MT5_BRIDGE_URL, MT5_BRIDGE_SECRET).", true);
   if (Date.now() < downUntil) throw new BridgeError(`The MT5 bridge is unreachable (${downReason}); retrying shortly.`);
   let last: BridgeError = new BridgeError("No answer from the MT5 bridge.");
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {

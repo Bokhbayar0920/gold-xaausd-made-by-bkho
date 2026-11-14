@@ -13,6 +13,7 @@
  * Yahoo calls go through fetchChart's Next data cache; MT5 calls through the bridge client's
  * short memory cache.
  */
+import "server-only";
 import { rebucket, TIMEFRAME_SECONDS, type ChartTimeframe } from "../candles";
 import type { DailyQuote, MacroKey } from "../market-api";
 import type { Candle } from "../types";

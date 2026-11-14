@@ -6,6 +6,7 @@
  * however far gold moved meanwhile; that's only the fallback, flagged as such.
  */
 
+import "server-only";
 export type SpotTrade = [t: number, p: number];
 
 export interface ServerBasis {

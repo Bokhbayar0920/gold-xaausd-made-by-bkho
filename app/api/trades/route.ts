@@ -13,6 +13,7 @@ import { MAX_OPEN_TRADES, parseSaveTrade, type TradesResponse } from "@/lib/user
 import { userAllowed } from "@/lib/server/alert-access";
 import { fail, noStore, premiumRequired, signedIn } from "@/lib/server/notify-route";
 import { listTrades } from "@/lib/server/user-trades";
+import { readJson } from "@/lib/server/http";
 
 /** Each user's recent saves: a stuck client can't fill the table. */
 const recent = new Map<string, number[]>();
@@ -36,7 +37,7 @@ export async function POST(request: Request) {
   const gate = await signedIn(request);
   if ("response" in gate) return gate.response;
   const { admin, user } = gate;
-  const trade = parseSaveTrade(await request.json().catch(() => null));
+  const trade = parseSaveTrade(await readJson(request));
   if (!trade) return fail("BAD_REQUEST", "Side, entry, stop loss and take profit are needed, with the stop and target on opposite sides of the entry.", 400);
   if (!(await userAllowed(admin, user.id))) return premiumRequired();
 

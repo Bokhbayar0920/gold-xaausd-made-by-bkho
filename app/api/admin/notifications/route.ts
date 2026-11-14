@@ -13,8 +13,9 @@ import type { AdminErrorResponse, NotificationsSetupResponse } from "@/lib/admin
 import { requireAdminRequest } from "@/lib/server/admin";
 import { serviceAccountProblem, serviceAccountProject, verifyFcm } from "@/lib/server/fcm";
 import { botUsername, setWebhook, telegramConfigured, webhookInfo, webhookSecretStatus } from "@/lib/server/telegram";
+import { NO_STORE, readJson } from "@/lib/server/http";
 
-const noStore = { "Cache-Control": "private, no-store", Vary: "Authorization" };
+const noStore = NO_STORE;
 const fail = (status: number, code: AdminErrorResponse["code"], error: string) =>
   Response.json({ error, code } satisfies AdminErrorResponse, { status, headers: noStore });
 
@@ -56,7 +57,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const check = await requireAdminRequest(request);
   if (!check.ok) return fail(check.status, check.code, check.error);
-  const body = (await request.json().catch(() => null)) as { action?: unknown } | null;
+  const body = (await readJson(request)) as { action?: unknown } | null;
   if (body?.action !== "set-webhook") return fail(400, "BAD_REQUEST", 'Unknown action (expected "set-webhook").');
   const result = await setWebhook(webhookUrl(request));
   console.info(JSON.stringify({ event: "admin.telegram_webhook", actor: check.admin.email, ok: result.ok, at: new Date().toISOString() }));

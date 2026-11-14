@@ -35,6 +35,9 @@ create table if not exists public.user_trades (
   constraint user_trades_closed check ((status = 'open') = (closed_at is null and close_reason is null))
 );
 alter table public.user_trades enable row level security;
+-- Defence in depth: the public keys hold no table privileges (only the server's secret key).
+revoke all on public.user_trades from anon, authenticated;
+grant all on public.user_trades to service_role;
 
 -- The background check reads every open trade; the dashboard reads one user's.
 create index if not exists user_trades_open_idx on public.user_trades (id) where status = 'open';

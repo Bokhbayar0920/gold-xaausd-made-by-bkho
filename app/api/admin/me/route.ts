@@ -8,8 +8,9 @@
 import type { AdminErrorResponse, AdminMeResponse } from "@/lib/admin-api";
 import { confirmAdmin, isAdminEmail } from "@/lib/server/admin";
 import { verifyRequestUser } from "@/lib/server/supabase-admin";
+import { NO_STORE } from "@/lib/server/http";
 
-const noStore = { "Cache-Control": "private, no-store", Vary: "Authorization" };
+const noStore = NO_STORE;
 
 export async function GET(request: Request) {
   const user = await verifyRequestUser(request);

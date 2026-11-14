@@ -13,13 +13,14 @@
 import { userAllowed } from "@/lib/server/alert-access";
 import { fail, noStore, premiumRequired, readSettings, signedIn } from "@/lib/server/notify-route";
 import { getSupabaseAdmin } from "@/lib/server/supabase-admin";
+import { readJson } from "@/lib/server/http";
 
 const tokenOk = (v: unknown): v is string => typeof v === "string" && v.length >= 20 && v.length <= 4096 && /^[A-Za-z0-9_:\-.]+$/.test(v);
 
 export async function POST(request: Request) {
   const gate = await signedIn(request);
   if ("response" in gate) return gate.response;
-  const body = (await request.json().catch(() => null)) as { token?: unknown } | null;
+  const body = (await readJson(request)) as { token?: unknown } | null;
   if (!tokenOk(body?.token)) return fail("BAD_REQUEST", "That isn't an FCM token.", 400);
   if (!(await userAllowed(gate.admin, gate.user.id))) return premiumRequired();
   const now = new Date().toISOString();
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   const admin = getSupabaseAdmin();
   if (!admin) return fail("NOT_CONFIGURED", "The database isn't set up.", 503);
-  const body = (await request.json().catch(() => null)) as { token?: unknown } | null;
+  const body = (await readJson(request)) as { token?: unknown } | null;
   if (!tokenOk(body?.token)) return fail("BAD_REQUEST", "That isn't an FCM token.", 400);
   await admin.from("fcm_tokens").delete().eq("token", body.token);
   return Response.json({ ok: true }, { headers: noStore });

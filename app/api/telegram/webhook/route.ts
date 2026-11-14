@@ -24,8 +24,9 @@ import { DICTIONARIES, type Lang } from "@/lib/i18n/dictionary";
 import { userAllowed } from "@/lib/server/alert-access";
 import { getSupabaseAdmin } from "@/lib/server/supabase-admin";
 import { sendTelegram, telegramConfigured, webhookSecret, webhookSecretStatus } from "@/lib/server/telegram";
+import { NO_STORE, readJson } from "@/lib/server/http";
 
-const ok = () => Response.json({ ok: true });
+const ok = () => Response.json({ ok: true }, { headers: NO_STORE });
 
 function authorized(request: Request): boolean {
   if (webhookSecretStatus !== "ok") return false;
@@ -59,13 +60,13 @@ const both = (pick: (t: (typeof DICTIONARIES)["en"]["telegramBot"]) => string) =
 export async function POST(request: Request) {
   if (notConfigured) {
     console.error("[telegram/webhook] refusing updates:", notConfigured, "Set it in Vercel and redeploy.");
-    return Response.json({ error: `Not configured: ${notConfigured}` }, { status: 503 });
+    return Response.json({ error: `Not configured: ${notConfigured}` }, { status: 503, headers: NO_STORE });
   }
-  if (!authorized(request)) return Response.json({ error: "Forbidden." }, { status: 401 });
+  if (!authorized(request)) return Response.json({ error: "Forbidden." }, { status: 401, headers: NO_STORE });
   const admin = getSupabaseAdmin();
-  if (!admin) return Response.json({ error: "No database." }, { status: 503 });
+  if (!admin) return Response.json({ error: "Not available." }, { status: 503, headers: NO_STORE });
 
-  const update = (await request.json().catch(() => null)) as Update | null;
+  const update = (await readJson(request, 64 * 1024)) as Update | null;
   const msg = update?.message;
   const chatId = msg?.chat?.id;
   if (!msg?.text || typeof chatId !== "number" || msg.chat?.type !== "private") return ok();

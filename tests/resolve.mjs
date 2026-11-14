@@ -28,10 +28,14 @@ export async function resolve(specifier, context, next) {
     }
   }
   if (specifier.startsWith(".") && context.parentURL) {
-    const abs = fileURLToPath(new URL(specifier, context.parentURL)).replace(/\\/g, "/").replace(/\.ts$/, "");
+    const target = new URL(specifier, context.parentURL);
+    const abs = fileURLToPath(target).replace(/\\/g, "/").replace(/\.ts$/, "");
     const stub = stubFor(abs);
     if (stub) return { url: stub, shortCircuit: true };
-    if (!/\.[cm]?[jt]sx?$/.test(specifier) && existsSync(abs + ".ts")) return { url: pathToFileURL(abs + ".ts").href, shortCircuit: true };
+    // Keep any ?query: tests import a module fresh with "./x.ts?case=n".
+    if (!/\.[cm]?[jt]sx?$/.test(target.pathname) && existsSync(abs + ".ts")) {
+      return { url: pathToFileURL(abs + ".ts").href + target.search, shortCircuit: true };
+    }
   }
   // next has no exports map: "next/headers" is next/headers.js on disk.
   if (/^next\/[a-z-]+$/.test(specifier)) return next(`${specifier}.js`, context);

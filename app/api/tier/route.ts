@@ -8,10 +8,11 @@
  */
 import type { TierResponse } from "@/lib/market-api";
 import { resolveRequestTier } from "@/lib/server/tier";
+import { NO_STORE } from "@/lib/server/http";
 
 export async function GET(request: Request) {
   const { tier, user } = await resolveRequestTier(request);
   return Response.json({ tier, signedIn: user !== null } satisfies TierResponse, {
-    headers: { "Cache-Control": "private, no-store", Vary: "Authorization, Cookie" },
+    headers: NO_STORE,
   });
 }

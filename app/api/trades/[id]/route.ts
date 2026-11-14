@@ -10,6 +10,7 @@
 import { fail, noStore, signedIn } from "@/lib/server/notify-route";
 import { listTrades } from "@/lib/server/user-trades";
 import type { CloseTradeRequest, TradesResponse } from "@/lib/user-trades";
+import { readJson } from "@/lib/server/http";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -19,7 +20,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const { admin, user } = gate;
   const { id } = await params;
   if (!UUID.test(id)) return fail("BAD_REQUEST", "Invalid trade id.", 400);
-  const body = (await request.json().catch(() => null)) as Partial<CloseTradeRequest> | null;
+  const body = (await readJson(request)) as Partial<CloseTradeRequest> | null;
   if (body?.status !== "closed") return fail("BAD_REQUEST", 'Only { "status": "closed" } is supported.', 400);
   const price = typeof body.price === "number" && Number.isFinite(body.price) && body.price > 0 && body.price < 100_000 ? Math.round(body.price * 100) / 100 : null;
 

@@ -17,6 +17,7 @@ import { getSupabaseAdmin } from "@/lib/server/supabase-admin";
 import { resolveRequestTier } from "@/lib/server/tier";
 import { resolveOpenSignals } from "@/lib/server/track-recorder";
 import { isOpen, normalizeRow, trackStats, type SignalRow } from "@/lib/track-record";
+import { NO_STORE } from "@/lib/server/http";
 
 /** Rows used for the stats, newest first. */
 const STATS_WINDOW = 500;
@@ -27,7 +28,7 @@ const PUBLIC_CACHE_MS = 60_000;
 
 let publicCache: { at: number; body: HistoryResponse } | null = null;
 
-const noStore = { "Cache-Control": "private, no-store", Vary: "Authorization, Cookie" };
+const noStore = NO_STORE;
 
 export async function GET(request: Request) {
   const admin = getSupabaseAdmin();

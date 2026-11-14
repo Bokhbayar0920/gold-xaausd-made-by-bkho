@@ -3,6 +3,7 @@ import { Archivo, IBM_Plex_Mono } from "next/font/google";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { LanguageProvider } from "@/components/i18n/LanguageProvider";
 import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 // Archivo is variable on weight and width; the verdict uses its expanded cut.
@@ -22,10 +23,21 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  applicationName: "Gold Desk",
+  metadataBase: new URL(SITE_URL),
+  applicationName: SITE_NAME,
   title: "Gold Desk | XAU/USD market-structure analytics",
-  description:
-    "Automated XAU/USD technical market-structure and price-action analytics: setups, risk scenarios, technical evidence, macro drivers and a public, unedited track record. Not financial advice.",
+  description: SITE_DESCRIPTION,
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    title: "Gold Desk | XAU/USD market-structure analytics",
+    description: SITE_DESCRIPTION,
+    locale: "en_US",
+    alternateLocale: ["mn_MN"],
+  },
+  twitter: { card: "summary", title: "Gold Desk | XAU/USD market-structure analytics", description: SITE_DESCRIPTION },
   // Installed on iPhone ("Add to Home Screen"): full screen, dark status bar over the app.
   appleWebApp: { capable: true, title: "Gold Desk", statusBarStyle: "black-translucent" },
   // iOS would otherwise turn prices like 4,074.90 into tappable phone numbers.

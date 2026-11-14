@@ -58,8 +58,8 @@ On the import screen, or later under **Project → Settings → Environment Vari
 
 | Name | Value |
 |---|---|
-| `MT5_BRIDGE_URL` | The bridge's address (your ngrok static domain) |
-| `MT5_BRIDGE_TOKEN` | The bridge's `BRIDGE_TOKEN`. Tick **Sensitive** |
+| `MT5_BRIDGE_URL` | The bridge's address (your ngrok static domain). Must be `https://` (plain `http://` only works for `127.0.0.1` / `localhost`) |
+| `MT5_BRIDGE_SECRET` | The bridge's `BRIDGE_TOKEN` (the older name `MT5_BRIDGE_TOKEN` still works). Tick **Sensitive** |
 | `MT5_SYMBOL` | Your broker's gold symbol, e.g. `XAUUSD` |
 
 **The owner (tick Production):**
@@ -72,6 +72,25 @@ On the import screen, or later under **Project → Settings → Environment Vari
 You can delete these old trading variables if they're still set: `MAX_ORDER_LOTS`, `MAX_DAILY_LOSS_PERCENT`, `TRADE_PIN`, `MANUAL_PRICE_TOLERANCE`. (Keep, or set again, the three `MT5_*` ones above: the data bridge uses them.)
 
 Changing a variable takes effect on the next deployment: **Deployments → ⋯ → Redeploy**.
+
+### Security checklist (every secret, where it's checked)
+
+Server-only secrets never get a `NEXT_PUBLIC_` prefix (that prefix builds a value into the browser code). Tick **Sensitive** for each in Vercel.
+
+| Variable | What it protects | How it's checked |
+|---|---|---|
+| `SUPABASE_SERVICE_ROLE_KEY` (or `SUPABASE_SECRET_KEY`) | Every database read and write (the server applies sign-in, Premium and tier rules) | Only in `lib/server/*` (`import "server-only"`: a client import fails the build) |
+| `MT5_BRIDGE_SECRET` | The MT5 data bridge. The server calls the bridge (data flows bridge → server); no route accepts prices pushed from outside | Sent as `Authorization: Bearer …` over https; the bridge compares it in constant time (`hmac.compare_digest`, `mt5_bridge/main.py`) and listens on 127.0.0.1 only |
+| `CRON_SECRET` (32+ chars) | `/api/cron/setup-alerts` (the relay's scheduled call) | `Authorization: Bearer …`, `crypto.timingSafeEqual`; 401 otherwise |
+| `TELEGRAM_WEBHOOK_SECRET` (24+ chars) | `/api/telegram/webhook` | `X-Telegram-Bot-Api-Secret-Token`, `crypto.timingSafeEqual`; 401 otherwise. Linking a chat needs a one-time code made by a signed-in Premium account; every send re-checks Premium |
+| `TELEGRAM_BOT_TOKEN` | Sending as the bot | Server only |
+| `FIREBASE_SERVICE_ACCOUNT` | Sending push notifications | Server only |
+| `ADMIN_USER_ID` (recommended) | Pins `/admin` and `/api/admin/*` to one account | `proxy.ts` (cookie session), `app/admin/layout.tsx` and every `/api/admin` route (database check: exact email, confirmed, not banned, this id, live session) |
+| `TRADING_ALLOWED_EMAILS` / `TRADING_ALLOWED_USER_IDS` | The owner's alert broadcast (`/api/notifications/dispatch`) | Database check of the account; the broadcast only sends the server's own running setup (never the client's copy) |
+
+Also in place: rate limits per client IP on every `/api` route and `/admin` (`proxy.ts`, `lib/rate-limit.ts`; 429 with `Retry-After`). They're per server instance; for a global limit add a rate-limit rule in **Vercel → Firewall** (e.g. 300 requests/minute per IP on `/api/*`). Sign-in and sign-up go straight to Supabase Auth, which rate-limits them (Authentication → Rate Limits). Security headers (HSTS with preload, `X-Frame-Options: DENY`, `nosniff`, referrer and permissions policies) come from `lib/security-headers.ts`. Every user- or tier-specific API response is `Cache-Control: private, no-store, no-cache, must-revalidate, proxy-revalidate` with `Vary: Authorization, Cookie` (and `CDN-Cache-Control: no-store` for Vercel's edge).
+
+**Database lockdown (once, then after adding any table):** Supabase → SQL Editor → run `supabase/security-hardening.sql`. It turns on row level security for every table in `public`, removes all access for the browser's keys (`anon`, `authenticated`), drops the old "signed-in users may read signals" policy (it let any free account read open levels around the tiers), stops new tables from getting the default browser grants, and then verifies all of it (it fails with the table's name if anything is still open). Plans live in `app_metadata`, which users can't edit; there is no user-editable profile table.
 
 ## 4. Tell Supabase about the new address
 

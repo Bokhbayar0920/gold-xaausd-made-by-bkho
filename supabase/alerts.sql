@@ -49,3 +49,8 @@ create index if not exists fcm_tokens_user_idx on public.fcm_tokens (user_id);
 
 -- Replaced by fcm_tokens (the earlier version of this file used standard Web Push).
 drop table if exists public.push_subscriptions;
+
+-- Defence in depth: even if row level security were switched off by mistake, the public keys
+-- (anon and authenticated) hold no table privileges. Only the server's secret key reads or writes.
+revoke all on public.alert_log, public.notification_preferences, public.fcm_tokens from anon, authenticated;
+grant all on public.alert_log, public.notification_preferences, public.fcm_tokens to service_role;

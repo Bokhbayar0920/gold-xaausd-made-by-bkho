@@ -103,7 +103,20 @@ class Query {
 const admin = {
   from: (table) => new Query(table),
   auth: {
+    // A live session check: the token's user, if it exists and isn't marked signed out.
+    getUser: async (token) => {
+      const id = /^tok:(.+)$/.exec(token ?? "")?.[1];
+      const user = id ? db.users.get(id) : null;
+      return user && !user.signedOut ? { data: { user }, error: null } : { data: { user: null }, error: { status: 401, message: "invalid token" } };
+    },
     admin: {
+      listUsers: async () => ({ data: { users: [...db.users.values()], total: db.users.size }, error: null }),
+      updateUserById: async (id, attrs) => {
+        const user = db.users.get(id);
+        if (!user) return { data: { user: null }, error: { message: "not found" } };
+        Object.assign(user, attrs);
+        return { data: { user }, error: null };
+      },
       getUserById: async (id) => {
         const user = db.users.get(id);
         return user ? { data: { user }, error: null } : { data: { user: null }, error: { status: 404, message: "not found" } };

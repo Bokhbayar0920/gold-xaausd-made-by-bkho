@@ -17,9 +17,10 @@
 import type { AdminErrorResponse, AdminPlanRequest, AdminPlanResponse } from "@/lib/admin-api";
 import { requireAdminRequest, toAdminRow } from "@/lib/server/admin";
 import { getSupabaseAdmin } from "@/lib/server/supabase-admin";
+import { NO_STORE, readJson } from "@/lib/server/http";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const noStore = { "Cache-Control": "private, no-store", Vary: "Authorization" };
+const noStore = NO_STORE;
 const fail = (status: number, code: AdminErrorResponse["code"], error: string) =>
   Response.json({ error, code } satisfies AdminErrorResponse, { status, headers: noStore });
 
@@ -29,7 +30,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   const { id } = await params;
   if (!UUID.test(id)) return fail(400, "BAD_REQUEST", "Invalid user id.");
-  const body = (await request.json().catch(() => null)) as Partial<AdminPlanRequest> | null;
+  const body = (await readJson(request)) as Partial<AdminPlanRequest> | null;
   const plan = body?.plan;
   if (plan !== "premium" && plan !== "free") return fail(400, "BAD_REQUEST", 'Plan must be "premium" or "free".');
 

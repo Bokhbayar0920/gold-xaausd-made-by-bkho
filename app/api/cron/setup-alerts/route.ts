@@ -27,11 +27,12 @@ import { parseTrades } from "@/lib/server/spot-basis";
 import { getSupabaseAdmin } from "@/lib/server/supabase-admin";
 import { checkTradeLevels, type TradeCheckResult } from "@/lib/server/user-trades";
 import type { ActiveSetup } from "@/lib/signal/setups/types";
+import { NO_STORE, readJson } from "@/lib/server/http";
 
 export const maxDuration = 60;
 
 const SECRET = process.env.CRON_SECRET?.trim() ?? "";
-const noStore = { "Cache-Control": "no-store" };
+const noStore = NO_STORE;
 const fail = (code: string, error: string, status: number) => Response.json({ error, code }, { status, headers: noStore });
 
 function authorized(request: Request): boolean {
@@ -45,7 +46,7 @@ export async function POST(request: Request) {
   if (SECRET.length < 32) return fail("NOT_CONFIGURED", "CRON_SECRET is missing or shorter than 32 characters.", 503);
   if (!authorized(request)) return fail("UNAUTHORIZED", "Wrong or missing secret.", 401);
 
-  const body = (await request.json().catch(() => null)) as { trades?: unknown } | null;
+  const body = (await readJson(request, 512 * 1024)) as { trades?: unknown } | null;
   const trades = parseTrades(body?.trades);
   if (!trades) return fail("BAD_REQUEST", "trades must be an array of [unixMs, price] pairs.", 400);
 

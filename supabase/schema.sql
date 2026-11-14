@@ -177,31 +177,23 @@ create unique index if not exists signals_one_open_per_direction
 
 -- -----------------------------------------------------------------------------
 -- Row level security
--- The server writes with the secret key (service_role bypasses RLS), so no
--- insert/update/delete policies exist: browsers can never write.
--- Only signed-in users may read; anon gets no policy, so it sees zero rows,
--- which keeps the newest open signal's levels behind sign-in.
+-- Server-only: the server reads and writes with the secret key (service_role
+-- bypasses RLS) and applies the Free / Premium rules itself (/api/history,
+-- lib/tier). No policies exist, so the public keys (anon and authenticated,
+-- i.e. any browser, signed in or not) see zero rows and can never write: a
+-- signed-in Free account can't read open levels straight from the database.
 -- -----------------------------------------------------------------------------
 alter table public.signals enable row level security;
 
--- Supabase anonymous sign-ins also get the authenticated role (with
--- is_anonymous = true in the JWT); exclude them so only real accounts read.
--- A missing claim counts as not anonymous.
+-- Removed: the earlier "signed-in users may read" policy (it bypassed the tiers).
 drop policy if exists "signals_select_authenticated" on public.signals;
-create policy "signals_select_authenticated"
-  on public.signals
-  for select
-  to authenticated
-  using (coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) = false);
 
 
 -- -----------------------------------------------------------------------------
 -- Privileges
 -- Supabase grants ALL on new public tables to anon and authenticated by
--- default. Strip that back so the table-level grants match the policy above
--- (defence in depth if RLS is ever disabled by mistake).
--- service_role keeps full access for the server-side recorder.
+-- default. Strip that back (defence in depth if RLS is ever disabled by
+-- mistake). service_role keeps full access for the server-side recorder.
 -- -----------------------------------------------------------------------------
 revoke all on public.signals from anon, authenticated;
-grant select on public.signals to authenticated;
 grant all on public.signals to service_role;

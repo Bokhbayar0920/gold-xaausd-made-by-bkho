@@ -20,8 +20,9 @@ import { getSupabaseAdmin } from "@/lib/server/supabase-admin";
 import { resolveRequestTier } from "@/lib/server/tier";
 import { TIER_RULES, historyCutoff, serializeSignalForTier } from "@/lib/tier/access";
 import { TRACK_RECORD_START, lifetimeStats, normalizeSetupRow, rowToSignal, type LifetimeStats } from "@/lib/track/setup-track";
+import { NO_STORE } from "@/lib/server/http";
 
-const noStore = { "Cache-Control": "private, no-store", Vary: "Authorization, Cookie" };
+const noStore = NO_STORE;
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 200;
 /** The lifetime statistics read every row; once per 30 s per instance is plenty. */

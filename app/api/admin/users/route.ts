@@ -7,9 +7,10 @@
 import type { AdminErrorResponse, AdminUsersResponse } from "@/lib/admin-api";
 import { requireAdminRequest, toAdminRow } from "@/lib/server/admin";
 import { getSupabaseAdmin } from "@/lib/server/supabase-admin";
+import { NO_STORE } from "@/lib/server/http";
 
 const PER_PAGE = 50;
-const noStore = { "Cache-Control": "private, no-store", Vary: "Authorization" };
+const noStore = NO_STORE;
 const fail = (status: number, code: AdminErrorResponse["code"], error: string) =>
   Response.json({ error, code } satisfies AdminErrorResponse, { status, headers: noStore });
 

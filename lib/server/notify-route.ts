@@ -6,8 +6,9 @@ import { isOwner } from "./owner";
 import { fcmConfigured } from "./fcm";
 import { getSupabaseAdmin, verifyRequestUser, type VerifiedUser } from "./supabase-admin";
 import { telegramConfigured } from "./telegram";
+import { NO_STORE } from "./http";
 
-export const noStore = { "Cache-Control": "private, no-store", Vary: "Authorization" };
+export const noStore = NO_STORE;
 export const fail = (code: string, error: string, status: number) => Response.json({ error, code }, { status, headers: noStore });
 export const premiumRequired = () => fail("PREMIUM_REQUIRED", "Trade alerts are a Premium feature.", 403);
 

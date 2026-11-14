@@ -11,6 +11,7 @@
 import type { NotificationSettingsPatch } from "@/lib/notifications-api";
 import { userAllowed } from "@/lib/server/alert-access";
 import { fail, noStore, premiumRequired, readSettings, signedIn } from "@/lib/server/notify-route";
+import { readJson } from "@/lib/server/http";
 
 export async function GET(request: Request) {
   const gate = await signedIn(request);
@@ -21,7 +22,7 @@ export async function GET(request: Request) {
 export async function PATCH(request: Request) {
   const gate = await signedIn(request);
   if ("response" in gate) return gate.response;
-  const body = (await request.json().catch(() => null)) as NotificationSettingsPatch | null;
+  const body = (await readJson(request)) as NotificationSettingsPatch | null;
   const patch: Record<string, unknown> = {};
   if (typeof body?.enabled === "boolean") patch.enabled = body.enabled;
   if (body?.lang === "en" || body?.lang === "mn") patch.lang = body.lang;

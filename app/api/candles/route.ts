@@ -35,8 +35,10 @@ export async function GET(request: Request) {
       },
     });
   } catch (err) {
+    // Yahoo's messages are written for users; anything else (bridge details) stays in the server log.
+    if (!(err instanceof YahooError)) console.error("[candles]", err);
     const status = err instanceof YahooError ? err.status : 502;
-    const message = err instanceof Error ? err.message : "Couldn't load gold candles.";
-    return Response.json({ error: message } satisfies ApiError, { status });
+    const message = err instanceof YahooError ? err.message : "Couldn't load gold candles. Try again in a minute.";
+    return Response.json({ error: message } satisfies ApiError, { status, headers: { "Cache-Control": "no-store" } });
   }
 }

@@ -31,8 +31,9 @@ import { resolveRequestTier } from "@/lib/server/tier";
 import { maybeRecordSignal } from "@/lib/server/track-recorder";
 import { toFullResponse, toPreview } from "@/lib/signal/redact";
 import { YahooError } from "@/lib/yahoo";
+import { noStoreVarying } from "@/lib/server/http";
 
-const VARY = "Authorization, Cookie, X-Account-Balance, X-Risk-Percent";
+const HEADERS = noStoreVarying("X-Account-Balance", "X-Risk-Percent");
 
 export async function GET(request: Request) {
   // Keep the track record current. Runs after the response is sent and
@@ -51,7 +52,7 @@ export async function GET(request: Request) {
     ]);
     const body: SignalResponse = tier === "premium" ? { ...toFullResponse(signal), tier } : { ...toPreview(signal), tier };
     // Varies by user and by the caller's shift, so never shared-cache it.
-    return Response.json(body, { headers: { "Cache-Control": "private, no-store", Vary: VARY } });
+    return Response.json(body, { headers: HEADERS });
   } catch (err) {
     // Market-data errors are written for users; anything else stays in the server log.
     console.error("[signal]", err);
@@ -59,7 +60,7 @@ export async function GET(request: Request) {
     const message = err instanceof YahooError ? err.message : "Couldn't generate the signal right now. Try again in a minute.";
     return Response.json({ error: message } satisfies ApiError, {
       status,
-      headers: { "Cache-Control": "private, no-store", Vary: VARY },
+      headers: HEADERS,
     });
   }
 }
