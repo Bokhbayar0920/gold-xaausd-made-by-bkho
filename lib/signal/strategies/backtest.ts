@@ -7,7 +7,8 @@
  *      (./gates.ts). Charts or direction charts without candles are skipped and listed.
  *   2. Single-count, per strategy: a signal is dropped (and listed with the one it repeats) when
  *        - its id was already counted,
- *        - it reuses a swing pivot, FVG zone or broken structure swing already counted ("same swing level"),
+ *        - it reuses a swing pivot, FVG zone, broken structure swing or order block already counted
+ *          ("same swing level"),
  *        - its swing level has the same price, to the cent, as one counted on that chart and side
  *          within the swing lookback ("same level price"),
  *        - or it comes within `cooldownBars` of that strategy's previous counted signal on the same
@@ -25,6 +26,7 @@ import { DIRECTION_TIMEFRAME, SETUP_RULES } from "../setups/engine";
 import type { SetupSide } from "../setups/types";
 import { scanBosChoch } from "./bos-choch";
 import { scanFvg } from "./fvg";
+import { scanOrderBlock } from "./order-block";
 import { SWEEP_RULES, scanLiquiditySweep } from "./liquidity-sweep";
 import { scanStrictTrend } from "./strict-trend";
 import { STRATEGY_IDS, type ScanInput, type StrategyId, type StrategySignal } from "./types";
@@ -208,6 +210,7 @@ export function runBacktest({ bars, spread = SETUP_RULES.spread, nowSec, strateg
     if (wanted.has("liquidity-sweep")) raw.push(...scanLiquiditySweep(input));
     if (wanted.has("fvg")) raw.push(...scanFvg(input));
     if (wanted.has("bos-choch")) raw.push(...scanBosChoch(input));
+    if (wanted.has("order-block")) raw.push(...scanOrderBlock(input));
   }
 
   const { kept, dropped } = singleCount(
