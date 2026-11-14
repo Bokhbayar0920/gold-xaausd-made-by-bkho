@@ -10,10 +10,10 @@ import type { SetupLevels, SetupPattern, SetupSide } from "../setups/types";
 export const STRICT_PATTERNS = ["flag", "spike-high1", "high2-ema", "false-breakout", "perfect-order"] as const satisfies readonly SetupPattern[];
 export type StrictPattern = (typeof STRICT_PATTERNS)[number];
 
-export type StrategyId = `strict:${StrictPattern}` | "liquidity-sweep" | "fvg" | "bos-choch" | "order-block";
+export type StrategyId = `strict:${StrictPattern}` | "liquidity-sweep" | "fvg" | "bos-choch" | "order-block" | "asian-range-breakout";
 
 /** Every strategy, in report order (also the tie-break when two signals of a composite share a bar). */
-export const STRATEGY_IDS: readonly StrategyId[] = [...STRICT_PATTERNS.map((p) => `strict:${p}` as const), "liquidity-sweep", "fvg", "bos-choch", "order-block"];
+export const STRATEGY_IDS: readonly StrategyId[] = [...STRICT_PATTERNS.map((p) => `strict:${p}` as const), "liquidity-sweep", "fvg", "bos-choch", "order-block", "asian-range-breakout"];
 
 export interface StrategySignal {
   /** `<tf>:<strategy>:<side>:<trigger bar open time>`. */

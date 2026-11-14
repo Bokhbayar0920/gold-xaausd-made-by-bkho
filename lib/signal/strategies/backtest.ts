@@ -7,8 +7,8 @@
  *      (./gates.ts). Charts or direction charts without candles are skipped and listed.
  *   2. Single-count, per strategy: a signal is dropped (and listed with the one it repeats) when
  *        - its id was already counted,
- *        - it reuses a swing pivot, FVG zone, broken structure swing or order block already counted
- *          ("same swing level"),
+ *        - it reuses a swing pivot, FVG zone, broken structure swing, order block or day's Asian
+ *          range (one per chart and UTC date, either side) already counted ("same swing level"),
  *        - its swing level has the same price, to the cent, as one counted on that chart and side
  *          within the swing lookback ("same level price"),
  *        - or it comes within `cooldownBars` of that strategy's previous counted signal on the same
@@ -24,6 +24,7 @@ import { TIMEFRAME_SECONDS, type ChartTimeframe } from "../../candles";
 import type { Candle } from "../../types";
 import { DIRECTION_TIMEFRAME, SETUP_RULES } from "../setups/engine";
 import type { SetupSide } from "../setups/types";
+import { scanAsianRangeBreakout } from "./asian-range-breakout";
 import { scanBosChoch } from "./bos-choch";
 import { scanFvg } from "./fvg";
 import { scanOrderBlock } from "./order-block";
@@ -211,6 +212,7 @@ export function runBacktest({ bars, spread = SETUP_RULES.spread, nowSec, strateg
     if (wanted.has("fvg")) raw.push(...scanFvg(input));
     if (wanted.has("bos-choch")) raw.push(...scanBosChoch(input));
     if (wanted.has("order-block")) raw.push(...scanOrderBlock(input));
+    if (wanted.has("asian-range-breakout")) raw.push(...scanAsianRangeBreakout(input));
   }
 
   const { kept, dropped } = singleCount(

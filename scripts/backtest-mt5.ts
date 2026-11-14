@@ -11,7 +11,7 @@
  * candles only, never the token, and .cache/ is gitignored.
  *
  * Runs lib/signal/strategies/backtest.ts runBacktest on 1m-1D (1W direction only): the 5 Strict Trend
- * patterns, Liquidity Sweep, Fair Value Gap, BOS / CHoCH and Order Block, each strategy
+ * patterns, Liquidity Sweep, Fair Value Gap, BOS / CHoCH, Order Block and Asian Range Breakout, each strategy
  * isolated, single-counted, overlaps linked, and prints the per-strategy, per-chart and dedup /
  * overlap tables. Then an A/B for Liquidity Sweep only, computed here and never written back:
  *   A   the current gates (as in liquidity-sweep.ts): direction ADX > 25 and rising with DI and
@@ -189,6 +189,7 @@ const LABEL: Record<string, string> = {
   fvg: "Fair Value Gap (FVG)",
   "bos-choch": "BOS / CHoCH",
   "order-block": "Order Block",
+  "asian-range-breakout": "Asian Range Breakout",
 };
 const pct = (v: number | null) => (v === null ? "-" : `${(v * 100).toFixed(1)}%`);
 const HEAD = `${"".padEnd(22)}${"setups".padStart(7)}${"wins".padStart(6)}${"losses".padStart(7)}${"open".padStart(6)}${"winRate".padStart(9)}${"netR".padStart(9)}${"PF".padStart(7)}${"overlap".padStart(9)}`;
