@@ -10,10 +10,10 @@ import type { SetupLevels, SetupPattern, SetupSide } from "../setups/types";
 export const STRICT_PATTERNS = ["flag", "spike-high1", "high2-ema", "false-breakout", "perfect-order"] as const satisfies readonly SetupPattern[];
 export type StrictPattern = (typeof STRICT_PATTERNS)[number];
 
-export type StrategyId = `strict:${StrictPattern}` | "liquidity-sweep" | "fvg" | "bos-choch" | "order-block" | "asian-range-breakout";
+export type StrategyId = `strict:${StrictPattern}` | "liquidity-sweep" | "fvg" | "bos-choch" | "order-block" | "asian-range-breakout" | "london-breakout";
 
 /** Every strategy, in report order (also the tie-break when two signals of a composite share a bar). */
-export const STRATEGY_IDS: readonly StrategyId[] = [...STRICT_PATTERNS.map((p) => `strict:${p}` as const), "liquidity-sweep", "fvg", "bos-choch", "order-block", "asian-range-breakout"];
+export const STRATEGY_IDS: readonly StrategyId[] = [...STRICT_PATTERNS.map((p) => `strict:${p}` as const), "liquidity-sweep", "fvg", "bos-choch", "order-block", "asian-range-breakout", "london-breakout"];
 
 export interface StrategySignal {
   /** `<tf>:<strategy>:<side>:<trigger bar open time>`. */
@@ -46,4 +46,6 @@ export interface ScanInput {
   spread: number;
   /** First bar index scanned (default 30, the live engine's floor). */
   from?: number;
+  /** 1H candles, for strategies with a common 1H ATR yardstick (London Breakout). */
+  hourly?: Candle[];
 }
