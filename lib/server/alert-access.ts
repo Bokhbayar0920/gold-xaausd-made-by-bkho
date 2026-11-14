@@ -1,5 +1,6 @@
 /**
- * Who may receive trade alerts (push and Telegram). Server-only.
+ * Who may receive trade alerts (push and Telegram): Premium only (tier === "premium"; Free
+ * accounts use the web dashboard). Server-only.
  *
  *   - Premium users: app_metadata.plan = "premium", granted in /admin;
  *   - the admin account (lib/server/admin-identity.ts, confirmed, ADMIN_USER_ID when set);
@@ -12,17 +13,11 @@
  */
 import "server-only";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
-import { planOf } from "./admin";
-import { isAdminEmail } from "./admin-identity";
-import { isOwnerAccount } from "./owner";
+import { hasPremium } from "./tier";
 
-const ADMIN_USER_ID = process.env.ADMIN_USER_ID?.trim() || null;
-
+/** Instant alerts (Telegram and push) are a Premium feature: the same rule as the dashboard tier (lib/server/tier.ts). */
 export function alertsAllowed(u: User): boolean {
-  if (u.banned_until && Date.parse(u.banned_until) > Date.now()) return false;
-  if (planOf(u) === "premium") return true;
-  const admin = isAdminEmail(u.email) && !!u.email_confirmed_at && !u.is_anonymous && (!ADMIN_USER_ID || u.id === ADMIN_USER_ID);
-  return admin || isOwnerAccount(u);
+  return hasPremium(u);
 }
 
 /** Run `task` over `items`, at most `limit` at a time. */

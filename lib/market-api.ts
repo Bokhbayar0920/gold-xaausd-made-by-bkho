@@ -4,6 +4,8 @@
  */
 import type { ChartTimeframe } from "./candles";
 import type { PreviewSetupState, SetupState } from "./signal/setups/types";
+import type { PlanTier, TieredSignal } from "./tier/access";
+import type { LifetimeStats } from "./track/setup-track";
 import type { DisplayDriver } from "./macro";
 import type { TradingMode } from "./signal/modes";
 import type {
@@ -106,8 +108,14 @@ export interface PreviewSignal extends Omit<FullSignal, "access" | "plan" | "sce
   setups: PreviewSetupState;
 }
 
-/** GET /api/signal?shift=<spot − futures>&spot=<live price>, with an optional Bearer token. */
-export type SignalResponse = FullSignal | PreviewSignal;
+/**
+ * GET /api/signal?shift=<spot − futures>&spot=<live price>, with an optional Bearer token.
+ * Premium gets the full signal; Free (signed out, or a free account) the preview.
+ */
+export type SignalResponse = (FullSignal | PreviewSignal) & {
+  /** Which tier this response was shaped for (lib/tier/access.ts). */
+  tier: PlanTier;
+};
 
 export interface ApiError {
   error: string;
@@ -191,4 +199,26 @@ export interface HistoryResponse {
     totalR: number;
   };
   signals: HistoryEntry[];
+}
+
+/** GET /api/track-record: the Strict Trend setup log (public.setup_signals), shaped by tier. */
+export interface TrackRecordResponse {
+  tier: PlanTier;
+  rules: { freeDelayMinutes: number; freeHistoryDays: number };
+  /** When recording started (setups before it aren't in the log). */
+  since: string;
+  /** Which prices the levels are in, e.g. "MT5:XAUUSD". */
+  priceBasis: string;
+  /** Lifetime statistics over every recorded setup, wins and losses alike. The same for every tier. */
+  stats: LifetimeStats;
+  /** Individual setups, newest first. Free: the last `rules.freeHistoryDays` days; Premium: the whole archive (paged). */
+  signals: TieredSignal[];
+  /** Pass as `?before=` for the next (older) page (an opaque cursor); null when there's nothing older for this tier. */
+  nextBefore: string | null;
+}
+
+/** GET /api/tier: the caller's plan (display only; tiered routes decide it again themselves). */
+export interface TierResponse {
+  tier: PlanTier;
+  signedIn: boolean;
 }

@@ -10,15 +10,16 @@
  *                      connected only while the broker's price is down
  *   useSignal      ->  verdict, levels, scenario models, evidence, reasoning
  *                      (/api/signal: rules engine over candles + macro + calendar).
- *                      Signed out, the server sends a preview with no levels.
- *   useTrackRecord ->  past signals and win rate (/api/history, Supabase)
+ *                      Free (signed out or no Premium): the server sends a preview with no levels.
+ *   useSetupTrack  ->  the public Strict Trend track record (/api/track-record, Supabase), by tier
  *   lib/risk.ts    ->  re-prices every scenario on each live tick
  *
  * Layout: one terminal frame. Panels tile edge to edge on a 1px grid, so
  * the hairline gaps between them are the only borders. On mobile the
  * order changes so the "what if" answer comes before the chart.
  */
-import { TriangleAlert } from "lucide-react";
+import { Info, TriangleAlert } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useI18n } from "@/components/i18n/LanguageProvider";
@@ -28,7 +29,10 @@ import { useLivePrice } from "@/hooks/useLivePrice";
 import { useNow } from "@/hooks/useNow";
 import { useSignal } from "@/hooks/useSignal";
 import { useSpotBasis } from "@/hooks/useSpotBasis";
-import { useTrackRecord } from "@/hooks/useTrackRecord";
+import { useSetupTrack } from "@/hooks/useSetupTrack";
+import { DevTierSwitch } from "@/components/dev/DevTierSwitch";
+import { RiskDisclaimer } from "@/components/legal/RiskDisclaimer";
+import { TIER_RULES } from "@/lib/tier/access";
 import { dayStats, shiftCandles } from "@/lib/candles";
 import { useSavedTrades } from "@/hooks/useSavedTrades";
 import { useSetupAlerts } from "@/hooks/useSetupAlerts";
@@ -51,7 +55,7 @@ import { ScenarioSection, type LotSize, type ScenarioResults } from "./ScenarioS
 import type { ChartLevels } from "./PriceChart";
 import { TechnicalEvidence } from "./TechnicalEvidence";
 import { TickerBar } from "./TickerBar";
-import { TrackRecordPanel } from "./TrackRecordPanel";
+import { SetupTrackRecord } from "./SetupTrackRecord";
 import { DEFAULT_MODE, isTradingMode, type TradingMode } from "@/lib/signal/modes";
 import { DEFAULT_STRATEGY, isStrategy, type Strategy } from "@/lib/signal/strategy";
 import type { ActiveSetup, PreviewSetupState, SetupInfo, SetupState } from "@/lib/signal/setups/types";
@@ -114,7 +118,7 @@ export default function Dashboard() {
   const now = useNow(30_000);
   const { getAccessToken, userId, status: authStatus } = useAuth();
   const { t, lang } = useI18n();
-  const trackRecord = useTrackRecord(getAccessToken, userId);
+  const { state: trackRecord, loadMore: loadMoreTrack } = useSetupTrack(getAccessToken, userId);
   const [lots, setLots] = useState<LotSize>(0.1);
   // The dashboard renders client-only, so reading the saved mode in the initializer is safe.
   const [mode, setMode] = useState<TradingMode>(readMode);
@@ -158,9 +162,11 @@ export default function Dashboard() {
   const { priceAt } = live;
   const signal = useSignal(delta, { getSpot: () => priceAt(Date.now(), 120_000), getAccessToken, userId, mode, strategy, sizing });
 
+  // Signed in (any plan): the alert settings panel exists (it shows the upgrade prompt on Free).
+  // The full signal (levels, gates) only reaches Premium: that's `access === "full"`.
+  const signedIn = authStatus === "signed-in";
   // The verdict's setup, straight from the server on every refresh: nothing is pinned on this
   // device, so a newer setup shows (and rings) as soon as the engine reports it.
-  const signedIn = signal.status === "ready" && signal.data.access === "full";
   const current: ActiveSetup | null = signal.status === "ready" && signal.data.access === "full" ? signal.data.setups.setup : null;
   // The device lock is gone: drop what older versions saved for it.
   useEffect(() => {
@@ -254,7 +260,16 @@ export default function Dashboard() {
   return (
     <main className="mx-auto max-w-[1680px] p-2 sm:p-4">
       <h1 className="sr-only">XAU/USD signal and risk dashboard</h1>
-      <SiteNav alertsAvailable={signedIn} />
+      <SiteNav alertsAvailable={signedIn} tier={signal.data.tier} />
+      {signal.data.tier === "free" && (
+        <p role="status" className="mb-2 flex flex-wrap items-start gap-x-2 gap-y-1 rounded-lg border border-info/30 bg-info/10 px-3 py-2 text-xs text-fg-2 sm:mb-3">
+          <Info aria-hidden className="mt-0.5 size-3.5 shrink-0 text-info" />
+          <span className="min-w-0 flex-1">{t.tier.freeBanner(TIER_RULES.freeDelayMinutes)}</span>
+          <Link href="/pricing" className="font-semibold text-fg underline-offset-2 hover:underline">
+            {t.tier.upgrade}
+          </Link>
+        </p>
+      )}
       {backupData && (
         <p role="status" className="mb-2 flex items-start gap-2 rounded-lg border border-risk/40 bg-risk/10 px-3 py-2 text-xs text-risk sm:mb-3">
           <TriangleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
@@ -307,7 +322,7 @@ export default function Dashboard() {
           levels={calcPlan ?? (current ? current.levels : null)}
           levelsSource={calcPlan ? "calculator" : current ? "setup" : null}
           headerExtra={signedIn ? <AlertToggle alerts={alerts} /> : undefined}
-          levelsNote={!full ? t.chart.signInLevels : current ? null : t.chart.waitNoLevels}
+          levelsNote={!full ? (signedIn ? t.tier.lockedLevels(TIER_RULES.freeDelayMinutes) : t.chart.signInLevels) : current ? null : t.chart.waitNoLevels}
           hourly={hourly}
           shift={delta ?? 0}
           historyStatus={history.status}
@@ -365,8 +380,8 @@ export default function Dashboard() {
           className="order-2 lg:order-3 lg:col-span-12"
         />
 
-        {/* 4. How past calls played out */}
-        <TrackRecordPanel state={trackRecord} className="order-5 lg:col-span-12" />
+        {/* 4. How past calls played out: the public, unedited Strict Trend record */}
+        <SetupTrackRecord state={trackRecord} onLoadMore={loadMoreTrack} className="order-5 lg:col-span-12" />
 
         {/* 5. The evidence */}
         <TechnicalEvidence score={score} signals={technicals} className="order-6 lg:col-span-12 xl:col-span-7" />
@@ -378,6 +393,12 @@ export default function Dashboard() {
           className="order-8 lg:col-span-12"
         />
       </div>
+
+      {/* What this is (analytics, not advice), the risk, and the user's own regulatory duty. */}
+      <footer className="mt-3 space-y-3">
+        <RiskDisclaimer />
+        <DevTierSwitch />
+      </footer>
     </main>
   );
 }

@@ -5,16 +5,18 @@
  * The signal track record. Brings open signals up to date against the
  * latest candles (at most once a minute per server instance), then returns
  * the win rate and the most recent signals. Everyone sees the stats and
- * outcomes; only signed-in users see each signal's prices.
+ * outcomes. Prices follow the tier (lib/server/tier.ts): Premium sees every
+ * signal's prices, Free only those of signals that have finished.
  *
  * Win rate = wins / (wins + losses). Pending, running and expired signals
  * don't count. See lib/track-record.ts for the scoring rules.
  */
 import type { ApiError, HistoryEntry, HistoryResponse } from "@/lib/market-api";
 import { GOLD_TICKER } from "@/lib/server/market-data";
-import { getSupabaseAdmin, verifyRequestUser } from "@/lib/server/supabase-admin";
+import { getSupabaseAdmin } from "@/lib/server/supabase-admin";
+import { resolveRequestTier } from "@/lib/server/tier";
 import { resolveOpenSignals } from "@/lib/server/track-recorder";
-import { normalizeRow, trackStats, type SignalRow } from "@/lib/track-record";
+import { isOpen, normalizeRow, trackStats, type SignalRow } from "@/lib/track-record";
 
 /** Rows used for the stats, newest first. */
 const STATS_WINDOW = 500;
@@ -25,7 +27,7 @@ const PUBLIC_CACHE_MS = 60_000;
 
 let publicCache: { at: number; body: HistoryResponse } | null = null;
 
-const noStore = { "Cache-Control": "private, no-store", Vary: "Authorization" };
+const noStore = { "Cache-Control": "private, no-store", Vary: "Authorization, Cookie" };
 
 export async function GET(request: Request) {
   const admin = getSupabaseAdmin();
@@ -37,8 +39,8 @@ export async function GET(request: Request) {
   }
 
   try {
-    const user = await verifyRequestUser(request);
-    if (!user && publicCache && Date.now() - publicCache.at < PUBLIC_CACHE_MS) {
+    const premium = (await resolveRequestTier(request)).tier === "premium";
+    if (!premium && publicCache && Date.now() - publicCache.at < PUBLIC_CACHE_MS) {
       return Response.json(publicCache.body, { headers: noStore });
     }
 
@@ -63,7 +65,8 @@ export async function GET(request: Request) {
       outcome: r.outcome_status,
       resolvedAt: r.resolved_at,
       rMultiple: r.r_multiple,
-      ...(user
+      // Free: a running signal's prices stay out of the response; a finished one's are shown.
+      ...(premium || !isOpen(r.outcome_status)
         ? {
             levels: {
               entryLow: r.entry_low,
@@ -79,13 +82,13 @@ export async function GET(request: Request) {
     });
 
     const body: HistoryResponse = {
-      access: user ? "full" : "preview",
+      access: premium ? "full" : "preview",
       // The latest record's prices: "MT5:XAUUSD" (broker data) or "GC=F" (futures, older or backup records).
       priceBasis: rows[0]?.price_basis ?? GOLD_TICKER,
       stats: trackStats(rows),
       signals: rows.slice(0, LIST_SIZE).map(toEntry),
     };
-    if (!user) publicCache = { at: Date.now(), body };
+    if (!premium) publicCache = { at: Date.now(), body };
     return Response.json(body, { headers: noStore });
   } catch (err) {
     // Details go to the server log; the browser gets a plain message.

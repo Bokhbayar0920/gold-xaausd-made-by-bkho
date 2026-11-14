@@ -95,7 +95,16 @@ Do the same check for the owner's email in `TRADING_ALLOWED_EMAILS`, and put tha
 ## 5. Check it
 
 - Open `https://<your-project>.vercel.app`: the price ticks and a verdict appears.
-- Sign in: the levels and the risk panel appear.
+- Sign in with a Premium account: the levels and the risk panel appear (a Free account sees the delayed view).
+
+## Free vs Premium and the public track record
+
+Two plans (`lib/tier/access.ts`). **Free** (signed out, or an account without Premium) sees that a setup fired, its direction, pattern and timeframe alignment; its entry, stop, target and R:R are left out of the server's response until the setup closes or 45 minutes pass, and the per-timeframe breakdown is Premium only. **Premium** (`app_metadata.plan = "premium"`, set in `/admin`; also the admin and the site owner) gets every setup at once, plus Telegram and push alerts.
+
+1. Supabase → **SQL Editor** → paste all of `supabase/setup-signals.sql` → **Run** (safe to re-run). It creates `setup_signals`, the Strict Trend setup log behind the dashboard's "100% Verified & Unedited Track Record". A database trigger makes it append-only: rows can't be deleted, and a recorded setup can only change once, from open to win or loss. Until it exists, `/api/track-record` answers 503 with this instruction.
+2. Setups are recorded only from the broker's MT5 data (never on the Yahoo backup), by the server itself, from `TRACK_RECORD_START` (`lib/track/setup-track.ts`) on.
+3. Optional, `/pricing`: `NEXT_PUBLIC_PREMIUM_PRICE_MONTHLY` and `NEXT_PUBLIC_PREMIUM_PRICE_ANNUAL` (US dollars; defaults 29 and 290), and `NEXT_PUBLIC_PREMIUM_CHECKOUT_URL_MONTHLY` / `_ANNUAL` (an `https://` checkout link). Without checkout links the Premium button says checkout opens soon. A payment provider's webhook must set the account's `app_metadata.plan` to `"premium"` (`lib/server/tier.ts`, `subscriptionPremium`).
+4. Development only: the cookie `gd_preview_tier=free|premium` (the "Dev preview tier" switch in the dashboard footer of `next dev`) previews either plan. Production ignores it.
 
 ## Trade alerts (optional)
 

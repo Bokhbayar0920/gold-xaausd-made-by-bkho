@@ -1004,6 +1004,111 @@ const en = {
     rangeSell: "Price turned down at the top of a sideways range. Range trades are less selective than trend trades: keep the size small and always set the 'Stop loss', because ranges do break.",
   },
 
+  tier: {
+    free: "Free",
+    premium: "Premium",
+    upgrade: "Upgrade to Premium",
+    seePlans: "See plans",
+    plansLink: "Plans",
+    lockedLevels: (min: number) =>
+      `Live entry, stop loss and take profit are Premium. On Free they're revealed in the track record once the setup closes or after ${min} minutes.`,
+    lockedBreakdown: "The per-timeframe breakdown (ADX, trend and strength on every chart) is a Premium feature.",
+    freeBanner: (min: number) =>
+      `Free plan: you see that a setup fired; its levels unlock after it closes or ${min} minutes, and the full track record is public. Premium gets every setup instantly, with alerts.`,
+    delayedCard: (min: number, time: string) => `Delayed (Free) · levels unlock after close or ${min}m (by ${time} UTC)`,
+    devPreview: "Dev preview tier (not in production)",
+    devAuto: "Account",
+  },
+
+  verified: {
+    title: "Strict Trend track record",
+    badge: "100% Verified & Unedited Track Record",
+    badgeNote:
+      "Every Strict Trend setup the engine triggers is logged by the server from broker data and scored on the same data. The log is append-only: setups can't be edited or deleted, and losses count like wins.",
+    since: (date: string) => `Recording since ${date}`,
+    loading: "Loading the track record…",
+    totalSetups: "Setups",
+    winRate: "Win rate",
+    winsLosses: (w: number, l: number) => `${w} wins, ${l} losses`,
+    noneClosed: "None closed yet",
+    netR: "Net result",
+    netRNote: "Sum of closed setups, in R",
+    profitFactor: "Profit factor",
+    profitFactorNote: "R won ÷ R lost",
+    noLossesYet: "No losses yet",
+    open: "Running",
+    openNote: "Stop or target not touched yet",
+    statsNote:
+      "Lifetime statistics over every recorded setup, the same on every plan. A win scores the setup's reward-to-risk (spread included), a loss −1R; a bar touching both counts as a loss. Past results don't predict future results.",
+    caption: "Recorded setups, newest first",
+    detected: "Detected (UTC)",
+    setup: "Setup",
+    alignment: "Alignment",
+    levels: "Entry / SL / TP",
+    rr: "R:R",
+    status: "Status",
+    result: "Result",
+    statusName: { open: "Running", delayed: "Delayed (Free)", closed: "Closed" } satisfies Record<"open" | "delayed" | "closed", string>,
+    outcome: { OPEN: "Open", WIN: "Win", LOSS: "Loss" } satisfies Record<"OPEN" | "WIN" | "LOSS", string>,
+    unlocks: (time: string) => `Unlocks by ${time} UTC`,
+    historyNote: (days: number) =>
+      `Free shows the last ${days} days of individual setups. The lifetime statistics above cover every setup ever recorded.`,
+    loadMore: "Load older setups",
+    empty: "No setup recorded yet. Setups are logged from the broker's live data as they trigger.",
+    breakdownTitle: "8-timeframe breakdown at the trigger",
+    basis: (b: string) => `Prices: ${b}`,
+    alignedHelp: "Charts (of 8) whose leading DI and side of the 20 EMA point the setup's way at the trigger.",
+  },
+
+  plans: {
+    title: "Gold Desk plans",
+    subtitle:
+      "Two plans, one engine and one public track record. Premium receives every Strict Trend setup the moment it triggers.",
+    monthly: "Monthly",
+    annual: "Annual",
+    save: (pct: number) => `Save ${pct}%`,
+    perMonth: "/ month",
+    perYear: "/ year",
+    annualEquivalent: (monthly: string) => `${monthly} a month, billed yearly`,
+    freeName: "Free",
+    freeTagline: "Delayed setups and the complete public track record.",
+    premiumName: "Premium",
+    premiumTagline: "Every setup in real time, with Telegram and push alerts.",
+    yourPlan: "Your plan",
+    createFree: "Create free account",
+    openDashboard: "Open the dashboard",
+    getPremium: "Get Premium",
+    checkoutSoon: "Checkout opens soon",
+    checkoutSoonNote: "Online checkout isn't connected yet. Until it is, Premium is activated by the Gold Desk team.",
+    compareTitle: "Free vs Premium",
+    feature: "Feature",
+    rows: [
+      { label: "Signal delivery", free: "30–60 min delayed", premium: "Instant, 0.1s real-time" },
+      { label: "Notifications (Push / Telegram)", free: "None", premium: "Instant alert on every signal" },
+      { label: "SL / TP / R:R levels", free: "Revealed after signal closes", premium: "Ready immediately at open" },
+      { label: "Timeframe details", free: "\"8/8 Aligned\" summary only", premium: "Full 8-timeframe technical & macro breakdown" },
+      { label: "Signal history", free: "Last 7 days (+ full lifetime P&L stats)", premium: "Complete historical archive & analytics" },
+      { label: "Platform access", free: "Web", premium: "Web, Telegram Bot & App" },
+    ],
+    sameEngine:
+      "Both plans see the same setups from the same engine (5 Strict Trend setups, 8 timeframes, reward at least 2× risk). Premium changes when you see them, not what they are.",
+    back: "Back to the dashboard",
+  },
+
+  legal: {
+    title: "Risk & jurisdiction notice",
+    tool:
+      "Gold Desk is an automated technical market-structure and price-action analytics tool. It is not personalized financial or investment advice, and nothing on it is a recommendation to buy or sell any instrument.",
+    risk:
+      "Trading XAUUSD (gold), especially with leverage, carries substantial risk and can lose more than your deposit. Past results, including this track record, do not guarantee future results.",
+    jurisdiction:
+      "You are responsible for deciding whether trading is appropriate for you and for complying with the financial laws and regulations of your country.",
+    short:
+      "Gold Desk is an automated technical analytics tool, not financial advice. Trading XAUUSD carries substantial risk. You are responsible for complying with your local regulations.",
+    ack: "I understand that Gold Desk is an analytics tool, not financial advice, that trading XAUUSD carries substantial risk, and that I'm responsible for complying with my local regulations.",
+    telegramFooter: "Automated technical analytics, not financial advice. Trading XAUUSD carries substantial risk.",
+  },
+
   tip: {
     label: (term: string) => `What is ${term}?`,
     conviction: "The size of the direction score: |points| out of 100. 0 = no lean, 100 = every input fully on one side.",
@@ -1999,6 +2104,110 @@ const mn: Dict = {
     sell: "Систем унах хандлагыг харж байна. Хэрэв та 'Зарах' үйлдэл хийхээр шийдсэн бол, хэмжээгээ (Lot) багаар сонгож, заавал 'Stop loss' тавиарай.",
     rangeBuy: "Үнэ хажуу тийш хүрээний доод хэсгээс ойсон байна. Хүрээний арилжаа чиг хандлагын арилжаанаас бага сонгомол: хэмжээгээ бага байлгаж, заавал 'Stop loss' тавиарай, учир нь хүрээ эвдэрдэг.",
     rangeSell: "Үнэ хажуу тийш хүрээний дээд хэсгээс буцсан байна. Хүрээний арилжаа чиг хандлагын арилжаанаас бага сонгомол: хэмжээгээ бага байлгаж, заавал 'Stop loss' тавиарай, учир нь хүрээ эвдэрдэг.",
+  },
+
+  tier: {
+    free: "Үнэгүй",
+    premium: "Премиум",
+    upgrade: "Премиум руу шилжих",
+    seePlans: "Багцуудыг харах",
+    plansLink: "Багцууд",
+    lockedLevels: (min: number) =>
+      `Шууд орох, алдагдал зогсоох, ашиг авах түвшин нь Премиум. Үнэгүй багцад сетап хаагдсаны дараа эсвэл ${min} минутын дараа түүхэн бүртгэлд нээгдэнэ.`,
+    lockedBreakdown: "Цагийн хүрээ тус бүрийн задаргаа (график бүрийн ADX, тренд, хүч) нь Премиум боломж.",
+    freeBanner: (min: number) =>
+      `Үнэгүй багц: сетап үүссэнийг харна; түвшин нь хаагдсаны дараа эсвэл ${min} минутын дараа нээгдэнэ, бүрэн бүртгэл нээлттэй. Премиум бүх сетапыг шууд, мэдэгдэлтэй авна.`,
+    delayedCard: (min: number, time: string) => `Хоцрогдолтой (Үнэгүй) · түвшин хаагдсаны дараа эсвэл ${min} минутад нээгдэнэ (${time} UTC гэхэд)`,
+    devPreview: "Хөгжүүлэлтийн түвшин (production-д байхгүй)",
+    devAuto: "Бүртгэл",
+  },
+
+  verified: {
+    title: "Strict Trend-ийн түүхэн бүртгэл",
+    badge: "100% Баталгаатай, засваргүй бүртгэл",
+    badgeNote:
+      "Хөдөлгүүрийн үүсгэсэн Strict Trend сетап бүрийг сервер брокерын өгөгдлөөр бүртгэж, мөн тэр өгөгдлөөр дүгнэнэ. Бүртгэлд зөвхөн нэмэгдэнэ: сетапыг засах, устгах боломжгүй, алдагдал ашигтай адил тоологдоно.",
+    since: (date: string) => `${date}-аас хойш бүртгэж байна`,
+    loading: "Бүртгэлийг ачаалж байна…",
+    totalSetups: "Сетап",
+    winRate: "Амжилтын хувь",
+    winsLosses: (w: number, l: number) => `${w} ашиг, ${l} алдагдал`,
+    noneClosed: "Хаагдсан сетап алга",
+    netR: "Цэвэр үр дүн",
+    netRNote: "Хаагдсан сетапуудын нийлбэр, R-ээр",
+    profitFactor: "Ашгийн коэффициент",
+    profitFactorNote: "Олсон R ÷ алдсан R",
+    noLossesYet: "Алдагдал хараахан алга",
+    open: "Явж буй",
+    openNote: "Зогсоох эсвэл зорилтод хүрээгүй",
+    statsNote:
+      "Бүртгэгдсэн бүх сетапын нийт статистик, бүх багцад ижил. Ашиг нь сетапын ашиг/эрсдэлийн харьцаагаар (спред орсон), алдагдал −1R; хоёуланд нь хүрсэн лаа алдагдлаар тоологдоно. Өнгөрсөн үр дүн ирээдүйг баталгаажуулахгүй.",
+    caption: "Бүртгэгдсэн сетапууд, шинэ нь эхэндээ",
+    detected: "Илэрсэн (UTC)",
+    setup: "Сетап",
+    alignment: "Нийцэл",
+    levels: "Орох / SL / TP",
+    rr: "R:R",
+    status: "Төлөв",
+    result: "Үр дүн",
+    statusName: { open: "Явж буй", delayed: "Хоцрогдолтой (Үнэгүй)", closed: "Хаагдсан" },
+    outcome: { OPEN: "Нээлттэй", WIN: "Ашиг", LOSS: "Алдагдал" },
+    unlocks: (time: string) => `${time} UTC гэхэд нээгдэнэ`,
+    historyNote: (days: number) =>
+      `Үнэгүй багц сүүлийн ${days} хоногийн сетапыг тус бүрээр харуулна. Дээрх нийт статистик бүртгэгдсэн бүх сетапыг хамарна.`,
+    loadMore: "Өмнөх сетапуудыг ачаалах",
+    empty: "Одоогоор сетап бүртгэгдээгүй. Сетапууд үүсэх үедээ брокерын шууд өгөгдлөөс бүртгэгдэнэ.",
+    breakdownTitle: "Үүсэх үеийн 8 цагийн хүрээний задаргаа",
+    basis: (b: string) => `Үнэ: ${b}`,
+    alignedHelp: "Үүсэх үед тэргүүлэх DI болон 20 EMA-ын аль талд байгаа нь сетапын чиглэлтэй нийцсэн графикийн тоо (8-аас).",
+  },
+
+  plans: {
+    title: "Gold Desk багцууд",
+    subtitle: "Хоёр багц, нэг хөдөлгүүр, нэг нээлттэй бүртгэл. Премиум бүх Strict Trend сетапыг үүссэн даруйд нь авна.",
+    monthly: "Сар бүр",
+    annual: "Жилээр",
+    save: (pct: number) => `${pct}% хэмнэнэ`,
+    perMonth: "/ сар",
+    perYear: "/ жил",
+    annualEquivalent: (monthly: string) => `Сард ${monthly}, жилээр төлнө`,
+    freeName: "Үнэгүй",
+    freeTagline: "Хоцрогдолтой сетапууд ба бүрэн нээлттэй түүхэн бүртгэл.",
+    premiumName: "Премиум",
+    premiumTagline: "Бүх сетап бодит цагт, Telegram болон push мэдэгдэлтэй.",
+    yourPlan: "Таны багц",
+    createFree: "Үнэгүй бүртгүүлэх",
+    openDashboard: "Самбар руу очих",
+    getPremium: "Премиум авах",
+    checkoutSoon: "Төлбөр удахгүй нээгдэнэ",
+    checkoutSoonNote: "Онлайн төлбөр хараахан холбогдоогүй. Тэр болтол Премиумыг Gold Desk баг идэвхжүүлнэ.",
+    compareTitle: "Үнэгүй ба Премиум",
+    feature: "Боломж",
+    rows: [
+      { label: "Дохио хүргэлт", free: "30–60 минут хоцрогдолтой", premium: "Шууд, 0.1с бодит цагт" },
+      { label: "Мэдэгдэл (Push / Telegram)", free: "Байхгүй", premium: "Дохио бүрт шууд мэдэгдэл" },
+      { label: "SL / TP / R:R түвшин", free: "Дохио хаагдсаны дараа нээгдэнэ", premium: "Нээгдэх үед шууд бэлэн" },
+      { label: "Цагийн хүрээний дэлгэрэнгүй", free: "Зөвхөн \"8/8 нийцсэн\" товчоо", premium: "8 цагийн хүрээний бүрэн техник ба макро задаргаа" },
+      { label: "Дохионы түүх", free: "Сүүлийн 7 хоног (+ нийт ашиг/алдагдлын статистик)", premium: "Бүрэн түүхэн архив ба аналитик" },
+      { label: "Хандах платформ", free: "Веб", premium: "Веб, Telegram бот ба апп" },
+    ],
+    sameEngine:
+      "Хоёр багц нэг хөдөлгүүрийн ижил сетапуудыг харна (Strict Trend-ийн 5 сетап, 8 цагийн хүрээ, ашиг нь эрсдэлээс дор хаяж 2 дахин). Премиум нь юуг биш, хэзээ харахыг өөрчилнө.",
+    back: "Самбар руу буцах",
+  },
+
+  legal: {
+    title: "Эрсдэл ба харьяаллын анхааруулга",
+    tool:
+      "Gold Desk бол зах зээлийн бүтэц, үнийн хөдөлгөөнийг автоматаар шинжилдэг техник аналитик хэрэгсэл. Энэ нь хувь хүнд зориулсан санхүү, хөрөнгө оруулалтын зөвлөгөө биш бөгөөд аливаа хэрэгслийг авах, зарах санал биш.",
+    risk:
+      "XAUUSD (алт)-ийн арилжаа, ялангуяа хөшүүрэгтэй үед, их эрсдэлтэй бөгөөд хадгаламжаасаа илүү алдах боломжтой. Энэ бүртгэл зэрэг өнгөрсөн үр дүн ирээдүйн үр дүнг баталгаажуулахгүй.",
+    jurisdiction:
+      "Арилжаа танд тохирох эсэхийг шийдэх, өөрийн улсын санхүүгийн хууль тогтоомжийг дагаж мөрдөх нь таны үүрэг.",
+    short:
+      "Gold Desk бол автомат техник аналитик хэрэгсэл, санхүүгийн зөвлөгөө биш. XAUUSD-ийн арилжаа их эрсдэлтэй. Орон нутгийн зохицуулалтыг дагаж мөрдөх нь таны үүрэг.",
+    ack: "Gold Desk бол санхүүгийн зөвлөгөө биш, аналитик хэрэгсэл гэдгийг, XAUUSD-ийн арилжаа их эрсдэлтэйг, орон нутгийн зохицуулалтыг дагах нь миний үүрэг гэдгийг ойлгож байна.",
+    telegramFooter: "Автомат техник аналитик, санхүүгийн зөвлөгөө биш. XAUUSD-ийн арилжаа их эрсдэлтэй.",
   },
 
   tip: {

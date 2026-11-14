@@ -73,7 +73,10 @@ export function PendingSetups({ setups, price, tradeRunning, filter, onFilter, c
       {count === 0 ? (
         <div className="rounded-xl border border-dashed border-line px-4 py-6 text-center">
           <p className="text-sm text-fg-2">{a.pendingEmpty}</p>
-          <p className="mx-auto mt-1 max-w-md text-xs text-fg-3">{anyTrend ? a.noPattern : a.noTrend}</p>
+          {/* Free: no per-chart readings were sent, so don't claim "no trend". */}
+          {!("gatesLocked" in setups && setups.gatesLocked) && (
+            <p className="mx-auto mt-1 max-w-md text-xs text-fg-3">{anyTrend ? a.noPattern : a.noTrend}</p>
+          )}
         </div>
       ) : pending.length === 0 ? (
         <p className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-sm text-fg-3">

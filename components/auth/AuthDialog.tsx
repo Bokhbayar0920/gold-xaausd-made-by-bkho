@@ -2,6 +2,8 @@
 
 import { LoaderCircle, MailCheck, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
+import { useI18n } from "@/components/i18n/LanguageProvider";
+import { RiskDisclaimer } from "@/components/legal/RiskDisclaimer";
 import { cn } from "@/lib/cn";
 import { useAuth, type AuthMode } from "./AuthProvider";
 
@@ -18,7 +20,10 @@ export function AuthDialog({ initialMode, onClose }: { initialMode: AuthMode; on
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmSent, setConfirmSent] = useState(false);
-  const ids = { title: useId(), email: useId(), password: useId(), error: useId() };
+  // Sign-up only: the risk and jurisdiction notice must be acknowledged before an account is created.
+  const [ack, setAck] = useState(false);
+  const { t } = useI18n();
+  const ids = { title: useId(), email: useId(), password: useId(), error: useId(), ack: useId() };
 
   useEffect(() => {
     const dialog = ref.current;
@@ -38,6 +43,11 @@ export function AuthDialog({ initialMode, onClose }: { initialMode: AuthMode; on
       const { error } = await signIn(email.trim(), password);
       setError(error);
     } else {
+      if (!ack) {
+        setError(t.legal.ack);
+        setBusy(false);
+        return;
+      }
       const { error, needsConfirmation } = await signUp(email.trim(), password);
       setError(error);
       if (!error && needsConfirmation) setConfirmSent(true);
@@ -92,8 +102,8 @@ export function AuthDialog({ initialMode, onClose }: { initialMode: AuthMode; on
           <>
             <p className="mt-1 text-sm text-fg-2">
               {isSignUp
-                ? "Free. Unlocks the exact entry, stop and target levels and the full track record."
-                : "See the exact entry, stop and target levels."}
+                ? "Free plan: delayed setups, levels revealed after each setup closes, and the full public track record. Premium adds real-time levels and alerts."
+                : "Sign in to your Gold Desk plan."}
             </p>
 
             <form onSubmit={submit} className="mt-5 space-y-4" noValidate={false}>
@@ -129,6 +139,23 @@ export function AuthDialog({ initialMode, onClose }: { initialMode: AuthMode; on
                 />
               </div>
 
+              {isSignUp && (
+                <div className="space-y-2 rounded-md border border-line bg-canvas/60 p-3">
+                  <RiskDisclaimer variant="compact" />
+                  <label htmlFor={ids.ack} className="flex items-start gap-2 text-xs leading-relaxed text-fg-2">
+                    <input
+                      id={ids.ack}
+                      type="checkbox"
+                      required
+                      checked={ack}
+                      onChange={(e) => setAck(e.target.checked)}
+                      className="mt-0.5 size-4 shrink-0 accent-[var(--color-fg)]"
+                    />
+                    <span>{t.legal.ack}</span>
+                  </label>
+                </div>
+              )}
+
               {error && (
                 <p id={ids.error} role="alert" className="text-sm text-bear">
                   {error}
@@ -137,10 +164,10 @@ export function AuthDialog({ initialMode, onClose }: { initialMode: AuthMode; on
 
               <button
                 type="submit"
-                disabled={busy}
+                disabled={busy || (isSignUp && !ack)}
                 className={cn(
                   "flex w-full items-center justify-center gap-2 rounded-md bg-fg py-2 text-sm font-semibold text-canvas",
-                  busy ? "opacity-70" : "hover:bg-fg/90",
+                  busy || (isSignUp && !ack) ? "opacity-70" : "hover:bg-fg/90",
                 )}
               >
                 {busy && <LoaderCircle aria-hidden className="size-4 motion-safe:animate-spin" />}

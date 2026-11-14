@@ -1,18 +1,31 @@
 /**
- * Access control for the signal. Signed-out visitors get a preview built
- * here on the server: the call, score and evidence stay, every exact level
- * goes. Hiding levels only in the UI would still ship them to the browser.
+ * Access control for the signal, by tier (lib/tier/access.ts). Premium gets the full signal; Free
+ * (signed out, or a free account) gets a preview built here on the server: the call, score and
+ * evidence stay, every exact level and the per-timeframe gate readings go. Hiding them only in the
+ * UI would still ship them to the browser. Free sees each setup's levels later, in the track record
+ * (/api/track-record), once it closes or the delay passes.
  */
 import type { FullSignal, PreviewSignal } from "../market-api";
+import type { Confidence } from "./setups/types";
 
-/** Signed-in view: everything except the preview text it doesn't need. */
+/** A range setup's checklist without its "room" reading, which is the live reward-to-risk ratio. */
+const publicConfidence = (c: Confidence | undefined): Confidence | undefined =>
+  c && { score: c.score, parts: c.parts.filter((p) => p.key !== "room") };
+
+/** A running setup without its levels (and without its R:R inside the range checklist). */
+const info = <T extends { levels: unknown; confidence?: Confidence }>({ levels: _levels, confidence, ...rest }: T) => ({
+  ...rest,
+  ...(confidence ? { confidence: publicConfidence(confidence) } : {}),
+});
+
+/** Premium view: everything except the preview text it doesn't need. */
 export function toFullResponse(signal: FullSignal): FullSignal {
   const { preview: _preview, ...rest } = signal;
   return rest;
 }
 
 /**
- * Signed-out view. Removes the levels themselves and everything the levels
+ * Free view. Removes the levels themselves and everything the levels
  * are built from, so they can't be reconstructed:
  *   - entry zone, stop, targets and the scenario models
  *   - the support/resistance row (the swing the entry zone is anchored on)
@@ -23,6 +36,8 @@ export function toFullResponse(signal: FullSignal): FullSignal {
  *   - the agents' source ranges, the distance to the zone and the $ risk
  *   - the active setup's entry, stop loss and take profit, and the pending
  *     setups' entry zones and levels
+ *   - the per-timeframe gate readings (ADX, its slope, the trend and the range on every
+ *     chart): the timeframe breakdown is Premium
  */
 export function toPreview(signal: FullSignal): PreviewSignal {
   // dataNote (why the backup data is used: bridge errors) is for signed-in users only.
@@ -39,15 +54,16 @@ export function toPreview(signal: FullSignal): PreviewSignal {
     // Range mode: the range's touches and width stay, its support and resistance prices go.
     setups: {
       ...setups,
-      setup: setups.setup ? (({ levels: _levels, ...info }) => info)(setups.setup) : null,
-      active: (setups.active ?? []).map(({ levels: _levels, ...info }) => info),
+      setup: setups.setup ? info(setups.setup) : null,
+      active: (setups.active ?? []).map(info),
       allModes: setups.allModes && {
-        active: setups.allModes.active.map(({ levels: _levels, ...info }) => info),
-        pending: setups.allModes.pending.map(({ entryZone: _zone, levels: _levels, touch: _touch, ...info }) => info),
-        gates: setups.allModes.gates.map((g) => (g.range ? { ...g, range: { ...g.range, support: null, resistance: null } } : g)),
+        active: setups.allModes.active.map(info),
+        pending: setups.allModes.pending.map(({ entryZone: _zone, touch: _touch, ...p }) => info(p)),
+        gates: [],
       },
-      pending: (setups.pending ?? []).map(({ entryZone: _zone, levels: _levels, touch: _touch, ...info }) => info),
-      gates: setups.gates.map((g) => (g.range ? { ...g, range: { ...g.range, support: null, resistance: null } } : g)),
+      pending: (setups.pending ?? []).map(({ entryZone: _zone, touch: _touch, ...p }) => info(p)),
+      gates: [],
+      gatesLocked: true,
     },
     market: {
       ...market,

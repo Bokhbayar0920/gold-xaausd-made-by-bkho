@@ -72,6 +72,9 @@ export function telegramMessage(setup: ActiveSetup, lang: Lang): string {
     ...(range && setup.confidence ? [`${escapeHtml(t.range.confidence)} <b>${Math.round(setup.confidence.score)}/100</b>`] : []),
     "",
     `🔒 ${escapeHtml(d.lock)}`,
+    "",
+    // Every alert says what Gold Desk is: automated analytics, not advice.
+    `<i>${escapeHtml(t.legal.telegramFooter)}</i>`,
   ];
   return lines.join("\n");
 }

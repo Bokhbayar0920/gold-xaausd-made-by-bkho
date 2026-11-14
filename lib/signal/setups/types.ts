@@ -136,8 +136,10 @@ export interface SetupState {
   spread: number;
 }
 
-/** Signed-out view: the call stays, the levels go. */
+/** Free view (signed out or a free account): the call stays, the levels and the per-chart readings go. */
 export interface PreviewSetupState extends Omit<SetupState, "setup" | "pending" | "active" | "allModes"> {
+  /** True when the per-timeframe gates were withheld (Free): `gates` is then empty. */
+  gatesLocked?: boolean;
   setup: SetupInfo | null;
   pending: PendingSetupInfo[];
   active?: SetupInfo[];

@@ -1,6 +1,7 @@
 "use client";
 
-import { Crosshair, OctagonX, ShieldAlert, Target, type LucideIcon } from "lucide-react";
+import { Crosshair, Lock, OctagonX, ShieldAlert, Target, type LucideIcon } from "lucide-react";
+import Link from "next/link";
 import { LockedOverlay } from "@/components/auth/LockedOverlay";
 import { useI18n } from "@/components/i18n/LanguageProvider";
 import { InfoTip } from "@/components/ui/InfoTip";
@@ -99,14 +100,14 @@ export function VerdictPanel({ setups, setup, price, asOf, mode, strategy = DEFA
           )}
         </>
       ) : (
-        <WaitState gates={setups.gates} range={strategy === "range"} t={t} />
+        <WaitState gates={setups.gates} locked={"gatesLocked" in setups && !!setups.gatesLocked} range={strategy === "range"} t={t} />
       )}
     </Panel>
   );
 }
 
 /** No setup: no levels, protect capital, and what each timeframe showed. */
-function WaitState({ gates, range, t }: { gates: SetupGate[]; range: boolean; t: Dict }) {
+function WaitState({ gates, locked, range, t }: { gates: SetupGate[]; locked: boolean; range: boolean; t: Dict }) {
   const d = t.decision;
   const r = t.range;
   return (
@@ -124,6 +125,16 @@ function WaitState({ gates, range, t }: { gates: SetupGate[]; range: boolean; t:
         <p className="mt-1.5 text-sm leading-relaxed text-fg">{range ? r.waitBody : d.waitBody}</p>
       </section>
 
+      {locked ? (
+        // Free: the server didn't send the per-timeframe readings (they're Premium).
+        <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-line px-3 py-2.5 text-xs text-fg-3">
+          <Lock aria-hidden className="size-3.5 shrink-0" />
+          {t.tier.lockedBreakdown}
+          <Link href="/pricing" className="text-fg-2 underline-offset-2 hover:text-fg hover:underline">
+            {t.tier.seePlans}
+          </Link>
+        </p>
+      ) : (
       <section aria-labelledby="gates-title" className="mt-4">
         <h3 id="gates-title" className="text-xs font-semibold tracking-wide text-fg-2 uppercase">
           {d.gatesTitle}
@@ -166,6 +177,7 @@ function WaitState({ gates, range, t }: { gates: SetupGate[]; range: boolean; t:
         </ul>
         <p className="mt-2 text-xs leading-relaxed text-fg-3">{range ? r.rule : d.rule}</p>
       </section>
+      )}
     </>
   );
 }

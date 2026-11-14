@@ -12,6 +12,8 @@
  * (lib/alerts.ts ALERT_WINDOW_MS) are announced. While the MT5 bridge is unreachable, setup
  * alerts pause: the backup data is about 10 minutes late.
  *
+ * Each run also brings the public Strict Trend setup log up to date (lib/server/setup-recorder.ts).
+ *
  * First, on the relay's prices, the users' saved trades (lib/server/user-trades.ts): a trade whose
  * stop or target the price reached is closed and its owner gets one Telegram alert. That part
  * runs even when the setup part can't.
@@ -19,6 +21,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { ALERT_WINDOW_MS, MIN_ALERT_RR, isFreshTrigger, triggerAgeMs } from "@/lib/alerts";
 import { dispatchSetupAlert, fcmConfigured, telegramConfigured } from "@/lib/server/alert-dispatch";
+import { maybeRecordSetups } from "@/lib/server/setup-recorder";
 import { computeBackgroundSetups } from "@/lib/server/signal-service";
 import { parseTrades } from "@/lib/server/spot-basis";
 import { getSupabaseAdmin } from "@/lib/server/supabase-admin";
@@ -60,8 +63,11 @@ export async function POST(request: Request) {
     }
   }
 
+  // The public setup log (lib/server/setup-recorder.ts): recorded even when no alert channel is set up.
+  const track = await maybeRecordSetups(now);
+
   if (!telegramConfigured && !fcmConfigured) {
-    return Response.json({ ok: true, levels, skipped: "no alert channels configured" }, { headers: noStore });
+    return Response.json({ ok: true, levels, track, skipped: "no alert channels configured" }, { headers: noStore });
   }
   try {
     const { source, reason, spread, spot, states, range } = await computeBackgroundSetups(now);
@@ -108,6 +114,7 @@ export async function POST(request: Request) {
         alerts: results,
         skipped,
         levels,
+        track,
       },
       { headers: noStore },
     );

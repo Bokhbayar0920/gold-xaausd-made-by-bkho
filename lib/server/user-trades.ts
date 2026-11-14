@@ -98,6 +98,8 @@ export function tradeHitMessage(trade: SavedTrade, lang: "en" | "mn"): string {
     s.detail(side, fmtPrice(trade.entry), fmtPrice(trade.stopLoss), fmtPrice(trade.takeProfit)),
     "",
     s.closed,
+    "",
+    `<i>${t.legal.telegramFooter}</i>`,
   ].join("\n");
 }
 

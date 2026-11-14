@@ -23,9 +23,9 @@ const plexMono = IBM_Plex_Mono({
 
 export const metadata: Metadata = {
   applicationName: "Gold Desk",
-  title: "Gold Desk | XAU/USD signal and risk analysis",
+  title: "Gold Desk | XAU/USD market-structure analytics",
   description:
-    "XAU/USD trade signal with buy-now and sell-now risk scenarios, technical evidence and macro drivers.",
+    "Automated XAU/USD technical market-structure and price-action analytics: setups, risk scenarios, technical evidence, macro drivers and a public, unedited track record. Not financial advice.",
   // Installed on iPhone ("Add to Home Screen"): full screen, dark status bar over the app.
   appleWebApp: { capable: true, title: "Gold Desk", statusBarStyle: "black-translucent" },
   // iOS would otherwise turn prices like 4,074.90 into tappable phone numbers.

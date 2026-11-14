@@ -13,7 +13,8 @@
  * panel (the 🔔 in the chart header, components/dashboard/AlertToggle.tsx) or, signed out,
  * the sign-in dialog.
  */
-import { Activity, Bell, LayoutDashboard, Menu, SlidersHorizontal, X, type LucideIcon } from "lucide-react";
+import { Activity, Bell, Gem, LayoutDashboard, Menu, SlidersHorizontal, X, type LucideIcon } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -21,6 +22,7 @@ import { useI18n } from "@/components/i18n/LanguageProvider";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/cn";
 import type { Dict } from "@/lib/i18n/dictionary";
+import type { PlanTier } from "@/lib/tier/access";
 import { OPEN_ALERTS_EVENT } from "./AlertToggle";
 
 type CategoryKey = keyof Dict["nav"]["categories"];
@@ -68,7 +70,15 @@ const sectionOf = (id: string): HTMLElement | null => {
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export function SiteNav({ alertsAvailable }: { /** Signed in: the alert panel exists. */ alertsAvailable: boolean }) {
+export function SiteNav({
+  alertsAvailable,
+  tier,
+}: {
+  /** Signed in: the alert panel exists. */
+  alertsAvailable: boolean;
+  /** The plan the dashboard data was served for: the Plans link shows it. */
+  tier?: PlanTier;
+}) {
   const { t } = useI18n();
   const n = t.nav;
   const { openAuth } = useAuth();
@@ -193,6 +203,17 @@ export function SiteNav({ alertsAvailable }: { /** Signed in: the alert panel ex
             <CurrentIcon aria-hidden className="size-4 shrink-0 text-fg-3" />
             <span className="truncate">{n.categories[current]}</span>
           </p>
+          {/* Plans: the user's tier and a way to the pricing page (right end of the bar on desktop). */}
+          <Link
+            href="/pricing"
+            className={cn(
+              "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-xs transition-colors md:order-last md:ml-auto",
+              tier === "premium" ? "border-info/40 text-info hover:bg-info/10" : "border-line-strong text-fg-2 hover:text-fg",
+            )}
+          >
+            <Gem aria-hidden className="size-3.5" />
+            {tier === "premium" ? t.tier.premium : tier === "free" ? `${t.tier.free} · ${t.tier.plansLink}` : t.tier.plansLink}
+          </Link>
           <button
             ref={menuButtonRef}
             type="button"

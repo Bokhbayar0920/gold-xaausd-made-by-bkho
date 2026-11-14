@@ -15,7 +15,7 @@
  *
  * Signed out: the active setup's name stays, its levels don't (the server never sends them).
  */
-import { Activity, BellRing, CircleCheck, CircleX, Hash, X } from "lucide-react";
+import { Activity, BellRing, CircleCheck, CircleX, Clock, Hash, X } from "lucide-react";
 import { LockedOverlay } from "@/components/auth/LockedOverlay";
 import { useI18n } from "@/components/i18n/LanguageProvider";
 import { Panel } from "@/components/ui/Panel";
@@ -26,6 +26,7 @@ import { pnlTone } from "@/lib/format-money";
 import { OZ_PER_LOT } from "@/lib/risk";
 import type { ActiveSetup, SetupInfo } from "@/lib/signal/setups/types";
 import type { PositionSizing } from "@/lib/types";
+import { TIER_RULES } from "@/lib/tier/access";
 import type { SavedTrade, TradeSide } from "@/lib/user-trades";
 import { STYLE_OF_TIMEFRAME, styleOfSetupId, type StyleFilter, type TradeStyle } from "@/lib/signal/styles";
 import { CloseTradeButton, SaveTradeButton } from "./saved-trade-controls";
@@ -354,6 +355,11 @@ function PreviewTradeCard({ setup }: { setup: SetupInfo }) {
         </span>
       </div>
       <SetupIdLine id={setup.id} />
+      {/* Free: when this setup's levels reach the public track record at the latest (or as soon as it closes). */}
+      <p className="mt-1 flex items-center gap-1 text-2xs text-fg-3">
+        <Clock aria-hidden className="size-3 shrink-0" />
+        {t.tier.delayedCard(TIER_RULES.freeDelayMinutes, fmtUtcTime(new Date(Date.parse(setup.triggeredAt) + TIER_RULES.freeDelayMinutes * 60_000).toISOString()))}
+      </p>
       <LockedOverlay className="mt-3" message={a.activeSignIn}>
         <LevelGrid
           items={[a.entry, a.current, a.stopLoss, a.takeProfit].map((label) => ({ label, value: "0,000.00" }))}
