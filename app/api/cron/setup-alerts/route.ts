@@ -20,7 +20,8 @@
  */
 import { timingSafeEqual } from "node:crypto";
 import { ALERT_WINDOW_MS, MIN_ALERT_RR, isFreshTrigger, triggerAgeMs } from "@/lib/alerts";
-import { dispatchSetupAlert, fcmConfigured, telegramConfigured } from "@/lib/server/alert-dispatch";
+import { dispatchSetupAlert, dispatchStrategyAlert, fcmConfigured, telegramConfigured } from "@/lib/server/alert-dispatch";
+import { strategyFlags } from "@/lib/server/strategy-flags";
 import { maybeRecordSetups } from "@/lib/server/setup-recorder";
 import { computeBackgroundSetups } from "@/lib/server/signal-service";
 import { parseTrades } from "@/lib/server/spot-basis";
@@ -71,7 +72,7 @@ export async function POST(request: Request) {
     return Response.json({ ok: true, levels, track, skipped: "no alert channels configured" }, { headers: noStore });
   }
   try {
-    const { source, reason, spread, spot, states, range } = await computeBackgroundSetups(now);
+    const { source, reason, spread, spot, states, range, multi } = await computeBackgroundSetups(now);
     if (source !== "mt5") {
       return Response.json(
         { ok: true, source, levels, skipped: `setup alerts paused: no real-time MT5 data (${reason ?? "the bridge is unreachable"})` },
@@ -101,6 +102,19 @@ export async function POST(request: Request) {
     for (const setup of fresh.values()) {
       results[setup.id] = (await dispatchSetupAlert(setup, "cron")).status;
     }
+
+    // Multi-strategy signals (lib/signal/multi): only the modules whose alerts are switched on
+    // (STRATEGY_ALERTS; none by default — shadow mode), only setups that passed routing and
+    // validation and aren't blocked by a BUY/SELL conflict (decision.signals), with the same
+    // freshness and reward rules as above. Strict Trend's own alerts went out above, never twice.
+    const flags = strategyFlags();
+    for (const s of multi.decision.signals) {
+      if (s.strategy === "strict-trend" || !flags.alerts[s.strategy]) continue;
+      if (results[s.id] || skipped[s.id]) continue;
+      if (s.rewardToRisk < MIN_ALERT_RR) skipped[s.id] = `R:R ${s.rewardToRisk} under ${MIN_ALERT_RR}`;
+      else if (!isFreshTrigger(s, now.getTime())) skipped[s.id] = "stale";
+      else results[s.id] = (await dispatchStrategyAlert(s, "cron")).status;
+    }
     // One line per run in the Vercel logs: what was sent and why anything else wasn't.
     console.info(JSON.stringify({ event: "setup-alerts.run", source, alerts: results, skipped }));
     return Response.json(
@@ -112,6 +126,8 @@ export async function POST(request: Request) {
         modes: Object.fromEntries(Object.entries(states).map(([m, s]) => [m, s?.status === "active" ? s.setup?.id : "wait"])),
         // Active / Range: what that engine sees, for information only; never alerted.
         rangeModes: Object.fromEntries(Object.entries(range).map(([m, s]) => [m, s?.status === "active" ? s.setup?.id : "wait"])),
+        // Multi-strategy: its verdict and primary regime (alerts above only for switched-on modules).
+        multi: { verdict: multi.decision.verdict, regime: multi.primary?.regime ?? null, live: multi.live },
         alerts: results,
         skipped,
         levels,

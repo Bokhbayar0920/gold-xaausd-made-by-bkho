@@ -28,6 +28,36 @@ import {
   type MarketSource,
 } from "./market-data";
 import { BridgeError, getTick, liveSpread } from "./mt5";
+import { evaluateMulti, unavailableMulti } from "../signal/multi/evaluate";
+import type { Bars, MultiState } from "../signal/multi/types";
+import { strategyFlags } from "./strategy-flags";
+
+/**
+ * The multi-strategy view (lib/signal/multi) for these candles. Every visitor's refresh asks for it,
+ * so the answer is kept for a few seconds per server instance, keyed on the candles it was computed
+ * from (last bar of every chart), the spread and the module switches.
+ */
+const MULTI_TTL_MS = 5_000;
+let multiCache: { key: string; at: number; value: MultiState } | null = null;
+
+export function multiFor(bars: Bars, now: Date, spread: number): MultiState {
+  const flags = strategyFlags();
+  const key = JSON.stringify([
+    Object.entries(bars).map(([tf, b]) => [tf, b?.length ?? 0, b?.at(-1)?.time ?? 0, b?.at(-1)?.close ?? 0]),
+    Math.floor(now.getTime() / 60_000),
+    spread,
+    flags,
+  ]);
+  if (multiCache && multiCache.key === key && now.getTime() - multiCache.at < MULTI_TTL_MS) return multiCache.value;
+  const value = evaluateMulti({ bars, now, spread, flags });
+  multiCache = { key, at: now.getTime(), value };
+  return value;
+}
+
+/** Every chart the modes loaded, in one record (each timeframe once). */
+const mergeBars = (...parts: Partial<Record<ChartTimeframe, Candle[]>>[]): Bars => Object.assign({}, ...parts);
+
+const NO_MT5 = "No real-time MT5 data: the multi-strategy engine doesn't signal on the delayed backup data.";
 
 /** A futures-to-spot gap larger than this is treated as bad input and ignored. */
 const MAX_SHIFT_FRACTION = 0.03;
@@ -139,7 +169,7 @@ export async function computeSignal(
     // the dashboard shows the bridge-offline banner instead.
     if (source !== "mt5") {
       const none: SetupState = { status: "wait", setup: null, active: [], pending: [], closed: [], gates: [], spread, allModes: { active: [], pending: [], gates: [] } };
-      return { ...signal, setups: none };
+      return { ...signal, setups: none, multi: unavailableMulti(now, NO_MT5, strategyFlags()) };
     }
     const setups = strategy === "range" ? evaluateRangeSetups(input) : evaluateSetups(input);
     // Every mode's setups, for Active trades and Pending setups (filtered by style there).
@@ -149,6 +179,8 @@ export async function computeSignal(
       priceBasis: source === "mt5" ? { kind: "spot" as const, shift: 0 } : signal.priceBasis,
       // Every running setup, not just the one the verdict shows (a new one doesn't wait for the old one to finish).
       setups: { ...setups, active: activeSetups(input, strategy), allModes },
+      // The regime-aware multi-strategy view, over every chart the modes loaded (MT5 only).
+      multi: multiFor(mergeBars(...otherBars, bars), now, spread),
     };
   });
   return { ...value, dataSource: source, ...(fallbackReason ? { dataNote: fallbackReason } : {}) };
@@ -198,6 +230,8 @@ export async function computeBackgroundSetups(now = new Date()): Promise<{
   states: Partial<Record<TradingMode, SetupState>>;
   /** Active / Range, per mode. */
   range: Partial<Record<TradingMode, SetupState>>;
+  /** The multi-strategy view (its validated signals may be alerted per module, lib/server/strategy-flags.ts). */
+  multi: MultiState;
 }> {
   const { value, source, fallbackReason } = await withMarketSource(async (source) => {
     if (source !== "mt5") return null; // no Yahoo load: nothing is sent from the backup
@@ -211,8 +245,10 @@ export async function computeBackgroundSetups(now = new Date()): Promise<{
       states[mode] = { ...evaluateSetups(input), active: activeSetups(input, "trend") };
       range[mode] = { ...evaluateRangeSetups(input), active: activeSetups(input, "range") };
     });
-    return { spread, spot: tick.bid, states, range };
+    return { spread, spot: tick.bid, states, range, multi: multiFor(mergeBars(...all), now, spread) };
   });
-  if (!value) return { source, reason: fallbackReason, spread: SETUP_RULES.spread, spot: null, states: {}, range: {} };
+  if (!value) {
+    return { source, reason: fallbackReason, spread: SETUP_RULES.spread, spot: null, states: {}, range: {}, multi: unavailableMulti(now, NO_MT5, strategyFlags()) };
+  }
   return { source, ...value };
 }

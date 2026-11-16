@@ -32,3 +32,6 @@ npm-debug.log*
 
 # Reference books (copyrighted PDFs): never commit
 pdf books/
+
+# Backtest data cache (scripts/backtest)
+.backtest-data/

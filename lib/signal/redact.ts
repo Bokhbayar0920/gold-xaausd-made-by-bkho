@@ -6,6 +6,7 @@
  * (/api/track-record), once it closes or the delay passes.
  */
 import type { FullSignal, PreviewSignal } from "../market-api";
+import type { MultiState, PreviewMultiState, PublicSetup, StrategySetup } from "./multi/types";
 import type { Confidence } from "./setups/types";
 
 /** A range setup's checklist without its "room" reading, which is the live reward-to-risk ratio. */
@@ -17,6 +18,50 @@ const info = <T extends { levels: unknown; confidence?: Confidence }>({ levels: 
   ...rest,
   ...(confidence ? { confidence: publicConfidence(confidence) } : {}),
 });
+
+/** A multi-strategy setup with what fired and where, built field by field (no price can slip through). */
+const publicSetup = (s: StrategySetup): PublicSetup => ({
+  id: s.id,
+  strategy: s.strategy,
+  name: s.name,
+  variant: s.variant,
+  ...(s.pattern ? { pattern: s.pattern } : {}),
+  side: s.side,
+  direction: s.direction,
+  regime: s.regime,
+  tf: s.tf,
+  triggeredAt: s.triggeredAt,
+  confirmationCount: s.confirmations.length,
+});
+
+/**
+ * The multi-strategy view for Free: regimes by name, module states, the decision's direction and
+ * which strategy produced it. No entry, stop, target, R:R, zone or level prices, no confirmation
+ * text and no per-timeframe readings (ADX, slopes...): those are the Premium breakdown.
+ */
+export function toPreviewMulti(m: MultiState): PreviewMultiState {
+  return {
+    status: m.status,
+    ...(m.note ? { note: m.note } : {}),
+    generatedAt: m.generatedAt,
+    locked: true,
+    primary: m.primary && { tf: m.primary.tf, regime: m.primary.regime, heldBars: m.primary.heldBars, data: m.primary.data },
+    regimes: m.regimes.map((r) => ({ tf: r.tf, regime: r.regime, data: r.data })),
+    modules: m.modules,
+    zones: m.zones.map(({ low: _low, high: _high, ...z }) => z),
+    decision: {
+      verdict: m.decision.verdict,
+      selected: m.decision.selected && publicSetup(m.decision.selected),
+      supporting: m.decision.supporting.map(publicSetup),
+      signals: m.decision.signals.map(publicSetup),
+      rejectedCount: m.decision.rejected.length,
+      conflict: m.decision.conflicts !== null,
+      // The decision's reasons name strategies and charts, never prices.
+      reasons: m.decision.reasons,
+    },
+    live: m.live,
+  };
+}
 
 /** Premium view: everything except the preview text it doesn't need. */
 export function toFullResponse(signal: FullSignal): FullSignal {
@@ -41,7 +86,7 @@ export function toFullResponse(signal: FullSignal): FullSignal {
  */
 export function toPreview(signal: FullSignal): PreviewSignal {
   // dataNote (why the backup data is used: bridge errors) is for signed-in users only.
-  const { plan, scenarios: _scenarios, preview, reasoning, score, technicals, market, access: _access, setups, dataNote: _note, ...rest } = signal;
+  const { plan, scenarios: _scenarios, preview, reasoning, score, technicals, market, access: _access, setups, dataNote: _note, multi, ...rest } = signal;
   // `brief` quotes levels and `holdHours` follows from them: both are replaced or dropped.
   const { entryZone: _zone, takeProfit: _tp, stopLoss: _sl, brief: _brief, holdHours: _hold, analysis, ...publicPlan } = plan;
   const byId = new Map(score.components.map((c) => [c.id as string, c]));
@@ -49,6 +94,7 @@ export function toPreview(signal: FullSignal): PreviewSignal {
   return {
     ...rest,
     access: "preview",
+    ...(multi ? { multi: toPreviewMulti(multi) } : {}),
     // The call, pattern and timeframe stay; entry, stop and target go (for every running setup).
     // Pending setups keep what and when; the entry zone, stop, target and touch price go.
     // Range mode: the range's touches and width stay, its support and resistance prices go.

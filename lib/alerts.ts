@@ -7,6 +7,7 @@
 import { isChartTimeframe } from "./candles";
 import { fmtLevel, fmtUtcTime } from "./format";
 import { DICTIONARIES, type Lang } from "./i18n/dictionary";
+import type { StrategySetup } from "./signal/multi/types";
 import type { ActiveSetup, Confidence, SetupPattern } from "./signal/setups/types";
 
 export const ALERT_TITLE = "🚨 XAU/USD High-Probability Trade Alert";
@@ -22,6 +23,42 @@ export const SETUP_ID_PATTERN = /^[0-9A-Za-z]{2,3}:[a-z0-9-]{3,20}:(long|short):
 export function alertBody(setup: ActiveSetup): string {
   const { entry, stopLoss, takeProfit, rewardToRisk } = setup.levels;
   return `[${setup.side === "long" ? "BUY" : "SELL"}] Entry: ${fmtLevel(entry)} | SL: ${fmtLevel(stopLoss)} | TP: ${fmtLevel(takeProfit)} (R:R ${rewardToRisk.toFixed(1)})`;
+}
+
+/** A multi-strategy setup's push line: "[BUY] Fair Value Gap 15m · Entry: … | SL: … | TP: … (R:R 2.4)". */
+export function strategyAlertBody(s: StrategySetup): string {
+  return `[${s.direction}] ${s.name} ${s.tf} · Entry: ${fmtLevel(s.entry)} | SL: ${fmtLevel(s.stopLoss)} | TP: ${fmtLevel(s.takeProfit)} (R:R ${s.rewardToRisk.toFixed(1)})`;
+}
+
+/**
+ * The Telegram message for a validated multi-strategy setup (HTML parse mode): XAUUSD, BUY/SELL,
+ * strategy, market regime, timeframe, entry, stop, target, R:R, the confirmations and the trigger
+ * time, then the analytics-not-advice footer. Strategy names and confirmation sentences are the
+ * engine's English, like the rest of its prose.
+ */
+export function strategyTelegramMessage(s: StrategySetup, lang: Lang): string {
+  const t = DICTIONARIES[lang];
+  const d = t.decision;
+  const m = t.multi;
+  const long = s.side === "long";
+  const lines = [
+    `🚨 <b>${escapeHtml(ALERT_TITLE.replace(/^🚨\s*/, ""))}</b>`,
+    "",
+    `${long ? "🟢" : "🔴"} <b>XAUUSD ${escapeHtml(s.direction)}</b> · ${escapeHtml(s.name)}`,
+    `${escapeHtml(m.regimeLabel)}: <b>${escapeHtml(m.regime[s.regime])}</b> · ${escapeHtml(m.timeframe)}: <b>${escapeHtml(s.tf)}</b>`,
+    `${escapeHtml(m.triggered)}: ${escapeHtml(`${s.triggeredAt.slice(0, 10)} ${fmtUtcTime(s.triggeredAt)}`)}`,
+    "",
+    `${escapeHtml(d.entry)}: <code>${fmtLevel(s.entry)}</code>`,
+    `${escapeHtml(d.stopLoss)} (SL): <code>${fmtLevel(s.stopLoss)}</code>`,
+    `${escapeHtml(d.takeProfit)} (TP): <code>${fmtLevel(s.takeProfit)}</code>`,
+    `${escapeHtml(d.rr)}: <b>${s.rewardToRisk.toFixed(1)} : 1</b>`,
+    "",
+    `<b>${escapeHtml(m.why)}</b>`,
+    ...s.confirmations.slice(0, 5).map((c) => `• ${escapeHtml(c.text)}`),
+    "",
+    `<i>${escapeHtml(t.legal.telegramFooter)}</i>`,
+  ];
+  return lines.join("\n");
 }
 
 /**

@@ -3,6 +3,7 @@
  * handlers that build them and the hooks that read them.
  */
 import type { ChartTimeframe } from "./candles";
+import type { MultiState, PreviewMultiState } from "./signal/multi/types";
 import type { PreviewSetupState, SetupState } from "./signal/setups/types";
 import type { PlanTier, TieredSignal } from "./tier/access";
 import type { LifetimeStats } from "./track/setup-track";
@@ -81,6 +82,12 @@ export interface FullSignal {
    * Bulkowski; lib/signal/setups), or "wait". The score and plan above are context.
    */
   setups: SetupState;
+  /**
+   * The regime-aware multi-strategy view (lib/signal/multi): regimes, modules, zones and its own
+   * decision. Computed on MT5 data only ("unavailable" otherwise). In shadow mode (the default) it is
+   * shown alongside the Strict Trend verdict, not instead of it.
+   */
+  multi?: MultiState;
   technicals: TechnicalSignal[];
   fundamentals: DisplayDriver[];
   reasoning: Reasoning;
@@ -101,11 +108,13 @@ export interface FullSignal {
  * What signed-out visitors receive: the call, score and evidence, with
  * every exact level removed on the server (not just hidden in the UI).
  */
-export interface PreviewSignal extends Omit<FullSignal, "access" | "plan" | "scenarios" | "preview" | "setups"> {
+export interface PreviewSignal extends Omit<FullSignal, "access" | "plan" | "scenarios" | "preview" | "setups" | "multi"> {
   access: "preview";
   plan: Omit<TradePlan, "entryZone" | "takeProfit" | "stopLoss" | "holdHours">;
   /** Buy, sell or wait, the pattern and timeframe; never the entry, stop or target. */
   setups: PreviewSetupState;
+  /** The multi-strategy view without any price or per-timeframe reading. */
+  multi?: PreviewMultiState;
 }
 
 /**

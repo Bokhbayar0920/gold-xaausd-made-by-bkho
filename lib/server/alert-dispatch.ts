@@ -16,8 +16,9 @@
  *      released so the next run retries.
  */
 import "server-only";
-import { ALERT_TITLE, alertBody, telegramMessage } from "../alerts";
+import { ALERT_TITLE, alertBody, strategyAlertBody, strategyTelegramMessage, telegramMessage } from "../alerts";
 import type { Lang } from "../i18n/dictionary";
+import type { StrategySetup } from "../signal/multi/types";
 import type { ActiveSetup } from "../signal/setups/types";
 import { allowedUserIds, pool } from "./alert-access";
 import { fcmConfigured, sendFcm } from "./fcm";
@@ -55,19 +56,59 @@ async function all<T>(page: (from: number, to: number) => PromiseLike<{ data: T[
   }
 }
 
-async function claim(admin: Admin, setup: ActiveSetup, source: "dashboard" | "cron"): Promise<"claimed" | "taken" | "error"> {
-  const { error } = await admin.from("alert_log").insert({ setup_id: setup.id, side: setup.side, source, payload: setup });
+/** One alert, whatever produced it: what's claimed in alert_log and what each channel sends. */
+interface Alert {
+  id: string;
+  side: "long" | "short";
+  payload: unknown;
+  telegram: (lang: Lang) => string;
+  push: { title: string; body: string; tag: string };
+}
+
+async function claim(admin: Admin, alert: Alert, source: "dashboard" | "cron"): Promise<"claimed" | "taken" | "error"> {
+  const { error } = await admin.from("alert_log").insert({ setup_id: alert.id, side: alert.side, source, payload: alert.payload });
   if (!error) return "claimed";
   if (error.code === "23505") return "taken";
   console.error("[alerts] alert_log:", error.message);
   return "error";
 }
 
-export async function dispatchSetupAlert(setup: ActiveSetup, source: "dashboard" | "cron"): Promise<DispatchResult> {
+/** A Strict Trend setup (the engine's own alert, unchanged). */
+export function dispatchSetupAlert(setup: ActiveSetup, source: "dashboard" | "cron"): Promise<DispatchResult> {
+  return broadcast(
+    {
+      id: setup.id,
+      side: setup.side,
+      payload: setup,
+      telegram: (lang) => telegramMessage(setup, lang),
+      push: { title: ALERT_TITLE, body: alertBody(setup), tag: setup.id },
+    },
+    source,
+  );
+}
+
+/**
+ * A validated multi-strategy setup (lib/signal/multi), only for modules whose alerts are switched on
+ * (lib/server/strategy-flags.ts). Same once-only claim, recipients (Premium) and channels.
+ */
+export function dispatchStrategyAlert(setup: StrategySetup, source: "dashboard" | "cron"): Promise<DispatchResult> {
+  return broadcast(
+    {
+      id: setup.id,
+      side: setup.side,
+      payload: setup,
+      telegram: (lang) => strategyTelegramMessage(setup, lang),
+      push: { title: ALERT_TITLE, body: strategyAlertBody(setup), tag: setup.id },
+    },
+    source,
+  );
+}
+
+async function broadcast(alert: Alert, source: "dashboard" | "cron"): Promise<DispatchResult> {
   const admin = getSupabaseAdmin();
   if (!admin) return { status: "no-database" };
   if (!telegramConfigured && !fcmConfigured) return { status: "no-channels" };
-  const claimed = await claim(admin, setup, source);
+  const claimed = await claim(admin, alert, source);
   if (claimed === "taken") return { status: "duplicate" };
   if (claimed === "error") return { status: "failed" }; // can't guarantee "once": send nothing
 
@@ -84,7 +125,7 @@ export async function dispatchSetupAlert(setup: ActiveSetup, source: "dashboard"
   } catch (err) {
     // Unknown who may get it: send nothing, and let the next run retry.
     console.error("[alerts] recipients:", err instanceof Error ? err.message : err);
-    await admin.from("alert_log").delete().eq("setup_id", setup.id);
+    await admin.from("alert_log").delete().eq("setup_id", alert.id);
     return { status: "failed" };
   }
   if (recipients.length === 0) return { status: "no-recipients", recipients: 0, notPremium };
@@ -95,7 +136,7 @@ export async function dispatchSetupAlert(setup: ActiveSetup, source: "dashboard"
     const chats = recipients.filter((r) => r.telegram_chat_id !== null);
     const gone: number[] = [];
     await pool(chats, 10, async (r) => {
-      const res = await sendTelegram(r.telegram_chat_id!, telegramMessage(setup, r.lang === "mn" ? "mn" : "en"));
+      const res = await sendTelegram(r.telegram_chat_id!, alert.telegram(r.lang === "mn" ? "mn" : "en"));
       if (res.ok) telegram.sent++;
       else {
         telegram.failed++;
@@ -118,7 +159,7 @@ export async function dispatchSetupAlert(setup: ActiveSetup, source: "dashboard"
       const rows = await all<{ token: string }>((from, to) => admin.from("fcm_tokens").select("token").in("user_id", chunk).range(from, to)).catch(() => []);
       tokens.push(...rows.map((r) => r.token));
     }
-    const res = await sendFcm(tokens, { title: ALERT_TITLE, body: alertBody(setup), tag: setup.id });
+    const res = await sendFcm(tokens, alert.push);
     push.sent = res.sent.length;
     push.failed = res.failed;
     if (res.dead.length) {
@@ -130,9 +171,9 @@ export async function dispatchSetupAlert(setup: ActiveSetup, source: "dashboard"
 
   const attempted = telegram.sent + telegram.failed + push.sent + push.failed + push.removed;
   if (attempted > 0 && telegram.sent + push.sent === 0) {
-    await admin.from("alert_log").delete().eq("setup_id", setup.id);
+    await admin.from("alert_log").delete().eq("setup_id", alert.id);
     return { status: "failed", recipients: recipients.length, notPremium, telegram, push };
   }
-  console.info(JSON.stringify({ event: "alert.sent", setup: setup.id, source, recipients: recipients.length, notPremium, telegram, push }));
+  console.info(JSON.stringify({ event: "alert.sent", setup: alert.id, source, recipients: recipients.length, notPremium, telegram, push }));
   return { status: "sent", recipients: recipients.length, notPremium, telegram, push };
 }

@@ -56,6 +56,7 @@ import type { ChartLevels } from "./PriceChart";
 import { TechnicalEvidence } from "./TechnicalEvidence";
 import { TickerBar } from "./TickerBar";
 import { SetupTrackRecord } from "./SetupTrackRecord";
+import { StrategyOverview } from "./StrategyOverview";
 import { DEFAULT_MODE, isTradingMode, type TradingMode } from "@/lib/signal/modes";
 import { DEFAULT_STRATEGY, isStrategy, type Strategy } from "@/lib/signal/strategy";
 import type { ActiveSetup, PreviewSetupState, SetupInfo, SetupState } from "@/lib/signal/setups/types";
@@ -354,6 +355,8 @@ export default function Dashboard() {
           tradeRunning={running.length > 0}
           className="order-2 lg:order-3 lg:col-span-6"
         />
+        {/* 1b'. The regime-aware multi-strategy view: regime, modules, zones, its decision and why */}
+        <StrategyOverview multi={signal.data.multi} className="order-2 lg:order-3 lg:col-span-12" />
         {/* 1c. How big to trade it: lots from the risk, entry and stop (filled from the setups above) */}
         <PositionCalculator
           current={current}
