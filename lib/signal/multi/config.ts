@@ -16,7 +16,7 @@
  * something a computer can check, chosen before any backtest (none of them was fitted to data).
  */
 import type { ChartTimeframe } from "../../candles";
-import type { Regime, StrategyId, Variant } from "./types";
+import type { EngineMode, Regime, StrategyId, Variant } from "./types";
 
 export interface ModuleConfig {
   enabled: boolean;
@@ -44,6 +44,25 @@ export const STRATEGY_NAMES: Record<StrategyId, string> = {
   "mean-reversion": "Mean Reversion",
   "volatility-expansion": "Volatility Expansion",
 };
+
+/**
+ * Which engine makes the dashboard's headline BUY / SELL / WAIT, its active setups and the primary
+ * Telegram signals (overridable with the DECISION_ENGINE environment variable, lib/server/strategy-flags.ts):
+ *   "legacy"  the original Strict Trend engine (lib/signal/setups/engine.ts) — as before;
+ *   "multi"   this multi-regime engine (decide.ts + book.ts), with Strict Trend as one of its modules.
+ * The default stays "legacy": the multi-regime engine did NOT meet the activation criteria fixed in
+ * docs/multi-regime-validation.md on the MT5 holdout (see docs/multi-regime-backtest.md, 2026-11-17).
+ * It can still be selected on the dashboard and forward-tested; switching is one environment variable.
+ */
+export const ENGINE_CONFIG = { defaultEngine: "legacy" as EngineMode };
+
+/**
+ * Modules whose signals may be sent through the legacy engine's optional per-module path
+ * (STRATEGY_ALERTS). EMPTY on purpose: no new module has passed a pre-registered validation
+ * (docs/forward-validation-plan.md), so STRATEGY_ALERTS has no effect until a module is added here
+ * in a reviewed code change. The environment alone can't switch new-strategy alerts on.
+ */
+export const VALIDATED_FOR_ALERTS: StrategyId[] = [];
 
 export const MULTI_CONFIG = {
   /** Label the multi-strategy panel "Live" (false: shadow mode). The headline verdict is always the Strict Trend engine's. */
@@ -90,6 +109,36 @@ export const REGIME_CONFIG = {
   slopeBars: 5,
   /** Swing points for the structure reading (higher highs and higher lows...). */
   pivotStrength: 3,
+
+  // v2 (multi-regime): every regime is a checklist, so no single reading (ADX included) decides.
+  /** Hard ADX floor for a trend (enter / while already trending that way). */
+  trendMinAdx: 20,
+  trendHoldMinAdx: 17,
+  /** Trend: at least this many of its 6 supporting readings. */
+  trendEvidenceMin: 4,
+  /** Reversal: the trend was confirmed within this many bars... */
+  reversalTrendLookback: 10,
+  /** ...and a close beyond its last confirmed swing happened within this many bars... */
+  reversalBreakBars: 3,
+  /** ...with at least this many of 4 corroborating readings. */
+  reversalEvidenceMin: 2,
+  /** A reversal reading lasts at most this many bars (then the market is re-read). */
+  reversalHoldBars: 8,
+  /** 20-EMA within this many ATR of the 50-EMA counts as compressed onto it. */
+  emaCompressionAtr: 0.25,
+  /** Range containment window (bars) and its readings. */
+  rangeBars: 30,
+  rangeMinCrosses: 3,
+  rangeMinWidthAtr: 2.5,
+  rangeMaxWidthAtr: 12,
+  /** Hard limits for a range: no trend force. */
+  rangeMaxAdxHard: 25,
+  rangeMaxSlopeHard: 0.05,
+  /** Range: at least this many of its 6 readings. */
+  rangeEvidenceMin: 3,
+  /** Confidence "high": at least this share of the regime's readings, held this many bars. */
+  highConfidenceShare: 0.75,
+  highConfidenceHeld: 3,
 };
 
 /**
@@ -97,11 +146,14 @@ export const REGIME_CONFIG = {
  * isn't run for a variant its regime doesn't allow: a mean-reversion buy is never taken in a trend.
  */
 export const ROUTING: Record<Regime, Partial<Record<StrategyId, readonly Variant[]>>> = {
+  // Only in the trend's direction (router.ts).
   trending: {
     "strict-trend": ["trend"],
     fvg: ["continuation"],
     "liquidity-sweep": ["continuation"],
+    "volatility-expansion": ["expansion"],
   },
+  // Only from the range's edges, never its middle (validate.ts RANGE_LOCATION).
   ranging: {
     "mean-reversion": ["reversal"],
     "liquidity-sweep": ["reversal"],
@@ -113,12 +165,106 @@ export const ROUTING: Record<Regime, Partial<Record<StrategyId, readonly Variant
     "strict-trend": ["trend"],
     fvg: ["retest"],
   },
+  // A broken trend: only setups in the NEW direction (router.ts), from strategies that trade turns
+  // and the first push of a new move. No trend-continuation patterns of the old trend.
+  reversal: {
+    "liquidity-sweep": ["reversal", "continuation"],
+    fvg: ["continuation", "retest"],
+    "volatility-expansion": ["expansion"],
+  },
   // Stricter filters (HIGH_VOL_FILTERS) and only the Strict Trend engine, which has its own news,
   // stretch and spread guardrails. No breakout chasing on a shock bar.
   "high-volatility": {
     "strict-trend": ["trend"],
   },
   unclear: {},
+};
+
+/**
+ * Range trades must start near an edge: the entry's position in the range found before the trigger
+ * (0 = at the edge the trade starts from, 1 = at the far edge) at most this. The middle has no edge.
+ */
+export const RANGE_LOCATION = { maxPosition: 0.35 };
+
+/**
+ * The decision engine's own risk guards, applied to its signals (replayed over the loaded bars live,
+ * and over the whole history in the backtest): no new signal after this much realized loss in a UTC
+ * day, or after this many losing signals in a row (until a day has passed since the last loss).
+ */
+export const GUARD_CONFIG = { maxDailyLossR: 3, maxConsecutiveLosses: 6, streakCooldownHours: 24, maxOpenTrades: 3 };
+/** The guard before the optimization (docs/optimization-report.md): 4 losses in a row, at most 2 open. */
+export const EXISTING_GUARD = { maxDailyLossR: 3, maxConsecutiveLosses: 4, streakCooldownHours: 24, maxOpenTrades: 2 };
+
+/**
+ * Exit management (exits.ts). Starting values chosen a priori (R multiples of the initial risk, bars
+ * of the signal's chart); which rules run is decided on the development data only
+ * (docs/optimization-protocol.md) and reported in docs/optimization-report.md.
+ */
+export const EXIT_CONFIG = {
+  /** The rules in force (the "fixed" profile by default: see EXIT_PROFILES). */
+  rules: { breakEven: false, profitLock: false, trail: false, earlyProfit: false, retracement: false, invalidation: false, time: false },
+  breakEvenAtR: 1,
+  lockAtR: 1.5,
+  lockR: 0.5,
+  trailStartR: 2,
+  trailAtr: 1.5,
+  trailTightAtr: 1,
+  /** RSI this many points under its value at the best price = momentum rolling over. */
+  rsiRolloverPoints: 10,
+  earlyMinNetR: 0.5,
+  givebackMinMaxR: 1,
+  givebackShare: 0.5,
+  givebackMinNetR: 0.3,
+  /** Bars of the signal's chart: soft = exit if net positive; hard = exit regardless. */
+  maxBars: { range: { soft: 16, hard: 32 }, trend: { soft: 32, hard: 64 } },
+};
+
+/**
+ * Evidence-based refinements (docs/optimization-report.md: each was decided on the MT5 development
+ * period only, never on the consumed holdout). `EXISTING_ENGINE` reproduces the engine before them.
+ *   asiaTrendBlock   no trend / breakout / continuation signal on charts up to 1H triggered in the
+ *                    Asian session (00:00–07:00 UTC; Lien: thin, range-bound, breakouts fail).
+ *                    Range reversals are still allowed there.
+ *   dailyAlignment   trend / breakout / continuation signals must not go against the daily chart's
+ *                    50-EMA slope (Murphy: trade in the direction of the higher timeframe).
+ */
+export const OPTIMIZATION = {
+  asiaTrendBlock: true,
+  dailyAlignment: true,
+};
+export const EXISTING_ENGINE = { asiaTrendBlock: false, dailyAlignment: false };
+
+/** No exit management: the original fixed stop / target (the existing engine). */
+export const FIXED_EXITS = { breakEven: false, profitLock: false, trail: false, earlyProfit: false, retracement: false, invalidation: false, time: false };
+
+/**
+ * Exit profiles (server: EXIT_PROFILE). On the development data every management rule RAISED the win
+ * rate and SHORTENED holds but LOWERED net expectancy (docs/optimization-report.md), so the default
+ * stays "fixed". "quick-profit" (time exit + retracement exit) is the least costly early-profit
+ * profile: about half the trades win and holds are ~40% shorter, for a lower net expectancy.
+ */
+export const EXIT_PROFILES = {
+  fixed: FIXED_EXITS,
+  "quick-profit": { ...FIXED_EXITS, time: true, retracement: true },
+  full: { breakEven: true, profitLock: true, trail: true, earlyProfit: true, retracement: true, invalidation: true, time: true },
+};
+export type ExitProfile = keyof typeof EXIT_PROFILES;
+
+/** PRE-SIGNALS (early.ts): developing opportunities, never a BUY or SELL by themselves. */
+export const EARLY_CONFIG = {
+  /** Charts watched. */
+  timeframes: ["15m", "30m", "1H", "4H"] as ChartTimeframe[],
+  /** A watch item is shown this many bars after it formed (then dropped if nothing happened). */
+  maxAgeBars: 24,
+  /** An invalidated / confirmed item stays visible this many bars. */
+  showResolvedBars: 6,
+  /** Compression: bandwidth percentile at most this, and the 20/50 EMAs within this many ATR. */
+  compressionPct: 15,
+  emaCompressionAtr: 0.3,
+  /** Range edge: within this many ATR of support / resistance. */
+  edgeAtr: 0.5,
+  /** Repeated rejection: this many touches of the same level (within 0.25 ATR) in the range window. */
+  minRejections: 3,
 };
 
 /** In BREAKOUT / TRANSITION, only these Strict Trend patterns qualify (continuation patterns). */
@@ -236,6 +382,13 @@ export const MEAN_REVERSION_CONFIG = {
   breakoutAtr: 0.5,
   stopBufferAtr: 0.25,
   targetBufferAtr: 0.1,
+  /**
+   * Range false breakout (Lien, "Filtering False Breakouts"; Brooks: most breakout attempts from a range
+   * fail): a close below support (by at least this many ATR, but not a genuine breakout)...
+   */
+  falseBreakMinAtr: 0.05,
+  /** ...then, within this many bars, a bull bar closing back inside the range in its upper part. */
+  falseBreakBars: 3,
 };
 
 /** Volatility expansion (Bollinger squeeze and ATR expansion, Murphy ch. 9; Brooks breakouts and spike measured moves). */

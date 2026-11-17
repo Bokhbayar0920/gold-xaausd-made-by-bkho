@@ -5,22 +5,32 @@
  *   1. Route    a setup whose regime (its own chart, at its trigger) doesn't allow its strategy and
  *               variant is rejected (router.ts).
  *   2. Validate positive risk, spread, reward-to-risk before and after costs, news window,
- *               high-volatility filters (validate.ts).
+ *               high-volatility filters, range location (validate.ts).
  *   3. Same     setups on the same chart and side whose triggers are within 3 bars of each other are
  *      move     ONE market move: the highest-priority strategy's setup stands for it, the others
  *               become its supporting confirmations, never independent votes.
- *   4. Choose   one side only: its best setup — the highest timeframe, then the most recent trigger,
- *               then strategy priority (the Strict Trend engine's own highest-timeframe-then-recency
- *               rule, extended).
- *               both sides (a conflict): the higher-timeframe side wins only if it is on a strictly
- *               higher chart, that chart is TRENDING in its direction, and nothing on the losing
- *               side is on that chart or higher. Otherwise WAIT: the conflict can't be resolved
- *               reliably.
- *   5. Support  other valid setups on the chosen side add their (distinct) confirmations.
+ *   4. Quality  each remaining setup gets an ordinal tier from explicit criteria (not a score):
+ *               A  its regime reading is at least "medium" confidence AND it trades WITH the regime
+ *                  (the trend's / breakout's / reversal's direction, or from a range edge, ≤ 20% in)
+ *                  AND it has 3+ distinct confirmations AND net reward-to-risk ≥ 2;
+ *               B  2+ distinct confirmations;
+ *               C  the rest.
+ *   5. Choose   one side only: its best setup — quality tier, then the highest timeframe, then the
+ *               most recent trigger, then strategy priority.
+ *               Both sides (a conflict): the factors are compared side by side (timeframe, regime
+ *               direction, quality, entry location, R:R, confirmations). One side wins only when it
+ *               is clearly better and the other side has nothing to set against it:
+ *                 a) a strictly higher chart whose regime runs in its direction, with nothing on the
+ *                    losing side on that chart or higher; or
+ *                 b) on the same chart, tier A against tier C, with its regime running its way.
+ *               Otherwise WAIT: the conflict can't be resolved reliably.
+ *   6. Guard    when the engine's own recent signals hit the daily-loss or losing-streak limit
+ *               (evaluate.ts / book.ts), the decision is WAIT whatever the setups say.
+ *   7. Support  other valid setups on the chosen side add their (distinct) confirmations.
  */
 import { MODULES } from "./config";
 import { routeRejection, TF_RANK } from "./router";
-import type { MultiDecision, Rejection, StrategyId, StrategySetup } from "./types";
+import type { GuardState, MultiDecision, Rejection, StrategyId, StrategySetup } from "./types";
 import { validateSetup } from "./validate";
 import { VALIDATION } from "./config";
 import { TIMEFRAME_SECONDS } from "../../candles";
@@ -35,10 +45,56 @@ export const STRATEGY_PRIORITY: Record<StrategyId, number> = {
   "mean-reversion": 1,
 };
 
-const better = (a: StrategySetup, b: StrategySetup) =>
-  TF_RANK[b.tf] - TF_RANK[a.tf] || b.triggerBarTime + TIMEFRAME_SECONDS[b.tf] - (a.triggerBarTime + TIMEFRAME_SECONDS[a.tf]) || STRATEGY_PRIORITY[b.strategy] - STRATEGY_PRIORITY[a.strategy];
+type Tier = "A" | "B" | "C";
+const TIER_RANK: Record<Tier, number> = { A: 3, B: 2, C: 1 };
 
-export function decide(setups: StrategySetup[], spread: number): MultiDecision {
+/** Whether the setup trades with its regime: the regime's direction, or from a range's edge. */
+export function withRegime(s: StrategySetup): boolean {
+  const want = s.side === "long" ? 1 : -1;
+  if (s.regime === "trending" || s.regime === "reversal") return s.regimeDir === want;
+  if (s.regime === "breakout") return s.regimeDir === want || s.regimeDir === 0;
+  if (s.regime === "ranging") return s.rangePosition !== undefined && s.rangePosition <= 0.2;
+  return false;
+}
+
+const distinct = (s: StrategySetup) => new Set(s.confirmations.map((c) => c.key)).size;
+
+export function qualityTier(s: StrategySetup): { tier: Tier; notes: string[] } {
+  const notes: string[] = [];
+  const conf = s.regimeConfidence ?? "low";
+  const aligned = withRegime(s);
+  const n = distinct(s);
+  notes.push(`regime ${s.regime} (${conf} confidence)${aligned ? ", trading with it" : ""}`);
+  notes.push(`${n} distinct confirmation${n === 1 ? "" : "s"}`);
+  notes.push(`net R:R ${s.netRewardToRisk.toFixed(2)}`);
+  if (s.rangePosition !== undefined) notes.push(`entry ${Math.round(s.rangePosition * 100)}% into the range`);
+  if (conf !== "low" && aligned && n >= 3 && s.netRewardToRisk >= 2) return { tier: "A", notes };
+  if (n >= 2) return { tier: "B", notes };
+  return { tier: "C", notes };
+}
+
+const rankKey = (s: StrategySetup) => ({ q: TIER_RANK[qualityTier(s).tier], tf: TF_RANK[s.tf], t: s.triggerBarTime + TIMEFRAME_SECONDS[s.tf], p: STRATEGY_PRIORITY[s.strategy] });
+
+/** Best first: quality tier, timeframe, recency, strategy priority. */
+export const better = (a: StrategySetup, b: StrategySetup) => {
+  const x = rankKey(a);
+  const y = rankKey(b);
+  return y.q - x.q || y.tf - x.tf || y.t - x.t || y.p - x.p;
+};
+
+function factors(s: StrategySetup): string {
+  const q = qualityTier(s);
+  return `${s.direction} ${s.name} ${s.tf}: tier ${q.tier}, ${s.regime}${withRegime(s) ? " (with the regime)" : ""}, R:R ${s.rewardToRisk.toFixed(2)}, ${distinct(s)} confirmations${
+    s.rangePosition !== undefined ? `, ${Math.round(s.rangePosition * 100)}% into the range` : ""
+  }`;
+}
+
+export interface DecideOptions {
+  /** The engine's loss guard: when blocked, the verdict is WAIT. */
+  guard?: GuardState | null;
+}
+
+export function decide(setups: StrategySetup[], spread: number, opts: DecideOptions = {}): MultiDecision {
   const rejected: Rejection[] = [];
   const reasons: string[] = [];
   const seen = new Set<string>();
@@ -85,30 +141,44 @@ export function decide(setups: StrategySetup[], spread: number): MultiDecision {
     reasons.push(valid.length === 0 && rejected.length === 0 ? "No strategy has a current setup." : "No setup passed routing and validation.");
   } else if (!buys.length || !sells.length) {
     selected = (buys[0] ?? sells[0])!;
-    reasons.push(`${selected.name} (${selected.variant}) on ${selected.tf} in a ${selected.regime} market.`);
+    reasons.push(`${selected.name} (${selected.variant}) on ${selected.tf} in ${selected.regime === "unclear" ? "an" : "a"} ${selected.regime} market.`);
   } else {
-    const [hi, lo] = TF_RANK[buys[0].tf] >= TF_RANK[sells[0].tf] ? [buys[0], sells] : [sells[0], buys];
-    const loTop = Math.max(...lo.map((s) => TF_RANK[s.tf]));
-    const trendBacked = hi.regime === "trending" && hi.regimeDir === (hi.side === "long" ? 1 : -1);
-    if (TF_RANK[hi.tf] > loTop && trendBacked) {
-      selected = hi;
-      conflicts = {
-        buy: buys.map((s) => s.id),
-        sell: sells.map((s) => s.id),
-        resolution: `Resolved for ${hi.direction}: ${hi.tf} is a higher chart trending ${hi.side === "long" ? "up" : "down"}; the opposing setups are on lower charts.`,
-      };
-      reasons.push(`${hi.name} on ${hi.tf} outranks the opposing lower-timeframe setups.`);
-    } else {
-      conflicts = {
-        buy: buys.map((s) => s.id),
-        sell: sells.map((s) => s.id),
-        resolution: "Unresolved: BUY and SELL setups with no clearly higher, trending timeframe on one side. Waiting.",
-      };
-      reasons.push("Conflicting BUY and SELL setups: waiting.");
+    const b = buys[0];
+    const s = sells[0];
+    const [hi, lo, loSide] = TF_RANK[b.tf] >= TF_RANK[s.tf] ? [b, s, sells] : [s, b, buys];
+    const loTop = Math.max(...loSide.map((x) => TF_RANK[x.tf]));
+    const sideBy = `BUY: ${factors(b)}. SELL: ${factors(s)}.`;
+    let winner: StrategySetup | null = null;
+    let why = "";
+    const runsItsWay = (x: StrategySetup) => (x.regime === "trending" || x.regime === "reversal" || x.regime === "breakout") && x.regimeDir === (x.side === "long" ? 1 : -1);
+    if (TF_RANK[hi.tf] > loTop && runsItsWay(hi)) {
+      winner = hi;
+      why = `${hi.tf} is a higher chart whose ${hi.regime} regime runs ${hi.side === "long" ? "up" : "down"}; the opposing setups are on lower charts.`;
+    } else if (b.tf === s.tf) {
+      const qb = qualityTier(b).tier;
+      const qs = qualityTier(s).tier;
+      if (qb === "A" && qs === "C" && runsItsWay(b)) {
+        winner = b;
+        why = `Same chart: the BUY is tier A with its regime, the SELL only tier C.`;
+      } else if (qs === "A" && qb === "C" && runsItsWay(s)) {
+        winner = s;
+        why = `Same chart: the SELL is tier A with its regime, the BUY only tier C.`;
+      }
     }
+    void lo;
+    conflicts = {
+      buy: buys.map((x) => x.id),
+      sell: sells.map((x) => x.id),
+      resolution: winner ? `Resolved for ${winner.direction}: ${why} ${sideBy}` : `Unresolved: neither side is clearly better. ${sideBy} Waiting.`,
+    };
+    if (winner) {
+      selected = winner;
+      reasons.push(`${winner.name} on ${winner.tf} outranks the opposing setups.`);
+    } else reasons.push("Conflicting BUY and SELL setups: waiting.");
   }
 
   let supporting: StrategySetup[] = [];
+  let quality: MultiDecision["quality"] = null;
   if (selected) {
     const same = leaders.filter((s) => s.side === selected!.side && s.id !== selected!.id);
     supporting = [...(followers.get(selected.id) ?? []), ...same];
@@ -116,7 +186,14 @@ export function decide(setups: StrategySetup[], spread: number): MultiDecision {
     const keys = new Set(selected.confirmations.map((c) => c.key));
     const extra = supporting.flatMap((s) => s.confirmations.filter((c) => !keys.has(c.key) && keys.add(c.key)).map((c) => ({ ...c, fromStrategy: s.strategy })));
     selected = { ...selected, confirmations: [...selected.confirmations, ...extra] };
+    quality = qualityTier(selected);
     if (supporting.length) reasons.push(`Supported by ${[...new Set(supporting.map((s) => s.name))].join(", ")}.`);
+  }
+
+  // 6. The engine's own loss guard overrides everything.
+  if (opts.guard?.blocked) {
+    reasons.unshift(`Risk guard: ${opts.guard.reason ?? "new signals paused"}.`);
+    return { verdict: "WAIT", selected: null, supporting: [], signals: [], rejected, conflicts, reasons, quality: null };
   }
 
   return {
@@ -127,5 +204,6 @@ export function decide(setups: StrategySetup[], spread: number): MultiDecision {
     rejected,
     conflicts,
     reasons,
+    quality,
   };
 }

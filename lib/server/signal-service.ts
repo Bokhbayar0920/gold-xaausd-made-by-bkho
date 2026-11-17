@@ -29,6 +29,7 @@ import {
 } from "./market-data";
 import { BridgeError, getTick, liveSpread } from "./mt5";
 import { evaluateMulti, unavailableMulti } from "../signal/multi/evaluate";
+import { multiSetupState } from "../signal/multi/headline";
 import type { Bars, MultiState } from "../signal/multi/types";
 import { strategyFlags } from "./strategy-flags";
 
@@ -49,7 +50,7 @@ export function multiFor(bars: Bars, now: Date, spread: number): MultiState {
     flags,
   ]);
   if (multiCache && multiCache.key === key && now.getTime() - multiCache.at < MULTI_TTL_MS) return multiCache.value;
-  const value = evaluateMulti({ bars, now, spread, flags });
+  const value = evaluateMulti({ bars, now, spread, flags, engine: flags.engine });
   multiCache = { key, at: now.getTime(), value };
   return value;
 }
@@ -120,9 +121,13 @@ export async function computeSignal(
   const read = (k: "shift" | "spot" | "mode" | "strategy") => (params instanceof URLSearchParams ? params.get(k) : params[k]);
   const rawMode = read("mode");
   const mode: TradingMode = isTradingMode(rawMode) ? rawMode : DEFAULT_MODE;
-  // Strict Trend (engine.ts) unless the caller picked Active / Range (range-engine.ts).
+  // Which engine's setups make the headline: the caller's explicit choice (multi, trend, range), else
+  // the server's PRIMARY engine (DECISION_ENGINE: legacy = Strict Trend, multi = the multi-regime engine).
+  const flags = strategyFlags();
   const rawStrategy = read("strategy");
-  const strategy: Strategy = isStrategy(rawStrategy) ? rawStrategy : DEFAULT_STRATEGY;
+  const view: Strategy = isStrategy(rawStrategy) ? rawStrategy : flags.engine === "multi" ? "multi" : DEFAULT_STRATEGY;
+  // The legacy engines' own lists (Active trades in their views) use Strict Trend under the multi view.
+  const strategy: "trend" | "range" = view === "range" ? "range" : "trend";
   // The other modes' charts load alongside, for the every-mode setup lists.
   const others = TRADING_MODES.filter((m) => m !== mode);
 
@@ -168,8 +173,19 @@ export async function computeSignal(
     // Live broker data only: on the Yahoo backup (delayed futures) no setup is generated or shown;
     // the dashboard shows the bridge-offline banner instead.
     if (source !== "mt5") {
-      const none: SetupState = { status: "wait", setup: null, active: [], pending: [], closed: [], gates: [], spread, allModes: { active: [], pending: [], gates: [] } };
-      return { ...signal, setups: none, multi: unavailableMulti(now, NO_MT5, strategyFlags()) };
+      const none: SetupState = { strategy: view, status: "wait", setup: null, active: [], pending: [], closed: [], gates: [], spread, allModes: { active: [], pending: [], gates: [] } };
+      return { ...signal, engine: flags.engine, setups: none, multi: unavailableMulti(now, NO_MT5, flags, flags.engine) };
+    }
+    // The regime-aware multi-strategy view, over every chart the modes loaded (MT5 only).
+    const multi = multiFor(mergeBars(...otherBars, bars), now, spread);
+    if (view === "multi") {
+      return {
+        ...signal,
+        engine: flags.engine,
+        priceBasis: { kind: "spot" as const, shift: 0 },
+        setups: multiSetupState(multi, spread),
+        multi,
+      };
     }
     const setups = strategy === "range" ? evaluateRangeSetups(input) : evaluateSetups(input);
     // Every mode's setups, for Active trades and Pending setups (filtered by style there).
@@ -178,9 +194,9 @@ export async function computeSignal(
       ...signal,
       priceBasis: source === "mt5" ? { kind: "spot" as const, shift: 0 } : signal.priceBasis,
       // Every running setup, not just the one the verdict shows (a new one doesn't wait for the old one to finish).
+      engine: flags.engine,
       setups: { ...setups, active: activeSetups(input, strategy), allModes },
-      // The regime-aware multi-strategy view, over every chart the modes loaded (MT5 only).
-      multi: multiFor(mergeBars(...otherBars, bars), now, spread),
+      multi,
     };
   });
   return { ...value, dataSource: source, ...(fallbackReason ? { dataNote: fallbackReason } : {}) };
@@ -248,7 +264,8 @@ export async function computeBackgroundSetups(now = new Date()): Promise<{
     return { spread, spot: tick.bid, states, range, multi: multiFor(mergeBars(...all), now, spread) };
   });
   if (!value) {
-    return { source, reason: fallbackReason, spread: SETUP_RULES.spread, spot: null, states: {}, range: {}, multi: unavailableMulti(now, NO_MT5, strategyFlags()) };
+    const flags = strategyFlags();
+    return { source, reason: fallbackReason, spread: SETUP_RULES.spread, spot: null, states: {}, range: {}, multi: unavailableMulti(now, NO_MT5, flags, flags.engine) };
   }
   return { source, ...value };
 }

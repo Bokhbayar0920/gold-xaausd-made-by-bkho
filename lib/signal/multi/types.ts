@@ -10,8 +10,8 @@ import type { SetupPattern, SetupSide } from "../setups/types";
 export type StrategyId = "strict-trend" | "fvg" | "liquidity-sweep" | "asian-range" | "mean-reversion" | "volatility-expansion";
 export const STRATEGY_IDS: readonly StrategyId[] = ["strict-trend", "fvg", "liquidity-sweep", "asian-range", "mean-reversion", "volatility-expansion"];
 
-export type Regime = "trending" | "ranging" | "breakout" | "high-volatility" | "unclear";
-export const REGIMES: readonly Regime[] = ["trending", "ranging", "breakout", "high-volatility", "unclear"];
+export type Regime = "trending" | "ranging" | "breakout" | "reversal" | "high-volatility" | "unclear";
+export const REGIMES: readonly Regime[] = ["trending", "ranging", "breakout", "reversal", "high-volatility", "unclear"];
 
 /** How a module's setup relates to the market: what it bets on. */
 export type Variant = "trend" | "continuation" | "retest" | "reversal" | "breakout" | "expansion";
@@ -52,8 +52,15 @@ export interface StrategySetup {
   direction: "BUY" | "SELL";
   /** The trading chart's regime when the trigger bar closed. */
   regime: Regime;
-  /** While that regime is TRENDING: its direction (1 up, −1 down); else 0. */
+  /**
+   * The regime's direction when it has one (1 up, −1 down): the trend's (TRENDING), the range exit's
+   * (BREAKOUT), the new direction after a structure break (REVERSAL); else 0.
+   */
   regimeDir: number;
+  /** The daily chart's 50-EMA slope at the trigger (1 up, −1 down, 0 flat or unknown); see filters.ts. */
+  dailyDir?: number;
+  /** The regime reading's confidence on the trigger bar (regime.ts confidenceAt): a count of agreeing readings, not a probability. */
+  regimeConfidence?: "high" | "medium" | "low";
   tf: ChartTimeframe;
   /** UTC ISO: the trigger bar's close (the entry moment). */
   triggeredAt: string;
@@ -80,6 +87,12 @@ export interface StrategySetup {
   sources: string[];
   /** The zone or level the setup is built on (FVG bounds, swept level, Asian range...), for the chart. */
   zone?: { low: number; high: number; label: string };
+  /**
+   * Where the entry sits in the trading range found before the trigger, in the trade's favor: 0 at the
+   * support for a BUY (the resistance for a SELL), 1 at the opposite edge. Absent when no range was found.
+   * Range trades from the middle (no edge) are rejected (validate.ts).
+   */
+  rangePosition?: number;
   management: Management;
 }
 
@@ -124,6 +137,14 @@ export interface RegimeReading {
   /** Bollinger bandwidth's percentile over the last 100 bars (0-100). */
   bandwidthPct: number | null;
   structure: "up" | "down" | "mixed" | null;
+  /** The regime's direction, when it has one (see StrategySetup.regimeDir). */
+  dir: number;
+  /**
+   * How many of the confirmed regime's own readings agree on this bar, and whether it held: a count of
+   * conditions, NOT a probability. "high": at least 75% agree, held 3+ bars and the raw reading
+   * agrees; "medium": at least half agree; else "low".
+   */
+  confidence: { level: "high" | "medium" | "low"; met: number; total: number; items: { text: string; ok: boolean }[] };
   reasons: string[];
   data: boolean;
 }
@@ -148,6 +169,69 @@ export interface ModuleStatus {
   note: string;
 }
 
+/**
+ * A PRE-SIGNAL: a possible trade that is developing but not confirmed. Never a BUY or SELL by itself;
+ * it becomes one only when a module's own entry rule triggers (status "confirmed"), and it's dropped
+ * when its thesis breaks (status "invalidated"). Built from closed bars only (early.ts).
+ */
+export interface EarlySetup {
+  /** "<kind>:<tf>:<side|both>:<bar time it formed>". */
+  id: string;
+  kind: "compression" | "range-edge" | "repeated-rejection" | "divergence" | "fvg-pending" | "asian-pending" | "structure-shift";
+  tf: ChartTimeframe;
+  /** The side it would trade; null when either breakout is possible (compression). */
+  side: SetupSide | null;
+  regime: Regime;
+  status: "early" | "confirmed" | "invalidated";
+  /** UTC ISO: when the conditions first appeared (a closed bar). */
+  since: string;
+  /** What has been seen so far (the evidence). */
+  evidence: string[];
+  /** What still has to happen for a confirmed setup, in words, with the level. */
+  trigger: string;
+  /** Price that would confirm it (the level a close must pass), when there is one. */
+  triggerLevel: number | null;
+  /** What ends it, in words, with the level. */
+  invalidation: string;
+  invalidationLevel: number | null;
+  /** The module that would take the trade if it confirms. */
+  strategy: StrategyId;
+  /** When confirmed: the setup it became. */
+  confirmedBy?: string;
+}
+
+/** The decision engine's own recent record (a replay of its decisions over the loaded bars). */
+export interface GuardState {
+  /** New signals are blocked (daily loss or losing streak). */
+  blocked: boolean;
+  reason: string | null;
+  /** Realized R of the engine's signals that closed today (UTC). */
+  todayR: number;
+  /** Consecutive losing signals, most recent first. */
+  lossStreak: number;
+  limits: { maxDailyLossR: number; maxConsecutiveLosses: number };
+}
+
+/** A signal the engine gave that's still running, with its management state. */
+export interface TrackedTrade {
+  setup: StrategySetup;
+  /** Price now, in R from the entry (positive = in profit). */
+  currentR: number;
+  /** Best excursion so far, in R. */
+  maxR: number;
+  /** Break-even reached (the stop can move to the entry). */
+  breakEven: boolean;
+  /** The trailing stop level when trailing applies, else null. */
+  trailStop: number | null;
+  /** Exit management (exits.ts, EXIT_PROFILE): the stop in force now (real price) and its phase. */
+  stop?: number;
+  phase?: "initial" | "breakeven" | "lock" | "trail";
+  /** A management exit decided at the last closed bar ("take the profit now"), else null. */
+  advice?: string | null;
+  /** The exit profile in force. */
+  profile?: string;
+}
+
 export interface MultiDecision {
   verdict: "BUY" | "SELL" | "WAIT";
   /** The setup the verdict comes from (the signal-triggering strategy). */
@@ -160,6 +244,8 @@ export interface MultiDecision {
   /** BUY and SELL setups that couldn't both be right. */
   conflicts: { buy: string[]; sell: string[]; resolution: string } | null;
   reasons: string[];
+  /** Why the selected setup won, or why the decision is WAIT, as ordered criteria. */
+  quality?: { tier: "A" | "B" | "C"; notes: string[] } | null;
 }
 
 /** A setup in the Free view: what fired and where, no prices, no confirmations (lib/signal/redact.ts). */
@@ -189,8 +275,17 @@ export interface PreviewMultiState {
     conflict: boolean;
     reasons: string[];
   };
+  /** PRE-SIGNALS without their levels. */
+  watchlist: Omit<EarlySetup, "triggerLevel" | "invalidationLevel" | "trigger" | "invalidation">[];
+  guard: Pick<GuardState, "blocked" | "reason">;
+  /** How many of the engine's signals are running (their levels are Premium). */
+  trackedCount: number;
+  engine: EngineMode;
   live: boolean;
 }
+
+/** Which engine makes the dashboard's headline decision (lib/server/strategy-flags.ts DECISION_ENGINE). */
+export type EngineMode = "multi" | "legacy";
 
 /** The whole multi-strategy view at one moment. */
 export interface MultiState {
@@ -204,6 +299,14 @@ export interface MultiState {
   modules: ModuleStatus[];
   zones: Zone[];
   decision: MultiDecision;
+  /** PRE-SIGNALS: developing, unconfirmed opportunities (never a BUY or SELL by themselves). */
+  watchlist: EarlySetup[];
+  /** The daily-loss / losing-streak guard over the engine's own recent signals. */
+  guard: GuardState;
+  /** The engine's signals still running, with break-even / trailing state. */
+  tracked: TrackedTrade[];
+  /** Which engine is primary on this server ("multi": this decision is the dashboard's headline). */
+  engine: EngineMode;
   /** Shown as live rather than shadow mode (a label; the headline verdict stays the Strict Trend engine's, alerts follow the per-module alert flags). */
   live: boolean;
 }

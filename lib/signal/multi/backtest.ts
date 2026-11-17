@@ -22,18 +22,29 @@ import { MODULE_IMPLS, prepareCharts } from "./evaluate";
 import type { ChartInput } from "./setup";
 import { sessionLabel } from "./sessions";
 import type { Bars, Candidate, Regime, StrategyId, StrategySetup } from "./types";
-import { DIRECTION_TIMEFRAME } from "../setups/engine";
+import { DIRECTION_TIMEFRAME, scanTimeframe } from "../setups/engine";
+import { runBook, toBookEntry, type BookEntry } from "./book";
+import { EXIT_CONFIG } from "./config";
+import { manageTrade, type ExitKind, type MinuteSeries } from "./exits";
+import { track } from "./setup";
+import { strictSetup } from "./strict-trend";
+import { annotate } from "./filters";
+
+/** Bars the Strict Trend engine is given per backtest step (the live server loads 1,000-1,500). */
+const STRICT_WINDOW_BARS = 1000;
 
 export type ManagementMode = "fixed" | "breakeven" | "partial" | "trail";
 
 export interface Trade {
   setup: StrategySetup;
   exitTime: number;
-  exit: "target" | "stop" | "breakeven" | "trail" | "partial+stop" | "partial+target";
+  exit: "target" | "stop" | "breakeven" | "trail" | "partial+stop" | "partial+target" | ExitKind;
   /** Result in R before commission and slippage (the spread is already inside the entry). */
   grossR: number;
   /** After commission and slippage. */
   netR: number;
+  /** Seconds from the entry (trigger bar close) to the exit fill, when known. */
+  holdSec?: number;
 }
 
 /** Simulate one candidate from its trigger to its exit. Null while still open at the end of the data. */
@@ -109,6 +120,10 @@ export interface Stats {
   /** Deepest fall of cumulative net R from a peak. */
   maxDrawdownR: number;
   maxConsecutiveLosses: number;
+  /** Average hours from entry to exit (trades that carry it). */
+  avgHoldHours: number | null;
+  /** Share of trades by exit kind (0-1). */
+  exits: Record<string, number>;
 }
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -147,6 +162,13 @@ export function stats(trades: Trade[]): Stats {
     avgLossR: losses.length ? r2(-lossR / losses.length) : null,
     maxDrawdownR: r2(dd),
     maxConsecutiveLosses: maxStreak,
+    avgHoldHours: (() => {
+      const hs = sorted.filter((t) => t.holdSec !== undefined).map((t) => t.holdSec! / 3600);
+      return hs.length ? r2(sum(hs) / hs.length) : null;
+    })(),
+    exits: Object.fromEntries(
+      [...new Set(sorted.map((t) => t.exit))].sort().map((k) => [k, r2(sorted.filter((t) => t.exit === k).length / n)]),
+    ),
   };
 }
 
@@ -178,18 +200,38 @@ export function historicalCandidates(
     const htfTf = DIRECTION_TIMEFRAME[tf];
     const htf = htfTf ? charts[htfTf] : undefined;
     if (strategy === "strict-trend") {
-      // The engine scans its last 150 bars: step the clock forward 25 bars at a time.
+      // The engine scans the last 150 bars of what it's given and recomputes its indicators each call:
+      // like the live server (which loads ~1,000-1,500 bars), it gets a 1,000-bar window ending at the
+      // clock, stepped forward 25 bars at a time. Each setup is credited to the first window that sees
+      // it; its outcome is tracked on the full history afterwards.
+      const dirTf = DIRECTION_TIMEFRAME[tf];
+      const dir = dirTf ? charts[dirTf] : undefined;
+      if (!dirTf || !dir) continue;
+      const period = TIMEFRAME_SECONDS[tf];
       const step = 25;
       const seen = new Set<string>();
+      let dirEnd = 0;
       for (let w = warmup + step; w <= chart.closed; w += step) {
-        const { candidates } = MODULE_IMPLS["strict-trend"].scan({ ...chart, closed: Math.min(w, chart.closed), htf, from: w - step, spread });
-        for (const c of candidates) if (!seen.has(c.setup.id)) {
-          seen.add(c.setup.id);
-          out.push({ tf, candidate: c });
+        const end = Math.min(w, chart.closed);
+        const lo = Math.max(0, end - STRICT_WINDOW_BARS);
+        const slice = chart.bars.slice(lo, end + 1);
+        const nowSec = end < chart.bars.length ? chart.bars[end].time : chart.bars[end - 1].time + period;
+        while (dirEnd < dir.bars.length && dir.bars[dirEnd].time <= nowSec) dirEnd++;
+        const dirSlice = dir.bars.slice(Math.max(0, dirEnd - STRICT_WINDOW_BARS), dirEnd);
+        const { candidates } = scanTimeframe(tf, slice, dirTf, dirSlice, nowSec, spread);
+        for (const c of candidates) {
+          const index = c.index + lo;
+          if (index < w - step) continue;
+          const cand = strictSetup(c, index, chart, dirTf);
+          if (seen.has(cand.setup.id)) continue;
+          seen.add(cand.setup.id);
+          const d = cand.setup.side === "long" ? 1 : -1;
+          const { doneAt, outcome } = track(chart.pair[cand.setup.side].b, index, d * cand.setup.stopLoss, d * cand.setup.takeProfit);
+          out.push({ tf, candidate: annotate({ ...cand, doneAt, outcome }, tf, charts) });
         }
       }
     } else {
-      for (const c of MODULE_IMPLS[strategy].scan({ ...chart, htf, from: warmup, spread }).candidates) out.push({ tf, candidate: c });
+      for (const c of MODULE_IMPLS[strategy].scan({ ...chart, htf, from: warmup, spread }).candidates) out.push({ tf, candidate: annotate(c, tf, charts) });
     }
   }
   return out;
@@ -228,6 +270,55 @@ export function replaySystem(sims: Simulated[], spread: number): Simulated[] {
     i = j;
   }
   return taken;
+}
+
+/**
+ * The primary engine's signals over history: exactly the live book (book.ts) — decision, loss guard,
+ * no hedging, at most 2 open — replayed on every candidate.
+ */
+export function replayBook(sims: Simulated[], charts: Partial<Record<ChartTimeframe, ChartInput>>, spread: number): Simulated[] {
+  const byId = new Map(sims.map((x) => [x.candidate.setup.id, x]));
+  const entries = sims.map((x) => toBookEntry(x.tf, x.candidate, charts[x.tf]!.bars));
+  return runBook(entries, spread).taken.map((e) => byId.get(e.candidate.setup.id)!);
+}
+
+/**
+ * Every candidate simulated with exit management (exits.ts manageTrade): stops / targets on 1-minute
+ * bars, management decisions at the signal chart's closes, market exits at the next minute's open.
+ * `rules`: which management rules run (FIXED_EXITS = the original fixed stop and target).
+ */
+export function simulateManagedAll(
+  list: { tf: ChartTimeframe; candidate: Candidate }[],
+  charts: Partial<Record<ChartTimeframe, ChartInput>>,
+  minutes: MinuteSeries | undefined,
+  rules: typeof EXIT_CONFIG.rules,
+): Simulated[] {
+  return list.map(({ tf, candidate }) => {
+    const chart = charts[tf]!;
+    const s = candidate.setup;
+    const r = manageTrade(
+      { setup: s, x: chart.pair[s.side], regime: chart.regime, index: candidate.index, bars: chart.bars, period: TIMEFRAME_SECONDS[tf], closed: chart.closed },
+      rules,
+      minutes,
+    );
+    const entryAt = chart.bars[candidate.index].time + TIMEFRAME_SECONDS[tf];
+    const trade: Trade | null =
+      r.exit === null ? null : { setup: s, exitTime: r.time!, exit: r.exit, grossR: r.grossR!, netR: r.netR!, holdSec: r.time! - entryAt };
+    return { candidate, tf, trade };
+  });
+}
+
+/** The primary engine's signals with each trade's own (managed) exit time and result driving the book. */
+export function replayBookTrades(sims: Simulated[], charts: Partial<Record<ChartTimeframe, ChartInput>>, spread: number): Simulated[] {
+  const byId = new Map(sims.map((x) => [x.candidate.setup.id, x]));
+  const entries: BookEntry[] = sims.map((x) => ({
+    tf: x.tf,
+    candidate: x.candidate,
+    at: charts[x.tf]!.bars[x.candidate.index].time + TIMEFRAME_SECONDS[x.tf],
+    exitAt: x.trade ? x.trade.exitTime : Infinity,
+    resultR: x.trade ? x.trade.netR : null,
+  }));
+  return runBook(entries, spread).taken.map((e) => byId.get(e.candidate.setup.id)!);
 }
 
 /** Only the routed, validated setups of a list (each judged on its own, no portfolio interaction). */

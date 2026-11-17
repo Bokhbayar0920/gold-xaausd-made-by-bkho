@@ -3,7 +3,7 @@
  * handlers that build them and the hooks that read them.
  */
 import type { ChartTimeframe } from "./candles";
-import type { MultiState, PreviewMultiState } from "./signal/multi/types";
+import type { EngineMode, MultiState, PreviewMultiState } from "./signal/multi/types";
 import type { PreviewSetupState, SetupState } from "./signal/setups/types";
 import type { PlanTier, TieredSignal } from "./tier/access";
 import type { LifetimeStats } from "./track/setup-track";
@@ -88,6 +88,11 @@ export interface FullSignal {
    * shown alongside the Strict Trend verdict, not instead of it.
    */
   multi?: MultiState;
+  /**
+   * The server's PRIMARY decision engine (DECISION_ENGINE): "legacy" = Strict Trend makes the
+   * headline unless another view is picked; "multi" = the multi-regime engine does.
+   */
+  engine?: EngineMode;
   technicals: TechnicalSignal[];
   fundamentals: DisplayDriver[];
   reasoning: Reasoning;

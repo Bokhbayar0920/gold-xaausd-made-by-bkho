@@ -13,8 +13,12 @@ import type { Confidence } from "./setups/types";
 const publicConfidence = (c: Confidence | undefined): Confidence | undefined =>
   c && { score: c.score, parts: c.parts.filter((p) => p.key !== "room") };
 
-/** A running setup without its levels (and without its R:R inside the range checklist). */
-const info = <T extends { levels: unknown; confidence?: Confidence }>({ levels: _levels, confidence, ...rest }: T) => ({
+/**
+ * A running setup without its levels (and without its R:R inside the range checklist). The
+ * multi-regime engine's detail (explanation, invalidation, confirmations, R state) is dropped whole:
+ * its texts can quote prices.
+ */
+const info = <T extends { levels: unknown; confidence?: Confidence; multi?: unknown }>({ levels: _levels, confidence, multi: _multi, ...rest }: T) => ({
   ...rest,
   ...(confidence ? { confidence: publicConfidence(confidence) } : {}),
 });
@@ -59,6 +63,23 @@ export function toPreviewMulti(m: MultiState): PreviewMultiState {
       // The decision's reasons name strategies and charts, never prices.
       reasons: m.decision.reasons,
     },
+    // PRE-SIGNALS: what's developing and where, built field by field (their trigger and invalidation
+    // texts quote levels, and the evidence quotes prices: all Premium).
+    watchlist: m.watchlist.map((e) => ({
+      id: e.id,
+      kind: e.kind,
+      tf: e.tf,
+      side: e.side,
+      regime: e.regime,
+      status: e.status,
+      since: e.since,
+      evidence: [],
+      strategy: e.strategy,
+      ...(e.confirmedBy ? { confirmedBy: e.confirmedBy } : {}),
+    })),
+    guard: { blocked: m.guard.blocked, reason: m.guard.reason },
+    trackedCount: m.tracked.length,
+    engine: m.engine,
     live: m.live,
   };
 }

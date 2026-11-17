@@ -84,14 +84,16 @@ function previewSetups(setups: SetupState | PreviewSetupState): SetupInfo[] {
   const seen = new Set<string>();
   return list.filter((s) => !("levels" in s) && !seen.has(s.id) && seen.add(s.id));
 }
-const STRATEGY_KEY = "gold-desk:strategy";
+// v2: the key changed with the engine switch, so a choice saved when Strict Trend was the only default
+// doesn't pin anyone to it. No saved choice = the server's primary engine.
+const STRATEGY_KEY = "gold-desk:strategy-v2";
 
-function readStrategy(): Strategy {
+function readStrategy(): Strategy | null {
   try {
     const saved = window.localStorage.getItem(STRATEGY_KEY);
-    return isStrategy(saved) ? saved : DEFAULT_STRATEGY;
+    return isStrategy(saved) ? saved : null;
   } catch {
-    return DEFAULT_STRATEGY;
+    return null;
   }
 }
 
@@ -131,8 +133,9 @@ export default function Dashboard() {
       // Private mode: the choice lasts until reload.
     }
   };
-  // Mode A Strict Trend (default) or Mode B Active / Range: which setup engine the setups come from.
-  const [strategy, setStrategy] = useState<Strategy>(readStrategy);
+  // Multi-Strategy, Strict Trend or Active / Range: which setup engine the setups come from
+  // (null until the user picks one: the server's primary engine).
+  const [strategy, setStrategy] = useState<Strategy | null>(readStrategy);
   const changeStrategy = (next: Strategy) => {
     setStrategy(next);
     try {
@@ -197,7 +200,18 @@ export default function Dashboard() {
   // Neutral -> Buy/Sell: one notification per new setup; the owner's dashboard also broadcasts it.
   // Setup alerts only on the broker's real-time data: the backup is about 10 minutes late.
   const backupData = signal.status === "ready" && signal.data.dataSource === "yahoo";
-  const alerts = useSetupAlerts({ current, running, paused: backupData, signedIn, signedOut: authStatus === "signed-out", lang, getAccessToken });
+  // The multi-regime engine's view is analysis / paper trading unless it is the server's PRIMARY
+  // engine: its setups never ring or broadcast from the dashboard (the server refuses them too).
+  const viewIsPaper = signal.status === "ready" && signal.data.setups.strategy === "multi" && signal.data.engine !== "multi";
+  const alerts = useSetupAlerts({
+    current: viewIsPaper ? null : current,
+    running: viewIsPaper ? [] : running,
+    paused: backupData,
+    signedIn,
+    signedOut: authStatus === "signed-out",
+    lang,
+    getAccessToken,
+  });
   // Trades saved for background TP / SL alerts (Premium, like every alert).
   const savedTrades = useSavedTrades({ enabled: signedIn && alerts.premium, getAccessToken });
   const alertsReady = alerts.enabled && (alerts.settings?.telegram.linked ?? false);
@@ -230,6 +244,9 @@ export default function Dashboard() {
   // What's on screen is the last signal received: until the new mode's arrives, it's the previous mode's.
   const shownMode = signal.data.mode ?? DEFAULT_MODE;
   const shownStrategy: Strategy = signal.data.setups.strategy ?? DEFAULT_STRATEGY;
+  // The server's primary engine (DECISION_ENGINE) and the view it opens on.
+  const engine = signal.data.engine ?? "legacy";
+  const primaryView: Strategy = engine === "multi" ? "multi" : DEFAULT_STRATEGY;
   const full = signal.data.access === "full" ? signal.data : null;
   // Lot size for the verdict's setup: the user's balance and risk % over its stop distance.
   const setupSizing = current && sizingNow ? sizePosition(Math.abs(current.levels.entry - current.levels.stopLoss), sizingNow) : undefined;
@@ -290,7 +307,7 @@ export default function Dashboard() {
 
         {/* 0. How the user trades: changes every level below */}
         <ModeSwitcher mode={mode} onChange={changeMode} updating={shownMode !== mode} />
-        <StrategySwitcher strategy={strategy} onChange={changeStrategy} updating={shownStrategy !== strategy} />
+        <StrategySwitcher strategy={strategy ?? shownStrategy} onChange={changeStrategy} updating={strategy !== null && shownStrategy !== strategy} primary={primaryView} />
         <RiskSettings
           value={sizingInputs}
           onChange={(next, active) => {
@@ -310,11 +327,13 @@ export default function Dashboard() {
           asOf={signal.data.generatedAt}
           mode={shownMode}
           strategy={shownStrategy}
+          engine={engine}
+          multi={signal.data.multi}
           sizing={setupSizing}
           advisor={
             <BeginnerTip
               recommendation={current ? (current.side === "long" ? "buy" : "sell") : "hold"}
-              range={current?.pattern === "range-bounce"}
+              range={current?.pattern === "range-bounce" || current?.pattern === "mean-reversion" || current?.multi?.regime === "ranging"}
             />
           }
           className="order-1 lg:col-span-5 xl:col-span-4"
@@ -345,16 +364,20 @@ export default function Dashboard() {
           alertsReady={alertsReady}
           filter={styleFilter}
           onFilter={changeStyleFilter}
-          className="order-2 lg:order-3 lg:col-span-6"
+          emptyNote={shownStrategy === "multi" ? t.multi.noOpen : undefined}
+          className={shownStrategy === "multi" ? "order-2 lg:order-3 lg:col-span-12" : "order-2 lg:order-3 lg:col-span-6"}
         />
-        <PendingSetups
-          setups={pendingView(signal.data.setups)}
-          filter={styleFilter}
-          onFilter={changeStyleFilter}
-          price={price}
-          tradeRunning={running.length > 0}
-          className="order-2 lg:order-3 lg:col-span-6"
-        />
+        {/* The multi-strategy view has no forming-bar setups: its PRE-SIGNALS are in the Strategy overview. */}
+        {shownStrategy !== "multi" && (
+          <PendingSetups
+            setups={pendingView(signal.data.setups)}
+            filter={styleFilter}
+            onFilter={changeStyleFilter}
+            price={price}
+            tradeRunning={running.length > 0}
+            className="order-2 lg:order-3 lg:col-span-6"
+          />
+        )}
         {/* 1b'. The regime-aware multi-strategy view: regime, modules, zones, its decision and why */}
         <StrategyOverview multi={signal.data.multi} className="order-2 lg:order-3 lg:col-span-12" />
         {/* 1c. How big to trade it: lots from the risk, entry and stop (filled from the setups above) */}

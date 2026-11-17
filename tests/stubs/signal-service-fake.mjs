@@ -8,6 +8,10 @@ const noMulti = {
   modules: [],
   zones: [],
   decision: { verdict: "WAIT", selected: null, supporting: [], signals: [], rejected: [], conflicts: null, reasons: [] },
+  watchlist: [],
+  guard: { blocked: false, reason: null, todayR: 0, lossStreak: 0, limits: { maxDailyLossR: 3, maxConsecutiveLosses: 4 } },
+  tracked: [],
+  engine: "legacy",
   live: false,
 };
 const state = (globalThis.__fakeSignals ??= { signal: null, background: { source: "mt5", spread: 0.3, spot: 4000, states: {}, range: {}, multi: noMulti } });
@@ -18,5 +22,8 @@ export async function computeSignal() {
 }
 
 export async function computeBackgroundSetups() {
-  return structuredClone({ multi: noMulti, ...state.background });
+  const bg = structuredClone({ multi: noMulti, ...state.background });
+  // Tests may set a partial multi state: fill in what they leave out.
+  bg.multi = { ...structuredClone(noMulti), ...bg.multi };
+  return bg;
 }

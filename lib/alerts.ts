@@ -7,7 +7,7 @@
 import { isChartTimeframe } from "./candles";
 import { fmtLevel, fmtUtcTime } from "./format";
 import { DICTIONARIES, type Lang } from "./i18n/dictionary";
-import type { StrategySetup } from "./signal/multi/types";
+import type { EarlySetup, StrategySetup } from "./signal/multi/types";
 import type { ActiveSetup, Confidence, SetupPattern } from "./signal/setups/types";
 
 export const ALERT_TITLE = "🚨 XAU/USD High-Probability Trade Alert";
@@ -15,6 +15,10 @@ export const MIN_ALERT_RR = 2;
 
 /** Patterns that may be alerted: the Strict Trend detectors only (Active / Range setups are never alerted). */
 const PATTERNS: readonly SetupPattern[] = ["flag", "false-breakout", "perfect-order", "spike-high1", "high2-ema"];
+/** The multi-regime engine's other modules (alerted only through its own rules, re-checked on the server). */
+const MULTI_PATTERNS: readonly SetupPattern[] = ["fvg", "liquidity-sweep", "asian-range", "mean-reversion", "volatility-expansion"];
+/** A multi-regime setup id: "<strategy>:<timeframe>:<variant>:<side>:<trigger bar UNIX seconds>". */
+export const MULTI_SETUP_ID_PATTERN = /^[a-z-]{3,24}:[0-9A-Za-z]{2,3}:[a-z]{4,14}:(long|short):\d{6,12}$/;
 const CONFIDENCE_KEYS: readonly Confidence["parts"][number]["key"][] = ["touches", "adx", "rejection", "room", "rsi", "width"];
 /** A setup id: "<timeframe>:<pattern>:<side>:<trigger bar UNIX seconds>". */
 export const SETUP_ID_PATTERN = /^[0-9A-Za-z]{2,3}:[a-z0-9-]{3,20}:(long|short):\d{6,12}$/;
@@ -55,6 +59,34 @@ export function strategyTelegramMessage(s: StrategySetup, lang: Lang): string {
     "",
     `<b>${escapeHtml(m.why)}</b>`,
     ...s.confirmations.slice(0, 5).map((c) => `• ${escapeHtml(c.text)}`),
+    "",
+    `<i>${escapeHtml(t.legal.telegramFooter)}</i>`,
+  ];
+  return lines.join("\n");
+}
+
+/**
+ * A PRE-SIGNAL watchlist message (HTML parse mode). Deliberately unlike a trade alert: no entry,
+ * stop or target, a "not a trade signal" header, what has been seen, what would confirm it and what
+ * cancels it. A confirmed setup is announced separately, by the trade alert.
+ */
+export function watchlistTelegramMessage(e: EarlySetup, lang: Lang): string {
+  const t = DICTIONARIES[lang];
+  const m = t.multi;
+  const side = e.side === null ? m.watch.bothSides : e.side === "long" ? m.watch.buySide : m.watch.sellSide;
+  const lines = [
+    `👀 <b>${escapeHtml(m.watch.title)}</b>`,
+    `<i>${escapeHtml(m.watch.notATrade)}</i>`,
+    "",
+    `<b>XAUUSD</b> · ${escapeHtml(side)} · ${escapeHtml(m.watch.kind[e.kind])}`,
+    `${escapeHtml(m.regimeLabel)}: <b>${escapeHtml(m.regime[e.regime])}</b> · ${escapeHtml(m.timeframe)}: <b>${escapeHtml(e.tf)}</b>`,
+    `${escapeHtml(m.watch.since)}: ${escapeHtml(`${e.since.slice(0, 10)} ${fmtUtcTime(e.since)}`)}`,
+    "",
+    `<b>${escapeHtml(m.watch.seen)}</b>`,
+    ...e.evidence.slice(0, 4).map((x) => `• ${escapeHtml(x)}`),
+    "",
+    `✅ ${escapeHtml(m.watch.confirms)}: ${escapeHtml(e.trigger)}`,
+    `❌ ${escapeHtml(m.watch.cancels)}: ${escapeHtml(e.invalidation)}`,
     "",
     `<i>${escapeHtml(t.legal.telegramFooter)}</i>`,
   ];
@@ -139,10 +171,11 @@ function parseConfidence(v: unknown): Confidence | null {
 export function parseAlertSetup(v: unknown): ActiveSetup | null {
   const s = v as Partial<ActiveSetup> | null;
   if (!s || typeof s !== "object") return null;
-  if (typeof s.id !== "string" || !SETUP_ID_PATTERN.test(s.id)) return null;
+  const multi = MULTI_PATTERNS.includes(s.pattern as SetupPattern);
+  if (typeof s.id !== "string" || !(multi ? MULTI_SETUP_ID_PATTERN : SETUP_ID_PATTERN).test(s.id)) return null;
   if (s.side !== "long" && s.side !== "short") return null;
   if (!isChartTimeframe(s.tf) || !isChartTimeframe(s.directionTf)) return null;
-  if (!PATTERNS.includes(s.pattern as SetupPattern)) return null;
+  if (!multi && !PATTERNS.includes(s.pattern as SetupPattern)) return null;
   if (typeof s.triggeredAt !== "string" || !Number.isFinite(Date.parse(s.triggeredAt))) return null;
   const l = s.levels;
   if (!l || ![l.entry, l.stopLoss, l.takeProfit, l.rewardToRisk].every((n) => typeof n === "number" && Number.isFinite(n) && n > 0)) return null;
@@ -151,7 +184,8 @@ export function parseAlertSetup(v: unknown): ActiveSetup | null {
   const rr = Math.abs(l.takeProfit - l.entry) / Math.abs(l.entry - l.stopLoss);
   if (!(rr >= MIN_ALERT_RR - 0.01)) return null;
   // The id must describe the same setup.
-  if (s.id.split(":")[0] !== s.tf || s.id.split(":")[1] !== s.pattern || s.id.split(":")[2] !== s.side) return null;
+  const parts = s.id.split(":");
+  if (multi ? parts[0] !== s.pattern || parts[1] !== s.tf || parts[3] !== s.side : parts[0] !== s.tf || parts[1] !== s.pattern || parts[2] !== s.side) return null;
   // A range setup always carries its score (the message shows it); the other patterns have none.
   const confidence = s.pattern === "range-bounce" ? parseConfidence(s.confidence) : null;
   if (s.pattern === "range-bounce" && !confidence) return null;

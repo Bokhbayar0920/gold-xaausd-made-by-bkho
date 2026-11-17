@@ -14,3 +14,8 @@ export async function dispatchStrategyAlert(setup, source) {
   sent.push({ kind: "strategy", setup: structuredClone(setup), source });
   return { status: "sent", recipients: 1 };
 }
+
+export async function dispatchWatchAlert(entry, source) {
+  sent.push({ kind: "watch", setup: structuredClone(entry), source });
+  return { status: "sent", recipients: 1 };
+}

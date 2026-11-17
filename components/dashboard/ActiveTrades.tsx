@@ -51,10 +51,12 @@ interface ActiveTradesProps {
   /** Which trading style to show (shared with Pending setups). */
   filter: StyleFilter;
   onFilter: (next: StyleFilter) => void;
+  /** What to say when nothing is open (the multi-strategy view has no pending setups). */
+  emptyNote?: string;
   className?: string;
 }
 
-export function ActiveTrades({ current, running, previews, price, sizingFor, saved, alertsReady, filter, onFilter, className }: ActiveTradesProps) {
+export function ActiveTrades({ current, running, previews, price, sizingFor, saved, alertsReady, filter, onFilter, emptyNote, className }: ActiveTradesProps) {
   const { t } = useI18n();
   const a = t.trades;
   const all = saved?.trades ?? [];
@@ -95,7 +97,7 @@ export function ActiveTrades({ current, running, previews, price, sizingFor, sav
     >
       {count > 0 && <StyleFilterBar value={filter} onChange={onFilter} counts={counts} />}
       {count === 0 ? (
-        <p className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-sm text-fg-3">{a.activeEmpty}</p>
+        <p className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-sm text-fg-3">{emptyNote ?? a.activeEmpty}</p>
       ) : shown === 0 ? (
         <p className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-sm text-fg-3">
           {t.styles.empty(t.mode.name[filter as TradeStyle])}

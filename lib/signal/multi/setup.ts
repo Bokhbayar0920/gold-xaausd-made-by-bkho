@@ -6,10 +6,11 @@
  */
 import { TIMEFRAME_SECONDS, type ChartTimeframe } from "../../candles";
 import type { Candle } from "../../types";
+import { findRange } from "../setups/range-engine";
 import type { SetupSide } from "../setups/types";
 import { COSTS, STRATEGY_NAMES } from "./config";
 import type { ChartPair } from "./context";
-import type { RegimeSeries } from "./regime";
+import { confidenceAt, type RegimeSeries } from "./regime";
 import type { Candidate, Confirmation, Management, Regime, StrategyId, StrategySetup, Variant, Zone } from "./types";
 
 /** One chart, as a module sees it. */
@@ -101,6 +102,7 @@ export function priceTrigger(t: RawTrigger, input: ChartInput, spread: number): 
     direction: t.side === "long" ? "BUY" : "SELL",
     regime,
     regimeDir: input.regime.dir[t.i] ?? 0,
+    regimeConfidence: confidenceAt(input.regime, t.i).level,
     tf: input.tf,
     triggeredAt: new Date((barTime + TIMEFRAME_SECONDS[input.tf]) * 1000).toISOString(),
     triggerBarTime: barTime,
@@ -133,11 +135,35 @@ export function track(b: Candle[], i: number, stop: number, target: number): { d
   return { doneAt: Infinity, outcome: null };
 }
 
+/**
+ * Where a fill sits in the range before bar i, in side space (0 = support, 1 = resistance): the
+ * range detector's support / resistance (range-engine.ts findRange) when it finds one, else the
+ * channel of the last RANGE_CHANNEL_BARS bars. Undefined without enough bars.
+ */
+export function rangePositionAt(b: Candle[], i: number, atr: number, fill: number): number | undefined {
+  const range = findRange(b, i, atr);
+  let lo = range?.support ?? Infinity;
+  let hi = range?.resistance ?? -Infinity;
+  if (!range) {
+    if (i < RANGE_CHANNEL_BARS) return undefined;
+    for (let k = i - RANGE_CHANNEL_BARS; k < i; k++) {
+      lo = Math.min(lo, b[k].low);
+      hi = Math.max(hi, b[k].high);
+    }
+  }
+  if (!(hi > lo)) return undefined;
+  return Math.round(Math.min(1, Math.max(0, (fill - lo) / (hi - lo))) * 100) / 100;
+}
+
+const RANGE_CHANNEL_BARS = 30;
+
 /** Price a trigger and track it: the candidate, or null if it has no positive risk. */
 export function candidateFrom(t: RawTrigger, input: ScanInput): Candidate | null {
-  const setup = priceTrigger(t, input, input.spread);
-  if (!setup) return null;
+  const priced = priceTrigger(t, input, input.spread);
+  if (!priced) return null;
   const x = input.pair[t.side];
+  const position = rangePositionAt(x.b, t.i, x.atr[t.i], t.fill ?? x.b[t.i].close + input.spread);
+  const setup = position === undefined ? priced : { ...priced, rangePosition: position };
   const stop = t.stopAnchor - (input.spread + t.stopBufferAtr * x.atr[t.i]);
   const { doneAt, outcome } = track(x.b, t.i, stop, t.target);
   return { setup, index: t.i, doneAt, outcome };

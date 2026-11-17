@@ -1,0 +1,75 @@
+{
+ "source": "HistData XAUUSD 1-minute (untouched validation period)",
+ "period": {
+  "holdoutFrom": "2020-01-01",
+  "to": "2023-07-31"
+ },
+ "spread": 0.3,
+ "passed": false,
+ "original": {
+  "trades": 653,
+  "winRate": 0.26,
+  "profitFactor": 0.83,
+  "expectancy": -0.14,
+  "maxDrawdownR": 117.95,
+  "avgHoldHours": 18.82
+ },
+ "multi": {
+  "trades": 295,
+  "winRate": 0.25,
+  "profitFactor": 0.88,
+  "expectancy": -0.09,
+  "maxDrawdownR": 41.57,
+  "avgHoldHours": 16.23
+ },
+ "byStrategy": {
+  "asian-range": {
+   "trades": 27,
+   "winRate": 0.33,
+   "profitFactor": 1.38,
+   "expectancy": 0.27,
+   "maxDrawdownR": 6.11,
+   "avgHoldHours": 1.57
+  },
+  "fvg": {
+   "trades": 41,
+   "winRate": 0.15,
+   "profitFactor": 0.42,
+   "expectancy": -0.53,
+   "maxDrawdownR": 21.69,
+   "avgHoldHours": 6.44
+  },
+  "liquidity-sweep": {
+   "trades": 3,
+   "winRate": 0,
+   "profitFactor": 0,
+   "expectancy": -1.05,
+   "maxDrawdownR": 3.16,
+   "avgHoldHours": 23.55
+  },
+  "mean-reversion": {
+   "trades": 38,
+   "winRate": 0.32,
+   "profitFactor": 1.34,
+   "expectancy": 0.24,
+   "maxDrawdownR": 7.31,
+   "avgHoldHours": 6.85
+  },
+  "strict-trend": {
+   "trades": 184,
+   "winRate": 0.26,
+   "profitFactor": 0.88,
+   "expectancy": -0.1,
+   "maxDrawdownR": 34.19,
+   "avgHoldHours": 22.36
+  },
+  "volatility-expansion": {
+   "trades": 2,
+   "winRate": 0,
+   "profitFactor": 0,
+   "expectancy": -1.02,
+   "maxDrawdownR": 2.05,
+   "avgHoldHours": 18.93
+  }
+ }
+}

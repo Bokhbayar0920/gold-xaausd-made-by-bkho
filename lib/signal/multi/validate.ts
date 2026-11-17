@@ -7,16 +7,21 @@
  *     Trend engine and the alerts), or under 1.5:1 after commission and slippage too
  *     (2.5:1 in high volatility);
  *   - it triggered within 30 minutes before / 15 after a high-impact release (intraday charts);
- *   - high volatility: the trigger bar is larger than 2.5 ATR (a shock candle is not an entry).
+ *   - high volatility: the trigger bar is larger than 2.5 ATR (a shock candle is not an entry);
+ *   - in a RANGING market, the entry is more than 35% of the way across the range from the edge it
+ *     trades from (no edge in the middle of a range);
+ *   - (OPTIMIZATION) a trend / breakout / continuation signal on a chart up to 1H triggered in the Asian
+ *     session, or one against the daily 50-EMA slope.
  */
 import { releaseWindowAt } from "../calendar";
-import { COSTS, HIGH_VOL_FILTERS, MODULES, VALIDATION } from "./config";
+import { ASIAN_CONFIG, COSTS, HIGH_VOL_FILTERS, MODULES, OPTIMIZATION, RANGE_LOCATION, VALIDATION } from "./config";
+import { inSession } from "./sessions";
 import type { StrategySetup } from "./types";
 
 /** Reward-to-risk floor after commission and slippage (outside high volatility). */
 export const MIN_NET_RR = 1.5;
 
-const INTRADAY = new Set(["1m", "5m", "15m", "30m", "1H"]);
+const INTRADAY = new Set<string>(["1m", "5m", "15m", "30m", "1H"]);
 
 export function validateSetup(s: StrategySetup, spread: number): string[] {
   const out: string[] = [];
@@ -37,6 +42,18 @@ export function validateSetup(s: StrategySetup, spread: number): string[] {
   if (INTRADAY.has(s.tf)) {
     const event = releaseWindowAt(Date.parse(s.triggeredAt), VALIDATION.newsBeforeMin, VALIDATION.newsAfterMin);
     if (event) out.push(`Triggered inside the ${event.name} news window.`);
+  }
+  if (s.regime === "ranging" && s.rangePosition !== undefined && s.rangePosition > RANGE_LOCATION.maxPosition) {
+    out.push(
+      `Entry ${Math.round(s.rangePosition * 100)}% of the way across the range from its ${s.side === "long" ? "support" : "resistance"}: range trades start near an edge (≤ ${Math.round(RANGE_LOCATION.maxPosition * 100)}%), not in the middle.`,
+    );
+  }
+  const trendLike = s.variant !== "reversal";
+  if (OPTIMIZATION.asiaTrendBlock && trendLike && INTRADAY.has(s.tf) && inSession(s.triggerBarTime, ASIAN_CONFIG.asia)) {
+    out.push("Asian session (00:00–07:00 UTC): thin, range-bound trading; trend and breakout signals are not taken.");
+  }
+  if (OPTIMIZATION.dailyAlignment && trendLike && s.dailyDir !== undefined && s.dailyDir === (s.side === "long" ? -1 : 1)) {
+    out.push(`Against the daily trend (daily 50-EMA sloping ${s.dailyDir > 0 ? "up" : "down"}).`);
   }
   if (highVol && s.atr > 0 && s.triggerBarRange > HIGH_VOL_FILTERS.maxTriggerBarAtr * s.atr) {
     out.push(`High volatility: the trigger bar is ${(s.triggerBarRange / s.atr).toFixed(1)} ATR (over ${HIGH_VOL_FILTERS.maxTriggerBarAtr}); a large candle isn't an entry.`);

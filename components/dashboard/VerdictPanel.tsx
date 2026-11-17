@@ -10,7 +10,8 @@ import { cn } from "@/lib/cn";
 import { fmtLevel, fmtPct, fmtSigned, fmtUtcTime } from "@/lib/format";
 import type { Dict } from "@/lib/i18n/dictionary";
 import type { TradingMode } from "@/lib/signal/modes";
-import type { ActiveSetup, PreviewSetupState, SetupGate, SetupInfo, SetupState } from "@/lib/signal/setups/types";
+import type { EngineMode, MultiState, PreviewMultiState } from "@/lib/signal/multi/types";
+import { STRICT_PATTERNS, type ActiveSetup, type PreviewSetupState, type SetupGate, type SetupInfo, type SetupState } from "@/lib/signal/setups/types";
 import { DEFAULT_STRATEGY, type Strategy } from "@/lib/signal/strategy";
 import type { PositionSizing } from "@/lib/types";
 import { ConfidenceBadge } from "./trade-cards";
@@ -24,8 +25,12 @@ interface VerdictPanelProps {
   price: number;
   asOf: string;
   mode: TradingMode;
-  /** Which engine the setups on screen came from: Strict Trend (default) or Active / Range. */
+  /** Which engine the setups on screen came from: Multi-Strategy, Strict Trend (default) or Active / Range. */
   strategy?: Strategy;
+  /** The server's primary engine. */
+  engine?: EngineMode;
+  /** The multi-strategy state (its reasons and pre-signals explain a WAIT in the multi view). */
+  multi?: MultiState | PreviewMultiState;
   /** Lot size for the setup's stop distance, when the user entered a balance. */
   sizing?: PositionSizing;
   /** Plain-language advice under the call (the Beginner Tip). */
@@ -41,7 +46,7 @@ interface VerdictPanelProps {
  *   - Otherwise "Саармаг (Хүлээх)" / "Neutral (Wait)": no levels at all, and what
  *     was checked on each timeframe.
  */
-export function VerdictPanel({ setups, setup, price, asOf, mode, strategy = DEFAULT_STRATEGY, sizing, advisor, className }: VerdictPanelProps) {
+export function VerdictPanel({ setups, setup, price, asOf, mode, strategy = DEFAULT_STRATEGY, engine = "legacy", multi, sizing, advisor, className }: VerdictPanelProps) {
   const { t } = useI18n();
   const v = t.verdict;
   const d = t.decision;
@@ -58,6 +63,19 @@ export function VerdictPanel({ setups, setup, price, asOf, mode, strategy = DEFA
           {strategy === "range" && (
             <span className="rounded border border-risk/40 bg-risk/10 px-1.5 py-0.5 text-2xs font-semibold text-risk">{t.strategy.name.range}</span>
           )}
+          {strategy === "multi" && (
+            <span className="inline-flex items-center gap-1">
+              <span
+                className={cn(
+                  "rounded border px-1.5 py-0.5 text-2xs font-semibold uppercase",
+                  engine === "multi" ? "border-bull/40 bg-bull/10 text-bull" : "border-line-strong text-fg-2",
+                )}
+              >
+                {engine === "multi" ? `${t.multi.engineLabel}: ${t.multi.engineName.multi}` : t.strategy.name.multi}
+              </span>
+              <InfoTip term={t.strategy.name.multi}>{t.strategy.multiNote(engine === "multi")}</InfoTip>
+            </span>
+          )}
           <span className="inline-flex items-center gap-1">
             {t.mode.name[mode]}
             <InfoTip term={t.mode.name[mode]}>{t.mode.tip[mode]}</InfoTip>
@@ -67,6 +85,12 @@ export function VerdictPanel({ setups, setup, price, asOf, mode, strategy = DEFA
       }
       className={className}
     >
+      {strategy === "multi" && engine !== "multi" && (
+        <p role="note" className="mb-3 flex items-start gap-2 rounded-lg border border-risk/40 bg-risk/10 px-3 py-2 text-xs leading-snug text-fg">
+          <ShieldAlert aria-hidden className="mt-px size-3.5 shrink-0 text-risk" />
+          <span>{t.multi.paperBanner}</span>
+        </p>
+      )}
       <p
         className={cn(
           "font-extrabold tracking-[-0.035em]",
@@ -85,8 +109,11 @@ export function VerdictPanel({ setups, setup, price, asOf, mode, strategy = DEFA
               {d.pattern[shown.pattern](long)} <span className="font-normal text-fg-3">· {d.source[shown.pattern]}</span>
             </p>
             <p className="mt-0.5 text-xs text-fg-3">
-              {(shown.pattern === "range-bounce" ? t.range.triggered : d.triggered)(shown.tf, shown.directionTf, fmtUtcTime(shown.triggeredAt))}
+              {setup?.multi && !STRICT_PATTERNS.includes(shown.pattern)
+                ? t.multi.triggeredLine(shown.tf, t.multi.regime[setup.multi.regime], fmtUtcTime(shown.triggeredAt))
+                : (shown.pattern === "range-bounce" ? t.range.triggered : d.triggered)(shown.tf, shown.directionTf, fmtUtcTime(shown.triggeredAt))}
             </p>
+            {setup?.multi && <MultiDetail detail={setup.multi} t={t} />}
           </div>
 
           {advisor && <div className="mt-5">{advisor}</div>}
@@ -100,9 +127,78 @@ export function VerdictPanel({ setups, setup, price, asOf, mode, strategy = DEFA
           )}
         </>
       ) : (
-        <WaitState gates={setups.gates} locked={"gatesLocked" in setups && !!setups.gatesLocked} range={strategy === "range"} t={t} />
+        strategy === "multi" ? (
+          <MultiWait multi={multi} t={t} />
+        ) : (
+          <WaitState gates={setups.gates} locked={"gatesLocked" in setups && !!setups.gatesLocked} range={strategy === "range"} t={t} />
+        )
       )}
     </Panel>
+  );
+}
+
+/** The multi-regime engine's signal: its regime, quality tier, why, and how the trade is doing. */
+function MultiDetail({ detail, t }: { detail: NonNullable<ActiveSetup["multi"]>; t: Dict }) {
+  const m = t.multi;
+  return (
+    <div className="mt-2 space-y-1 text-xs">
+      <p className="flex flex-wrap items-center gap-1.5 text-fg-3">
+        <span>{detail.name}</span>
+        <span className="rounded bg-raised px-1.5 text-2xs text-fg-2">{m.tier(detail.quality)}</span>
+        <InfoTip term={m.tier(detail.quality)}>{m.tierNote}</InfoTip>
+        {detail.regimeConfidence && (
+          <span>
+            · {m.confidence}: {m.confLevel[detail.regimeConfidence]}
+          </span>
+        )}
+      </p>
+      <p className="text-fg-2">{detail.explanation}</p>
+      {detail.confirmations.length > 0 && (
+        <ul className="space-y-0.5 text-fg-3">
+          {detail.confirmations.slice(0, 4).map((c) => (
+            <li key={c}>• {c}</li>
+          ))}
+        </ul>
+      )}
+      {detail.state && (
+        <p className="num text-fg-3">
+          <span className={detail.state.currentR >= 0 ? "text-bull" : "text-bear"}>{m.nowR(detail.state.currentR.toFixed(2))}</span> · {m.maxR(detail.state.maxR.toFixed(2))}
+          {detail.state.breakEven && <span className="text-bull"> · {m.breakEven}</span>}
+          {detail.state.trailStop !== null && <> · {m.trail(fmtLevel(detail.state.trailStop))}</>}
+        </p>
+      )}
+      {detail.state?.stop !== undefined && detail.state.phase && detail.state.phase !== "initial" && (
+        <p className="num text-fg-2">{m.mgmtStop(fmtLevel(detail.state.stop), m.mgmtPhase[detail.state.phase])}</p>
+      )}
+      {detail.state?.advice && (
+        <p className="font-semibold text-risk">
+          {m.mgmtAdvice}: <span className="font-normal">{detail.state.advice}</span>
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Multi-strategy WAIT: why (the decision's reasons, the risk guard) and what's developing. */
+function MultiWait({ multi, t }: { multi?: MultiState | PreviewMultiState; t: Dict }) {
+  const m = t.multi;
+  const reasons = multi?.decision.reasons ?? [];
+  const pre = multi?.watchlist.filter((e) => e.status === "early").length ?? 0;
+  return (
+    <section aria-labelledby="multi-wait-title" aria-live="polite" className="mt-5 rounded-xl border border-info/30 bg-info/10 px-4 py-3.5">
+      <h3 id="multi-wait-title" className="flex items-center gap-2 text-sm font-semibold text-info">
+        <ShieldAlert aria-hidden className="size-4 shrink-0" />
+        {m.waitHeadline}
+      </h3>
+      <p className="mt-1.5 text-sm leading-relaxed text-fg">{multi?.status === "unavailable" ? m.unavailable : m.waitBody}</p>
+      {multi?.guard.blocked && (
+        <p className="mt-2 text-xs text-risk">
+          {m.guardTitle}: {m.guardBlocked} ({multi.guard.reason})
+        </p>
+      )}
+      {reasons.length > 0 && <p className="mt-2 text-xs text-fg-3">{reasons.join(" ")}</p>}
+      {pre > 0 && <p className="mt-2 text-xs text-fg-2">{m.preSignals(pre)}</p>}
+    </section>
   );
 }
 

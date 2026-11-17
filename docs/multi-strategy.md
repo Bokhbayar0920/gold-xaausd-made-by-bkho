@@ -1,180 +1,198 @@
-# Multi-strategy engine
+# Multi-regime engine
 
-A regime-aware layer next to the existing Strict Trend engine. It's in **shadow mode** by default: it shows its
-regime reading, its decision and the setups of five new strategies on the dashboard ("Strategy overview"), but it
-doesn't change the headline verdict and it doesn't send alerts. The Strict Trend engine
-(`lib/signal/setups/engine.ts`) is unchanged and still drives the headline verdict, the setup alerts and the
-public track record.
+A regime-aware decision engine for XAUUSD. It trades trending, ranging, breakout and reversal markets with the strategy
+suited to each, and the original Strict Trend engine is one of its modules. One explicit setting decides whether it or
+the original engine makes the dashboard's headline BUY / SELL / WAIT and the Telegram trade signals.
 
-Backtest results: [multi-strategy-backtest.md](multi-strategy-backtest.md). In short, none of the new strategies has
-shown a reliable edge yet, which is why they stay in shadow mode.
+**Current state.** The engine did **not** meet the activation criteria fixed in advance
+([multi-regime-validation.md](multi-regime-validation.md)) on the broker's MT5 holdout data
+([multi-regime-backtest.md](multi-regime-backtest.md)). The default therefore stays `DECISION_ENGINE=legacy`:
+- the original Strict Trend engine is primary;
+- the multi-regime engine runs on every refresh, can be selected on the dashboard ("Multi-Strategy"), and can be made
+  primary with one environment variable.
 
-## Code map
+## Switches (server environment; a change needs a redeploy)
 
-| File | What it does |
-|---|---|
-| `lib/signal/multi/types.ts` | The standard setup object (`StrategySetup`), regimes, decision and state types |
-| `lib/signal/multi/config.ts` | Every tunable: modules on/off, alerts, timeframes, regime thresholds, routing table, costs, validation, per-strategy parameters |
-| `lib/signal/multi/context.ts` | Shared indicators per chart (ATR, ADX/DI, EMAs, Bollinger, RSI, confirmed swing points) |
-| `lib/signal/multi/regime.ts` | Market regime detector (causal, with hysteresis) |
-| `lib/signal/multi/setup.ts` | Shared module interface, entry/stop/target and cost arithmetic, outcome tracking |
-| `lib/signal/multi/strict-trend.ts` | Adapter: the existing engine's setups in the standard format (the engine isn't modified) |
-| `lib/signal/multi/fvg.ts` | Fair Value Gap |
-| `lib/signal/multi/liquidity-sweep.ts` | Liquidity Sweep |
-| `lib/signal/multi/asian-range.ts`, `sessions.ts` | Asian Range Breakout; DST-aware session clock |
-| `lib/signal/multi/mean-reversion.ts` | Mean Reversion (reuses `range-engine.ts` `findRange`) |
-| `lib/signal/multi/volatility-expansion.ts` | Volatility Expansion |
-| `lib/signal/multi/router.ts` | Regime → strategy routing |
-| `lib/signal/multi/validate.ts` | Validation of every setup |
-| `lib/signal/multi/decide.ts` | Conflict resolution and the BUY / SELL / WAIT decision |
-| `lib/signal/multi/evaluate.ts` | Runs everything on the current bars → `MultiState` |
-| `lib/signal/multi/backtest.ts` | Trade simulation, statistics and system replay (pure) |
-| `scripts/backtest/multi-backtest.mts` | `npm run backtest`: downloads history, runs comparisons A–D, writes the report |
-| `lib/server/strategy-flags.ts` | Environment overrides of the module switches (server-only) |
-| `lib/server/signal-service.ts` | Attaches `multi` to the signal (MT5 only) and to the background job |
-| `lib/signal/redact.ts` | Free tier: decision and strategy names only (no prices, zones or confirmation text) |
-| `lib/server/alert-dispatch.ts`, `lib/alerts.ts` | `dispatchStrategyAlert`, the Telegram / push message |
-| `app/api/cron/setup-alerts/route.ts` | Sends new-strategy alerts for modules switched on for alerts |
-| `components/dashboard/StrategyOverview.tsx` | Dashboard panel |
-
-## Data rules
-
-- Only closed bars. Every detector reads bars up to its trigger bar and nothing after it. Swing points are usable
-  only once the bars confirming them have closed. The tests prove this by cutting the data short: setups found
-  on the shorter data are identical to the ones found on the full data (`tests/multi-engine.test.mts`,
-  "prefix invariance").
-- MT5 is authoritative. When the signal isn't built from MT5 bars (Yahoo backup), the multi-strategy state is
-  `unavailable` with the verdict WAIT, and the background job sends no new-strategy alerts.
-- Time: the MT5 bridge converts broker time to UTC with the broker's current offset (`mt5_bridge/`). Sessions are
-  computed in UTC with `Intl` and IANA time zones (`Europe/London`, `America/New_York`), so London / New York DST
-  is handled. **Known caveat:** bars from before the broker's last DST switch are off by one hour, because the
-  bridge applies today's offset to all history. This affects session attribution of old bars (Asian range), not
-  live bars.
-
-## The five new strategies
-
-All of them are written for the long side. Shorts run the same rule on the mirror image of the chart, so the two
-sides are exactly symmetric. Every setup has its entry at the trigger close plus the spread, a structural stop
-(plus spread and an ATR buffer), and a target from the market's own structure. **Targets are never stretched to
-reach 2:1.** A setup that doesn't pay 2:1 after the spread is rejected.
-
-1. **Fair Value Gap** (supplementary SMC concept, not from the four books)
-   - Detection: a 3-candle gap at least 0.25 ATR tall, made by a displacement candle with a body of at least 0.8 ATR.
-   - Lifecycle: untouched, partially mitigated, fully mitigated, invalidated, or expired after 60 bars.
-   - Trigger: price returns into the gap and the bar closes back out of it. The higher timeframe must agree.
-   - One signal per gap.
-   - Target: the impulse's extreme.
-2. **Liquidity Sweep** (SMC naming; the mechanics are Brooks' failed breakouts and Murphy's support/resistance)
-   - Levels: confirmed swing highs and lows. Swings within 0.15 ATR of each other merge into one "equal highs / lows" level.
-   - Trigger: a bar pokes 0.05–1.5 ATR beyond a level and closes back inside it. Optionally, wait for a structure confirmation.
-   - Each level is used once.
-   - Target: the nearest opposite swing.
-3. **Asian Range Breakout**
-   - Range: Asian session high and low (00:00–07:00 UTC, configurable).
-   - Window: breakouts are taken during London hours (08:00–16:30 London time) and New York hours (08:00–12:00 New York time).
-   - Breakout: a strong-bodied close beyond the range. Also tracks the retest of the broken edge and false breakouts (a close back inside within 6 bars).
-   - Filters: range width 1.5–25 ATR; no breakouts in shock volatility.
-   - Target: the range height measured from the breakout level.
-4. **Mean Reversion** (ranges only)
-   - Setup: at the edge of a detected range, price touches the outer Bollinger Band.
-   - Momentum: RSI ≤ 35 *or* a bullish divergence. Oversold alone never triggers.
-   - Price action: a bar must confirm the turn.
-   - Invalidated by a genuine range breakout.
-   - Target: just inside the opposite edge, with a partial at the middle.
-5. **Volatility Expansion**
-   - Setup: a Bollinger squeeze, then an expansion bar (1.5–4 ATR, strong close, beyond the 20-bar extreme).
-   - Trigger: a follow-through close. ATR alone never decides direction.
-   - Shock bars over 4 ATR are rejected.
-   - Stop: 1.5 ATR from the trigger.
-   - Target: the spike's measured move.
-
-The Strict Trend engine's five patterns are seen through an adapter: Flag, Spike + High 1, High 2 at EMA, False
-Breakout and Perfect Order. A golden-snapshot test (`tests/fixtures/strict-golden.json`) proves that its setups,
-levels, gates and verdict are byte-for-byte what they were before this work.
-
-## Regimes and routing
-
-The regime is computed per chart, for every closed bar (`regime.ts`). A new regime must hold for 2 bars before it
-takes over. HIGH VOLATILITY is the exception: it applies at once and holds for at least 3 bars.
-
-| Regime | When | Strategies allowed |
+| Variable | Values | Effect |
 |---|---|---|
-| TRENDING | ADX ≥ 25 (stays until it drops below 20), sloping 50-EMA, structure agrees | Strict Trend; FVG continuation; Liquidity Sweep continuation. **Only in the trend's direction.** |
-| RANGING | ADX < 20, flat 50-EMA, volatility not expanding | Mean Reversion; Liquidity Sweep reversals |
-| BREAKOUT / TRANSITION | Squeeze in the last 12 bars, then expansion or a 20-bar range break | Asian Range breakout / retest; Volatility Expansion; FVG retest; Strict Trend Flag and Spike + High 1 only |
-| HIGH VOLATILITY | ATR ≥ 1.8× its median, or a shock bar ≥ 3 ATR | Strict Trend only, with stricter filters: spread ≤ 10% of risk, net R:R ≥ 2.5, trigger bar ≤ 2.5 ATR |
-| UNCLEAR | Anything else | Nothing: WAIT |
+| `DECISION_ENGINE` | `legacy` (default), `multi` | Which engine is primary: the dashboard's default view (headline, entry/SL/TP, active setups) and which signals the background job sends to Telegram / push. Anything else = default. |
+| `STRATEGY_ALERTS` | e.g. `fvg,asian-range` | Legacy mode only: also send the multi-regime engine's signals from these modules, **but only for modules listed in `config.ts VALIDATED_FOR_ALERTS`. That list is empty: no module has passed validation, so this variable currently has no effect.** Ignored in multi mode. |
+| `EXIT_PROFILE` | `fixed` (default), `quick-profit`, `full` | Exit management of the engine's signals (see below). |
+| `WATCHLIST_ALERTS` | `1` | Also send PRE-SIGNALS, in their own "not a trade signal" message (off by default). |
+| `STRATEGIES_DISABLED` | e.g. `mean-reversion` | Switch modules off: not scanned, not shown, never signalled. |
+| `MULTI_LIVE` | `1` | A label only. |
 
-Modules only scan their own timeframes (`MODULES[...].timeframes`). A setup is routed by the regime of **its own
-chart at its trigger bar**.
+**Rollback to the original engine:** set `DECISION_ENGINE=legacy` (or delete it) and redeploy. Nothing else changes: the
+legacy alert path, the Strict Trend engine and the public track record were never removed. The code default is in
+`lib/signal/multi/config.ts` `ENGINE_CONFIG`.
 
-## How BUY / SELL / WAIT is decided (`decide.ts`)
+Users can always switch the dashboard between Multi-Strategy, Strict Trend and Active / Range. Without a saved choice,
+the dashboard opens on the server's primary engine. That choice only changes one user's view, never the server's
+engine.
 
-1. **Route.** Setups whose regime doesn't allow them are rejected, and the reason is shown.
-2. **Validate.**
-   - Prices are finite, on the right sides of the entry, and the risk is positive.
-   - The spread is at most 15% of the risk.
-   - R:R after the spread is at least 2.
-   - R:R after commission and slippage is at least 1.5.
-   - No trigger in the high-impact news window (30 minutes before to 15 minutes after a release).
-   - The high-volatility extras apply.
-3. **Same move.** Setups on the same chart and side within 3 bars of each other are one market move. The
-   highest-priority strategy stands for the move, and the others become its confirmations. They are **not**
-   extra votes.
-4. **Choose.**
-   - One side only: the best setup wins (higher timeframe, then most recent trigger, then strategy priority: Strict
-     Trend > Asian Range > Volatility Expansion > FVG > Sweep > Mean Reversion).
-   - BUY and SELL both valid: the higher-timeframe side wins only if it's on a strictly higher chart, that chart
-     is TRENDING in its direction, and nothing on the losing side is on that chart or higher.
-   - Otherwise: **WAIT**, and the conflict is shown.
-5. **Support.** Other valid setups on the chosen side add their distinct confirmations. Each confirmation key is
-   counted once, so the same evidence never counts twice.
+While the engine isn't primary, its view is marked **"Paper / analysis view: NOT the production signal"**, and its
+setups never trigger dashboard alerts. The server also refuses them, unless a module is validated.
 
-Scores are never added. Confidence never comes from how many strategies agree.
+Signals are never turned into orders: there is no execution path.
 
-## Risk management
+## Pipeline (`lib/signal/multi/evaluate.ts`)
 
-Every setup carries management hints (`management`): break-even at 1R, partial at 1R (or at the range middle for
-mean reversion), and an ATR trailing stop. The live app shows these hints but doesn't manage trades. The backtest
-simulates four modes: fixed, break-even, partial and trail. Costs come from `config.ts COSTS`: the spread is inside
-the entry, and commission ($0.07/oz) and slippage ($0.10/oz) are deducted per trade.
+1. **Data.** MT5 bars only. On the Yahoo backup the state is `unavailable` and the verdict WAIT, and no alerts go out.
+2. **Regime** per chart and per closed bar (`regime.ts`), with confidence and hysteresis.
+3. **Detection.** Every enabled module scans its charts over at least 150 bars and at least 30 hours. Setups come out
+   in a standard format (`types.ts StrategySetup`).
+4. **Early vs confirmed.**
+   - PRE-SIGNALS (`early.ts`) are listed separately and never become a BUY or SELL.
+   - Confirmed setups are module triggers.
+5. **Validation** (`validate.ts`):
+   - prices on the right sides;
+   - spread at most 15% of the risk;
+   - R:R ≥ 2 after spread, and ≥ 1.5 after commission and slippage;
+   - outside the news window;
+   - the high-volatility filters;
+   - range trades no more than 35% into the range.
+6. **Duplicates.** Setups on the same chart and side within 3 bars of each other are one move, counted once.
+7. **Conflicts** (`decide.ts`):
+   - BUY and SELL setups are compared on timeframe, regime direction, quality tier, entry location, R:R and
+     confirmations;
+   - one side wins only on a strictly higher chart whose regime runs its way, or as tier A vs tier C on the same chart;
+   - otherwise WAIT.
+8. **Selection.** Ranked by quality tier (A/B/C, ordinal and rule-based; never a percentage or a summed score), then
+   timeframe, then recency.
+9. **Book and verdict** (`book.ts`). The same replay runs live and in the backtest. A selected setup becomes a signal
+   only if:
+   - the loss guard is clear: under 3R lost today (UTC) and fewer than 4 losses in a row (a 24-hour cooldown);
+   - no opposite-side signal is open;
+   - fewer than 2 signals are open.
 
-Not implemented live: account-level daily-loss and consecutive-loss limits. The backtest reports drawdown and
-losing streaks, but nothing stops the live app from showing a signal after N losses.
+   The headline is the best open signal, and new signals go to Telegram.
 
-## Enabling and disabling
+## Optimization (filters and exit management)
 
-All switches are server-side. Changing an environment variable needs a redeploy or restart.
+Details:
+- [optimization-protocol.md](optimization-protocol.md): how the changes were decided and judged;
+- [optimization-report.md](optimization-report.md): development-data evidence for every change;
+- [optimization-validation.md](optimization-validation.md): the untouched-period result;
+- [forward-validation-plan.md](forward-validation-plan.md): what is needed before promotion.
 
-| What | How |
+| Setting (`config.ts`) | What it does |
 |---|---|
-| Switch a strategy off completely (not scanned, not shown) | `STRATEGIES_DISABLED=fvg,mean-reversion` (or `enabled: false` in `config.ts MODULES`) |
-| Send a strategy's validated setups as Telegram / push alerts (Premium) | `STRATEGY_ALERTS=fvg,asian-range` (or `alerts: true`). Same gates as Strict Trend alerts: MT5 data only, fresh, R:R ≥ 2, dedupe. |
-| Label the panel "Live" instead of "Shadow mode" | `MULTI_LIVE=1`. This is a label only: the headline verdict stays the Strict Trend engine's. |
-| Change thresholds | `lib/signal/multi/config.ts`, then run `npm test` and `npm run backtest`, and judge the **out-of-sample** columns |
+| `OPTIMIZATION.asiaTrendBlock` | No trend / breakout / continuation signal on charts ≤ 1H triggered 00:00–07:00 UTC. Range reversals are still allowed. |
+| `OPTIMIZATION.dailyAlignment` | Trend / breakout / continuation signals must not go against the daily 50-EMA slope. |
+| `GUARD_CONFIG` | At most 3 open signals; pause after 6 losses in a row (previously 2 and 4). **Experimental, paper-testing only:** these limits apply only to the multi-regime engine's own paper book (`book.ts`). The production Strict Trend engine, its verdict and its Telegram alerts never read them. |
+| `EXISTING_ENGINE`, `EXISTING_GUARD` | The settings before the optimization, for comparisons. |
+| `EXIT_PROFILES` | The exit rules for each `EXIT_PROFILE` value (below). |
 
-Strategy ids: `fvg`, `liquidity-sweep`, `asian-range`, `mean-reversion`, `volatility-expansion`. `strict-trend` in
-`STRATEGY_ALERTS` is ignored, because Strict Trend alerts go through their existing path, unchanged.
+Exit profiles (`exits.ts`): one trade walker runs live and in the backtest. Decisions are made at the signal chart's
+bar closes; the backtest checks stops and targets on 1-minute bars and fills market exits at the next minute's open.
+Profit is always net of costs.
 
-**Recommendation:** keep `STRATEGY_ALERTS` empty until a strategy has a positive out-of-sample backtest **and**
-several weeks of forward results on MT5 data.
+| Profile | Rules | Development-data result |
+|---|---|---|
+| `fixed` (default) | The original stop and target | Best net expectancy |
+| `quick-profit` | Time exit + retracement exit | ~50% winners, ~40% shorter holds, lower expectancy |
+| `full` | Break-even, profit lock, trailing, early profit (≥ 0.5R net + an exhaustion sign), retracement, invalidation, time | Highest win rate, worst expectancy. Analysis only. |
+
+## Regimes (`regime.ts`, thresholds in `config.ts REGIME_CONFIG`)
+
+Each regime is a checklist of independent readings, so ADX alone never decides. A new regime must hold for 2 closed
+bars before it takes over; high volatility applies at once. Confidence = how many of the regime's own readings agree,
+plus whether it has held 3 or more bars. It is a count, not a probability.
+
+| Regime | Rule (summary) | Strategies routed (`ROUTING`) |
+|---|---|---|
+| HIGH VOLATILITY | ATR ≥ 1.8× its median, or a bar ≥ 3 ATR | Strict Trend only, with stricter filters |
+| REVERSAL / TRANSITION | A trend confirmed within 10 bars has its last confirmed swing broken (within 3 bars), plus 2 of 4: the 20/50 EMAs cross or squeeze, the DI flips, the 20-SMA turns, an RSI divergence. Lasts up to 8 bars unless the break fails. | Liquidity Sweep, FVG, Volatility Expansion, **new direction only** |
+| TRENDING | 50-EMA slope ≥ 0.03 ATR/bar, close on its side, ADX ≥ 20 (17 to hold), structure not against it; plus 4 of 6: ADX ≥ 25, DI, 20-SMA slope, HH/HL structure, 20/50 EMA order, ADX rising | Strict Trend, FVG continuation, Sweep continuation, Volatility Expansion, **trend direction only** |
+| BREAKOUT | Squeeze within 12 bars, then ATR expansion, a 20-bar range exit or a swing break | Asian Range, Volatility Expansion, FVG retest, Strict Trend Flag / Spike + High 1, in the breakout's direction |
+| RANGING | ADX < 25, \|slope\| ≤ 0.05, ATR ≤ 1.15×; plus 3 of 6: ADX < 20, flat EMA, ≥ 3 crosses of the 20-SMA in 30 bars, a 30-bar channel 2.5–12 ATR wide, mixed structure, bandwidth ≤ median | Mean Reversion (band rejection with RSI / divergence, **range false breakouts**), Liquidity Sweep reversals, from the edges only |
+| UNCLEAR | Anything else | Nothing (PRE-SIGNALS can still be watched) |
+
+## Strategies
+
+Every module is written for the long side, and shorts are the mirror image. Stops are structural plus spread plus an
+ATR buffer. Targets come from the market's own structure and are never stretched to reach 2:1.
+
+| Module | Entry | Stop / target |
+|---|---|---|
+| Strict Trend (unchanged `setups/engine.ts`) | The 5 book patterns | The engine's own |
+| Fair Value Gap (supplementary SMC) | Retest of a 3-candle gap with HTF agreement; one signal per gap | Beyond the gap / the impulse extreme |
+| Liquidity Sweep (SMC naming; Brooks failed breakouts) | Sweep of a confirmed swing / equal highs-lows, close back inside | Beyond the sweep / the nearest opposite swing |
+| Asian Range Breakout (Lien) | A London / NY close beyond the Asian range (DST-aware), retests, false-break tracking | Mid-range or the bar / the measured move |
+| Mean Reversion (Murphy, Brooks, Lien) | (a) a band touch at support with RSI ≤ 35 or a divergence plus a rejection bar; (b) a **false breakout**: 1–3 closes beyond the edge, not a genuine breakout, then a close back inside | Beyond the low / the opposite edge, half off at the middle |
+| Volatility Expansion (Murphy, Brooks) | Squeeze, an expansion bar beyond the 20-bar extreme, follow-through | 1.5 ATR / the spike's measured move |
+
+## PRE-SIGNALS (`early.ts`)
+
+These are developing setups: never a BUY or SELL, shown under their own heading on the dashboard, and sent to Telegram
+only with `WATCHLIST_ALERTS=1`, in their own message.
+
+| Kind | What it watches |
+|---|---|
+| compression | A squeeze: bandwidth in its lowest 15% and the 20/50 EMAs together |
+| range-edge / repeated-rejection | Price within 0.5 ATR of a tested range edge |
+| divergence | A new swing extreme with weaker RSI |
+| fvg-pending | An unfilled gap in a trend |
+| asian-pending | The Asian range is set and not yet broken |
+| structure-shift | An unconfirmed reversal reading |
+
+Status:
+- **early:** forming;
+- **confirmed:** a module's own entry rule fired on that chart and side;
+- **invalidated:** the stated level broke.
+
+Each item states what confirms it and what cancels it.
+
+## Telegram
+
+| Mode | Trade signals sent |
+|---|---|
+| legacy | Every new Strict Trend setup, as before; plus the `STRATEGY_ALERTS` modules' signals |
+| multi | The engine's new signals only; a Strict Trend one in its usual message and id, so it can't be sent twice |
+
+Rules common to both modes:
+- MT5 data only;
+- triggered within 20 minutes;
+- R:R ≥ 2;
+- each id sent once (`alert_log`);
+- Premium recipients only.
+
+The owner's open dashboard is verified against the server's own book under the same rules.
+
+## Backtest (`npm run backtest:mt5`)
+
+1. Download history (read-only): `python -I scripts/backtest/fetch_mt5_history.py`.
+2. Measure the broker's UTC offset per week against GC=F: `python -I scripts/backtest/measure_mt5_offsets.py`.
+3. Run `npm run backtest:mt5`.
+
+It reports:
+- comparisons A–E;
+- the holdout, development and walk-forward folds;
+- breakdowns by side, timeframe and session;
+- a spread sensitivity check.
+
+It also writes `lib/signal/multi/performance.json`, the dashboard's out-of-sample table.
 
 ## Tests
 
-`npm test` runs these files:
-- `multi-detectors.test.mts`: each detector on hand-built charts, including mirror symmetry and no repeats.
-- `multi-engine.test.mts`: prefix invariance, regimes, routing, validation, conflicts and the Strict Trend golden regression.
-- `multi-integration.test.mts`: Free redaction, the Telegram message, the flags and the cron gating.
-- `multi-backtest.test.mts`: the simulator's arithmetic.
+| File | What it covers |
+|---|---|
+| `tests/multi-regime.test.mts` | Reversal and confidence; no look-ahead (regime, whole evaluation, guard); range false breakouts and mid-range rejection; tiers and conflicts; the book (daily loss, streak, no hedging, max open, live = backtest); PRE-SIGNALS |
+| `tests/multi-engine.test.mts`, `tests/multi-detectors.test.mts` | Modules, routing, and the Strict Trend golden snapshot |
+| `tests/multi-integration.test.mts` | Engine switch, Telegram routing per mode, watchlist alerts, Free redaction, owner-dispatch parsing |
 
 ## Limitations
 
-- Shadow mode by default. No forward (live) record of the new strategies is stored yet: the setup recorder and the
-  public track record are Strict-Trend-only.
-- The backtest uses COMEX gold futures from Yahoo, not the broker's spot feed:
-  - 5m/15m/30m cover only about 60 days, 1H about 2 years, and 1D 10 years;
-  - there is no 1m data;
-  - the news calendar starts in 2026, so older triggers aren't news-filtered.
-- Routed samples are small: roughly 40% of bars are UNCLEAR, so most setups are routed out.
-- The dashboard's owner dispatch and the trade recorder handle Strict Trend setups only.
-- The per-instance caches are in memory: serverless instances don't share them.
+- **Validation:** not met. The holdout profit factor was 1.07 against the 1.15 required, and only 2 of 6 walk-forward
+  folds were positive. Range and breakout/reversal trades were positive but on small samples (20 and 53 holdout trades).
+  FVG lost (−0.21 R per trade over 119 trades).
+- **Early profit-taking** raises the win rate but lowered net expectancy on every test so far, which is why the default
+  stays `fixed`.
+- **Data:**
+  - one broker (MOTCapital demo), three years;
+  - the 1m chart isn't backtested;
+  - the news calendar starts in 2026.
+- **Forward test:** the engine's live signals aren't stored in a database yet. The public track record stays Strict
+  Trend only. The live book is replayed from the loaded bars on every refresh.
+- **Guard and caches:** the loss guard counts the engine's own signals (fixed exits), not a user's actual trades.
+  Per-instance caches are in memory.
