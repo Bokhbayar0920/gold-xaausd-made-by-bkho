@@ -30,6 +30,9 @@ import {
 import { BridgeError, getTick, liveSpread } from "./mt5";
 import { evaluateMulti, unavailableMulti } from "../signal/multi/evaluate";
 import { multiSetupState } from "../signal/multi/headline";
+import { marketActivity } from "../signal/activity/detect";
+import type { MarketActivity } from "../signal/activity/types";
+import { guardWatchlist } from "../signal/activity/watchlist-guard";
 import type { Bars, MultiState } from "../signal/multi/types";
 import { strategyFlags } from "./strategy-flags";
 
@@ -57,6 +60,15 @@ export function multiFor(bars: Bars, now: Date, spread: number): MultiState {
 
 /** Every chart the modes loaded, in one record (each timeframe once). */
 const mergeBars = (...parts: Partial<Record<ChartTimeframe, Candle[]>>[]): Bars => Object.assign({}, ...parts);
+
+/** The multi state with stale PRE-SIGNALS marked invalidated (lib/signal/activity/watchlist-guard.ts). */
+function guardedMulti(m: MultiState, bars: Bars, now: Date, livePrice?: number | null): MultiState {
+  return { ...m, watchlist: guardWatchlist(m.watchlist, bars["5m"], Math.floor(now.getTime() / 1000), livePrice) };
+}
+
+function unavailableActivity(now: Date): MarketActivity {
+  return { status: "unavailable", generatedAt: now.toISOString(), events: [], twoWay: [], stats: [], method: "" };
+}
 
 const NO_MT5 = "No real-time MT5 data: the multi-strategy engine doesn't signal on the delayed backup data.";
 
@@ -174,10 +186,13 @@ export async function computeSignal(
     // the dashboard shows the bridge-offline banner instead.
     if (source !== "mt5") {
       const none: SetupState = { strategy: view, status: "wait", setup: null, active: [], pending: [], closed: [], gates: [], spread, allModes: { active: [], pending: [], gates: [] } };
-      return { ...signal, engine: flags.engine, setups: none, multi: unavailableMulti(now, NO_MT5, flags, flags.engine) };
+      return { ...signal, engine: flags.engine, setups: none, multi: unavailableMulti(now, NO_MT5, flags, flags.engine), activity: unavailableActivity(now) };
     }
     // The regime-aware multi-strategy view, over every chart the modes loaded (MT5 only).
-    const multi = multiFor(mergeBars(...otherBars, bars), now, spread);
+    const merged = mergeBars(...otherBars, bars);
+    const multi = guardedMulti(multiFor(merged, now, spread), merged, now, tick?.bid);
+    // Supplementary, informational Market Activity (lib/signal/activity): never a signal, never alerted.
+    const activity = marketActivity({ bars: merged, now, livePrice: tick?.bid });
     if (view === "multi") {
       return {
         ...signal,
@@ -185,6 +200,7 @@ export async function computeSignal(
         priceBasis: { kind: "spot" as const, shift: 0 },
         setups: multiSetupState(multi, spread),
         multi,
+        activity,
       };
     }
     const setups = strategy === "range" ? evaluateRangeSetups(input) : evaluateSetups(input);
@@ -197,6 +213,7 @@ export async function computeSignal(
       engine: flags.engine,
       setups: { ...setups, active: activeSetups(input, strategy), allModes },
       multi,
+      activity,
     };
   });
   return { ...value, dataSource: source, ...(fallbackReason ? { dataNote: fallbackReason } : {}) };
@@ -261,7 +278,8 @@ export async function computeBackgroundSetups(now = new Date()): Promise<{
       states[mode] = { ...evaluateSetups(input), active: activeSetups(input, "trend") };
       range[mode] = { ...evaluateRangeSetups(input), active: activeSetups(input, "range") };
     });
-    return { spread, spot: tick.bid, states, range, multi: multiFor(mergeBars(...all), now, spread) };
+    const merged = mergeBars(...all);
+    return { spread, spot: tick.bid, states, range, multi: guardedMulti(multiFor(merged, now, spread), merged, now, tick.bid) };
   });
   if (!value) {
     const flags = strategyFlags();

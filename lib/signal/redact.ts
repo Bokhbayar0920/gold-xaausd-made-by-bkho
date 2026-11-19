@@ -6,6 +6,7 @@
  * (/api/track-record), once it closes or the delay passes.
  */
 import type { FullSignal, PreviewSignal } from "../market-api";
+import type { MarketActivity, PreviewMarketActivity } from "./activity/types";
 import type { MultiState, PreviewMultiState, PublicSetup, StrategySetup } from "./multi/types";
 import type { Confidence } from "./setups/types";
 
@@ -84,6 +85,19 @@ export function toPreviewMulti(m: MultiState): PreviewMultiState {
   };
 }
 
+/** Market Activity for Free: what happened and when, built field by field (no levels, no lean, no texts with prices). */
+export function toPreviewActivity(a: MarketActivity): PreviewMarketActivity {
+  return {
+    status: a.status,
+    generatedAt: a.generatedAt,
+    locked: true,
+    events: a.events.map((e) => ({ id: e.id, kind: e.kind, tf: e.tf, detectedAt: e.detectedAt, status: e.status, statusAt: e.statusAt, merged: e.merged })),
+    twoWay: a.twoWay.map(({ low: _low, high: _high, ...t }) => t),
+    stats: a.stats,
+    method: a.method,
+  };
+}
+
 /** Premium view: everything except the preview text it doesn't need. */
 export function toFullResponse(signal: FullSignal): FullSignal {
   const { preview: _preview, ...rest } = signal;
@@ -107,7 +121,7 @@ export function toFullResponse(signal: FullSignal): FullSignal {
  */
 export function toPreview(signal: FullSignal): PreviewSignal {
   // dataNote (why the backup data is used: bridge errors) is for signed-in users only.
-  const { plan, scenarios: _scenarios, preview, reasoning, score, technicals, market, access: _access, setups, dataNote: _note, multi, ...rest } = signal;
+  const { plan, scenarios: _scenarios, preview, reasoning, score, technicals, market, access: _access, setups, dataNote: _note, multi, activity, ...rest } = signal;
   // `brief` quotes levels and `holdHours` follows from them: both are replaced or dropped.
   const { entryZone: _zone, takeProfit: _tp, stopLoss: _sl, brief: _brief, holdHours: _hold, analysis, ...publicPlan } = plan;
   const byId = new Map(score.components.map((c) => [c.id as string, c]));
@@ -116,6 +130,7 @@ export function toPreview(signal: FullSignal): PreviewSignal {
     ...rest,
     access: "preview",
     ...(multi ? { multi: toPreviewMulti(multi) } : {}),
+    ...(activity ? { activity: toPreviewActivity(activity) } : {}),
     // The call, pattern and timeframe stay; entry, stop and target go (for every running setup).
     // Pending setups keep what and when; the entry zone, stop, target and touch price go.
     // Range mode: the range's touches and width stay, its support and resistance prices go.

@@ -3,6 +3,7 @@
  * handlers that build them and the hooks that read them.
  */
 import type { ChartTimeframe } from "./candles";
+import type { MarketActivity, PreviewMarketActivity } from "./signal/activity/types";
 import type { EngineMode, MultiState, PreviewMultiState } from "./signal/multi/types";
 import type { PreviewSetupState, SetupState } from "./signal/setups/types";
 import type { PlanTier, TieredSignal } from "./tier/access";
@@ -93,6 +94,8 @@ export interface FullSignal {
    * headline unless another view is picked; "multi" = the multi-regime engine does.
    */
   engine?: EngineMode;
+  /** Supplementary Market Activity (lib/signal/activity): observable events, not signals. */
+  activity?: MarketActivity;
   technicals: TechnicalSignal[];
   fundamentals: DisplayDriver[];
   reasoning: Reasoning;
@@ -113,7 +116,9 @@ export interface FullSignal {
  * What signed-out visitors receive: the call, score and evidence, with
  * every exact level removed on the server (not just hidden in the UI).
  */
-export interface PreviewSignal extends Omit<FullSignal, "access" | "plan" | "scenarios" | "preview" | "setups" | "multi"> {
+export interface PreviewSignal extends Omit<FullSignal, "access" | "plan" | "scenarios" | "preview" | "setups" | "multi" | "activity"> {
+  /** Market Activity without price levels or the internal lean. */
+  activity?: PreviewMarketActivity;
   access: "preview";
   plan: Omit<TradePlan, "entryZone" | "takeProfit" | "stopLoss" | "holdHours">;
   /** Buy, sell or wait, the pattern and timeframe; never the entry, stop or target. */
