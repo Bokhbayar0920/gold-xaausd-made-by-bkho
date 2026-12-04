@@ -1,32 +1,30 @@
 "use client";
 
 /**
- * Multi-Strategy / Strict Trend (Mode A) / Active / Range-bound (Mode B). A full-width strip under
+ * Strict Trend (Mode A) / Active / Range-bound (Mode B). A full-width strip under
  * the mode switcher: it picks which setup engine the verdict, the active trade and the
  * pending setups come from (lib/signal/strategy.ts). Same radio-group behavior as
  * ModeSwitcher. In range mode a note says what changes: more setups, less selective, the
  * confidence is a checklist score, and no alerts.
  */
-import { Layers, LoaderCircle, MoveHorizontal, TrendingUp, TriangleAlert, type LucideIcon } from "lucide-react";
+import { LoaderCircle, MoveHorizontal, TrendingUp, TriangleAlert, type LucideIcon } from "lucide-react";
 import { useRef } from "react";
 import { useI18n } from "@/components/i18n/LanguageProvider";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { cn } from "@/lib/cn";
 import { STRATEGIES, type Strategy } from "@/lib/signal/strategy";
 
-const ICON: Record<Strategy, LucideIcon> = { multi: Layers, trend: TrendingUp, range: MoveHorizontal };
+const ICON: Record<Strategy, LucideIcon> = { trend: TrendingUp, range: MoveHorizontal };
 
 interface StrategySwitcherProps {
   strategy: Strategy;
   onChange: (strategy: Strategy) => void;
   /** The setups on screen are still the previous strategy's. */
   updating?: boolean;
-  /** The server's primary engine's view ("multi" or "trend"): tagged "Primary". */
-  primary?: Strategy;
   className?: string;
 }
 
-export function StrategySwitcher({ strategy, onChange, updating = false, primary = "trend", className }: StrategySwitcherProps) {
+export function StrategySwitcher({ strategy, onChange, updating = false, className }: StrategySwitcherProps) {
   const { t } = useI18n();
   const s = t.strategy;
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -47,7 +45,7 @@ export function StrategySwitcher({ strategy, onChange, updating = false, primary
         <InfoTip term={s.label}>{s.explain}</InfoTip>
       </span>
 
-      <div role="radiogroup" aria-label={s.label} onKeyDown={onKeyDown} className="grid w-full grid-cols-3 gap-1 rounded-lg bg-raised p-1 sm:w-auto">
+      <div role="radiogroup" aria-label={s.label} onKeyDown={onKeyDown} className="grid w-full grid-cols-2 gap-1 rounded-lg bg-raised p-1 sm:w-auto">
         {STRATEGIES.map((key) => {
           const Icon = ICON[key];
           const active = key === strategy;
@@ -74,7 +72,6 @@ export function StrategySwitcher({ strategy, onChange, updating = false, primary
             >
               <Icon aria-hidden className="size-4" />
               {s.name[key]}
-              {key === primary && <span className="rounded bg-bull/15 px-1 text-2xs font-semibold text-bull">{s.primaryTag}</span>}
             </button>
           );
         })}
@@ -91,8 +88,6 @@ export function StrategySwitcher({ strategy, onChange, updating = false, primary
             <TriangleAlert aria-hidden className="mt-px size-3.5 shrink-0 text-risk" />
             <span>{s.rangeNote}</span>
           </>
-        ) : strategy === "multi" ? (
-          <span>{s.multiNote(primary === "multi")}</span>
         ) : (
           s.tip.trend
         )}

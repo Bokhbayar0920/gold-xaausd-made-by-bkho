@@ -1,13 +1,11 @@
 /**
- * GET /api/signal?shift=<spot − futures>&spot=<live spot price>&mode=<scalp|day|swing>&strategy=<trend|range>
+ * GET /api/signal?shift=<spot − futures>&spot=<live spot price>&mode=<scalp|day>&strategy=<trend|range>
  * Authorization: Bearer <Supabase access token>   (optional)
  *
- * The trading signal: verdict, entry zone, stop, targets, scenario models,
- * technical and fundamental evidence, and the written reasoning. Computed
- * on each request by the pure engine in lib/signal/engine.ts from:
- *   - 7 days of H1 and ~6 months of D1 gold candles (Yahoo GC=F)
- *   - the dollar index and US 10-year yield (Yahoo DX-Y.NYB, ^TNX)
- *   - the scheduled-release calendar (lib/signal/calendar.ts)
+ * The trading setups (entry, stop loss, take profit) from the pattern engines in lib/signal/setups
+ * (books: Murphy, Lien), plus the market context from lib/signal/engine.ts: the price and trend, the
+ * dollar index and US 10-year yield (Yahoo DX-Y.NYB, ^TNX) and the scheduled international news
+ * (lib/signal/calendar.ts), which also keeps scalp and day setups out of release windows.
  *
  * Access, by tier (lib/server/tier.ts, read from the database): Premium gets the full signal the
  * moment it's computed. Free (signed out, or an account without Premium) gets a preview with every
@@ -18,36 +16,25 @@
  * both measured by the client, so levels and text match the screen.
  * `strategy` picks the setup engine: trend (Strict Trend, the default) or range
  * (Active / Range-bound, lib/signal/setups/range-engine.ts).
- *
- * X-Account-Balance and X-Risk-Percent (optional headers, not query params, so
- * the balance stays out of request logs) make the risk agent add a lot size.
- * Previews drop it: with the risk % it would reveal the stop distance.
  */
 import { after } from "next/server";
 import type { ApiError, SignalResponse } from "@/lib/market-api";
 import { maybeRecordSetups } from "@/lib/server/setup-recorder";
 import { computeSignal } from "@/lib/server/signal-service";
 import { resolveRequestTier } from "@/lib/server/tier";
-import { maybeRecordSignal } from "@/lib/server/track-recorder";
 import { toFullResponse, toPreview } from "@/lib/signal/redact";
 import { YahooError } from "@/lib/yahoo";
 import { noStoreVarying } from "@/lib/server/http";
 
-const HEADERS = noStoreVarying("X-Account-Balance", "X-Risk-Percent");
+const HEADERS = noStoreVarying();
 
 export async function GET(request: Request) {
-  // Keep the track record current. Runs after the response is sent and
-  // never uses this request's parameters (see lib/server/track-recorder.ts).
-  after(() => maybeRecordSignal().catch((err) => console.error("[track-record]", err)));
-  // And the Strict Trend setup log (server data only; throttled, never throws).
+  // Keep the Strict Trend setup log current (server data only; throttled, never throws).
   after(() => maybeRecordSetups());
 
   try {
     const [signal, { tier }] = await Promise.all([
-      computeSignal(new URL(request.url).searchParams, {
-        balance: request.headers.get("x-account-balance"),
-        riskPercent: request.headers.get("x-risk-percent"),
-      }),
+      computeSignal(new URL(request.url).searchParams),
       resolveRequestTier(request),
     ]);
     const body: SignalResponse = tier === "premium" ? { ...toFullResponse(signal), tier } : { ...toPreview(signal), tier };

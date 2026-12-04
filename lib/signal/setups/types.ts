@@ -3,37 +3,23 @@
  * by the server and the dashboard.
  */
 import type { ChartTimeframe } from "../../candles";
-import type { Regime, StrategyId } from "../multi/types";
 
 /**
- * The mechanical setups, by source:
- *   flag            Murphy ch. 6 / Bulkowski ch. 21 & 34: flag or pennant breakout, measure-rule target
+ * The mechanical setups, by source (only books in "pdf books/": Murphy, Lien, Donnelly, Davey, Douglas):
+ *   flag            Murphy ch. 6: flag or pennant breakout after a sharp move, measuring-rule target
  *   false-breakout  Lien, "Filtering False Breakouts": 20-bar high, shakeout, re-break; target 2x risk
  *   perfect-order   Lien, "Perfect Order": 10 > 20 > 50 > 100 > 200 SMAs, enter 5 bars later; target 2x risk
- *   spike-high1     Brooks ch. 2, 7: strong breakout spike, first pullback (High 1), measured-move target
- *   high2-ema       Brooks ch. 17, 25: two-legged pullback to the 20 EMA (High 2), leg 1 = leg 2 target
  * And, from the Active / Range-bound engine (range-engine.ts) only:
- *   range-bounce    Murphy ch. 4 (support and resistance), Brooks (trading ranges): a rejection
- *                   candle at a tested support (long) or resistance (short), target the other side
- * And, when the multi-regime engine is the headline, its other modules (lib/signal/multi):
- *   fvg, liquidity-sweep (supplementary SMC concepts), asian-range, mean-reversion, volatility-expansion
+ *   range-bounce    Murphy ch. 4 (support and resistance) and Lien ch. 8 (range trading while ADX is
+ *                   low): a rejection candle at a tested support (long) or resistance (short), target
+ *                   the other side
+ * "spike-high1" and "high2-ema" (Al Brooks) are retired: no engine produces them any more, but past
+ * signals of those patterns stay in the public track record, so their names remain valid.
  */
-export type SetupPattern =
-  | "flag"
-  | "false-breakout"
-  | "perfect-order"
-  | "spike-high1"
-  | "high2-ema"
-  | "range-bounce"
-  // The multi-regime engine's other modules (lib/signal/multi), when it is the headline:
-  | "fvg"
-  | "liquidity-sweep"
-  | "asian-range"
-  | "mean-reversion"
-  | "volatility-expansion";
+export type SetupPattern = "flag" | "false-breakout" | "perfect-order" | "range-bounce" | "spike-high1" | "high2-ema";
 
-/** The Strict Trend engine's own five patterns (the only ones its engine.ts produces). */
-export const STRICT_PATTERNS: readonly SetupPattern[] = ["flag", "false-breakout", "perfect-order", "spike-high1", "high2-ema"];
+/** The Strict Trend engine's own patterns (the only ones its engine.ts produces). */
+export const STRICT_PATTERNS: readonly SetupPattern[] = ["flag", "false-breakout", "perfect-order"];
 
 /**
  * Range engine only: how many of its conditions line up, 0-100. A checklist score with
@@ -73,37 +59,10 @@ export interface SetupInfo {
   triggeredAt: string;
 }
 
-/** Multi-regime engine only: what the module saw and how the signal is doing (Premium; never in the Free view). */
-export interface MultiSetupDetail {
-  strategy: StrategyId;
-  name: string;
-  variant: string;
-  regime: Regime;
-  regimeConfidence?: "high" | "medium" | "low";
-  /** Ordinal quality tier from explicit criteria (decide.ts), not a probability. */
-  quality: "A" | "B" | "C";
-  explanation: string;
-  invalidation: string;
-  confirmations: string[];
-  /** Management state while the signal runs (book.ts trackTrade). */
-  state: {
-    currentR: number;
-    maxR: number;
-    breakEven: boolean;
-    trailStop: number | null;
-    /** Exit management (EXIT_PROFILE): the stop in force, its phase, and an exit decided at the last close. */
-    stop?: number;
-    phase?: "initial" | "breakeven" | "lock" | "trail";
-    advice?: string | null;
-  } | null;
-}
-
 export interface ActiveSetup extends SetupInfo {
   levels: SetupLevels;
   /** Range engine only. */
   confidence?: Confidence;
-  /** Multi-regime engine only. */
-  multi?: MultiSetupDetail;
 }
 
 /** Why a trading chart has or hasn't a trend, for the Wait explanation. */
@@ -156,8 +115,8 @@ export interface PendingSetup {
 export type PendingSetupInfo = Omit<PendingSetup, "entryZone" | "levels" | "touch">;
 
 export interface SetupState {
-  /** Which engine answered; absent means Strict Trend (lib/signal/setups/engine.ts). "multi": the multi-regime engine. */
-  strategy?: "trend" | "range" | "multi";
+  /** Which engine answered; absent means Strict Trend (lib/signal/setups/engine.ts). */
+  strategy?: "trend" | "range";
   /** "active": at least one live setup. "wait": no trend strong enough, or no qualifying pattern. */
   status: "active" | "wait";
   /** The setup the verdict shows: the highest timeframe's (the first of `active`). */

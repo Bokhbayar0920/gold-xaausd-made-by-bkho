@@ -18,7 +18,7 @@ export function strictSnapshot() {
       const r = scanTimeframe(tf, bars[tf]!, dirTf, bars[dirTf]!, GOLDEN_END, 0.3);
       scans[tf] = { gate: r.gate, closed: r.closed, candidates: r.candidates.map((c) => ({ id: c.setup.id, index: c.index, doneAt: c.doneAt === Infinity ? null : c.doneAt, outcome: c.outcome, levels: c.setup.levels })) };
     }
-    const modes = Object.fromEntries((["scalp", "day", "swing"] as const).map((mode) => [mode, evaluateSetups({ mode, bars, now: new Date(GOLDEN_END * 1000), spread: 0.3 })]));
+    const modes = Object.fromEntries((["scalp", "day"] as const).map((mode) => [mode, evaluateSetups({ mode, bars, now: new Date(GOLDEN_END * 1000), spread: 0.3 })]));
     out[seed] = { scans, modes };
   }
   return out;

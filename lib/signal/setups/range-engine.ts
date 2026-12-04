@@ -9,9 +9,8 @@
  * tested resistance.
  *   Murphy ch. 4      support and resistance: levels where price turned before;
  *                     the more often tested, the more significant
- *   Brooks            trading ranges: buy low, sell high; most attempts to break
- *                     out of a range fail
- *   Lien / Murphy     ADX(14) below 20 marks a range rather than a trend
+ *   Lien ch. 8        range trading: buy low, sell high while the trend is weak;
+ *                     ADX(14) below 20 marks a range rather than a trend
  *
  * For each trading chart of the mode, on every closed bar (longs on the bars,
  * shorts on their mirror image, exactly like engine.ts):
@@ -22,7 +21,7 @@
  *      a confirmed trend against the trade (same test as engine.ts).
  *   3. Trigger (bar close only): the bar's low reaches the support (within
  *      0.3 ATR) and it closes back above the support, in the upper half of its
- *      own range (a rejection: Brooks reads a close near the bar's high after a
+ *      own range (a rejection: a close near the bar's high after a
  *      test of the low as buyers taking over; the body's color doesn't matter),
  *      still in the lower half of the range.
  *   4. Levels: entry = close + spread; stop = below the bar's low and the

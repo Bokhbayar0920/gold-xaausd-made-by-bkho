@@ -1,6 +1,8 @@
 # Gold Desk: XAU/USD signal and risk dashboard
 
-Answers two questions before you place a gold trade: what's the risk if I buy now, and what happens if I sell now.
+Shows only tradable XAU/USD setups, each with an entry, a stop loss and a take profit (scalp and day trade; no multi-day trades), plus the international news that surrounds them.
+
+**Where the setups come from.** Only the books in `pdf books/` (Murphy, Lien; Donnelly, Davey and Douglas inform the news handling, testing and risk rules): flag breakout (Murphy), false-breakout filter and perfect order (Lien), and range bounces at support/resistance (Murphy, Lien). Nothing else: no order blocks, fair value gaps, liquidity sweeps or other concepts that are not in those books.
 
 Next.js 16 (App Router), React 19, Tailwind CSS 4, Lightweight Charts 5, Lucide icons.
 
@@ -28,31 +30,20 @@ The site installs to a phone's home screen (Android: browser menu → **Install 
 
 | Path | What it does |
 |---|---|
-| `components/dashboard/Dashboard.tsx` | Main view. Holds the live price and position size, re-scores every scenario on each tick |
+| `components/dashboard/Dashboard.tsx` | Main view: chart, Active trades, Pending setups, position calculator, setup track record, news |
+| `components/dashboard/NewsPanel.tsx` | International news: dollar index, US 10-year yield, scheduled US releases with countdowns |
 | `components/dashboard/TickerBar.tsx` | Live price, 24h change and range, trend, next macro event countdown |
-| `components/dashboard/VerdictPanel.tsx` | Strong sell to Strong buy call, conviction, trade-plan ladder (TP1, TP2, entry zone, stop) |
-| `components/dashboard/ScenarioSection.tsx` | "What if I buy / sell now?" with a lot-size selector |
-| `components/dashboard/ScenarioCard.tsx` | Win odds, reward to risk, drawdowns, expected value, risk meter, better-entry comparison |
-| `components/dashboard/PositionBar.tsx` | The position drawn to scale: stop, entry, TP1, TP2 |
-| `components/dashboard/RiskMeter.tsx` | Low / Medium / High / Extreme meter and badge |
 | `components/dashboard/PriceChart.tsx` | Candlestick chart with the entry zone shaded and TP/SL lines, H1/H4; streams trades into the forming candle |
 | `components/dashboard/FeedStatusScreen.tsx` | Shown until there's a price: missing key, loading, or no data yet |
-| `components/dashboard/TechnicalEvidence.tsx` | RSI, MACD, EMA ribbons, order block, liquidity, ATR |
-| `components/dashboard/MacroDrivers.tsx` | DXY, yields, Fed, flows, politics, payrolls |
-| `components/dashboard/AnalysisReasoning.tsx` | The model's argument for the call and what would change it |
 | `lib/types.ts` | The data contract a backend must return |
-| `app/api/signal/route.ts` | The trading signal: verdict, levels, scenario models, evidence, reasoning |
-| `lib/signal/engine.ts` | Rules engine: scores inputs, builds levels, assembles the signal (pure, tunable via `SIGNAL_CONFIG`) |
+| `app/api/signal/route.ts` | The setups (entry, stop, target) and the market context |
+| `lib/signal/engine.ts` | Market context only: price, trend line, news drivers (pure). Trades come from `lib/signal/setups` |
 | `lib/signal/indicators.ts` | EMA, RSI, MACD, ATR, swing highs/lows |
-| `lib/signal/narrative.ts` | "Why this call" text, written from the engine's numbers |
 | `lib/signal/calendar.ts` | Payrolls and Fed decision dates (2026), New York time to UTC |
 | `lib/server/market-data.ts` | Gold loaders for all routes: MT5 first, the Yahoo backup (`withMarketSource`), and the macro series |
 | `lib/server/mt5.ts` | Client for the MT5 data bridge: retries, a 15 s cooldown when it's down, short caches |
 | `mt5_bridge/main.py` | The MT5 data bridge (Python, next to MetaTrader 5): candles, bid/ask/spread. Data only |
 | `app/api/quote/route.ts` | The broker's live bid/ask/spread, polled by the dashboard every ~2 s |
-| `app/api/history/route.ts` | Track record: resolves open signals, returns win rate and recent calls |
-| `lib/track-record.ts` | Pure outcome scoring (fills, wins, losses, expiry) and stats |
-| `lib/server/track-recorder.ts` | Records signals and saves outcomes (secret key, server-only) |
 | `lib/signal/redact.ts` | Builds the signed-out preview: removes levels and everything they're built from |
 | `lib/supabase.ts` | Browser Supabase client (publishable key) |
 | `lib/server/supabase-admin.ts` | Secret-key client and access-token verification (server-only) |
@@ -60,7 +51,7 @@ The site installs to a phone's home screen (Android: browser menu → **Install 
 | `supabase/schema.sql` | Table, constraints, indexes and row level security for the track record |
 | `supabase/user-trades.sql` | Saved trades for TP / SL alerts (`user_trades`) |
 | `app/api/trades/*`, `lib/server/user-trades.ts` | Save, list and close saved trades; the background TP / SL check |
-| `lib/risk.ts` | Pure risk engine: reward to risk, expected value, 0–100 risk score |
+| `lib/risk.ts` | Lot size constant and the news-window rule |
 | `app/api/candles/route.ts` | Gold candles per timeframe: MT5 (real time), or the Yahoo `GC=F` backup |
 | `app/api/macro/route.ts` | Dollar index (`DX-Y.NYB`) and US 10-year yield (`^TNX`), cached 5 min |
 | `lib/yahoo.ts` | Server-side Yahoo chart client and parsers |
@@ -106,7 +97,7 @@ No extra npm packages: the routes call the bridge and Yahoo's public chart endpo
 
 **What's gated, and where.** Signed-out visitors see the verdict, score and evidence. The exact entry zone, stop, targets, the what-if scenarios and any text quoting a level are removed by the server (`lib/signal/redact.ts`), along with what the levels are built from: the support/resistance swings, moving-average prices, the stop buffer and the hold time. The blur in the UI is presentation only. Signed-in users send their access token, which the server verifies with `getClaims()`. Anonymous sign-ins are refused. Because the engine and its candles are deterministic, a determined person could re-derive levels from public data and this README. The gate stops casual access, not reverse engineering.
 
-**Track record.** On `/api/signal` requests the server records the current Buy/Sell (never Hold) in futures terms, using only server-side data, so visitors can't influence it. It keeps one open signal per direction, enforced by the database. `/api/history` replays candles to score each one: a limit-order fill at the entry, then target 1 = win and the stop = loss, with ambiguous candles counted as losses. Signals not filled within 48 h, or still running after 5 days, expire and don't count. Win rate = wins / (wins + losses). Everyone sees the stats; signed-in users also see each signal's prices. Recording currently happens when someone has the dashboard open; for an unattended record, call the recorder from a cron job.
+**Track record.** The public, unedited log of every Strict Trend setup lives in `public.setup_signals` (`supabase/setup-signals.sql`), recorded by `lib/server/setup-recorder.ts` from the server's own MT5 data (never from request input) and read through `/api/track-record` (Free: delayed and 7 days; Premium: everything). The older score-based "Buy/Sell" record (`/api/history`, `public.signals`) was retired together with that engine; its table can stay or be dropped.
 
 ## Admin dashboard (`/admin`)
 
@@ -171,122 +162,23 @@ Setup: DEPLOY.md, "Trade alerts".
 
 ## Trade decision: the setup engine (`lib/signal/setups`)
 
-The Buy / Sell / **Саармаг (Хүлээх)** decision, the levels on the chart and the trade alerts all come from one place: a pattern engine built from Murphy, Lien, Brooks and Bulkowski. The score, gauge and evidence panels below are context; they don't trigger setups.
+The levels on the chart, Active trades, Pending setups and the trade alerts all come from one place: a pattern engine built from the books in `pdf books/` (Murphy, Lien).
 
 | Setup | Source | Trigger (bar close) | Stop | Target |
 |---|---|---|---|---|
-| Flag / pennant | Murphy ch. 6, Bulkowski ch. 21/34 | first close above a 3–15 bar flag after a sharp pole (≥ 3 ATR, ≤ 12 bars), flag retracing ≤ ½ the pole | under the flag | flag low + pole (Bulkowski's measure rule) |
+| Flag / pennant | Murphy ch. 6 | first close above a 3–15 bar flag after a sharp pole (≥ 3 ATR, ≤ 12 bars), flag retracing ≤ ½ the pole | under the flag | pole height projected from the flag's breakout point (Murphy's measuring implication) |
 | False-breakout filter | Lien | new 20-bar high, a 2-bar low within 3 bars, a close back above within 3 bars | under the shakeout low | 2 × risk |
 | Perfect order | Lien | 10 > 20 > 50 > 100 > 200 SMAs, 5 bars after they first line up | formation bar's low | 2 × risk |
-| Spike + High 1 | Brooks ch. 2, 7 | 3+ strong bars through the 20-bar high, a 1–2 bar pullback above the breakout, close above the pullback | under the pullback | spike measured move |
-| High 2 at the 20 EMA | Brooks ch. 17, 25 | two-legged pullback reaching the EMA, bull signal bar, close above it | under the signal bar | leg 1 = leg 2 |
+| Range bounce (Active / Range engine, never alerted) | Murphy ch. 4, Lien ch. 8 | rejection candle at a tested support / resistance while ADX < 20 | beyond the bar and the level | just inside the other side of the range |
 
-Shorts are the same rules on the price series turned upside down.
+Shorts are the same rules on the price series turned upside down. Retired: Al Brooks' spike + High 1 and High 2 patterns, and the multi-regime engine (fair value gaps, liquidity sweeps, Asian range, mean reversion, volatility expansion): none of them are in the books. Old signals of the Brooks patterns stay in the public track record.
 
-**Gates** (at the trigger bar): the direction chart (1m→15m, 5m→1H, 15m→1H, 30m→4H, 1H→4H, 4H→1D, 1D→1W) has ADX(14) above 20 and rising, with the DI on the trade's side; the trading chart's own ADX is above 20; reward is at least twice the risk with a $0.30 spread inside the entry and the ratio. The mode picks the trading charts: scalp 1m/5m/15m, day 15m/30m/1H, swing 4H/1D. The forming bar never triggers.
+**Gates** (at the trigger bar): the direction chart (1m→15m, 5m→1H, 15m→1H, 30m→4H, 1H→4H) has ADX(14) above 20 and rising, with the DI on the trade's side; the trading chart's own ADX is above 20; reward is at least twice the risk with a $0.30 spread inside the entry and the ratio. **News gate:** no scalp or day setup triggers from 30 minutes before to 15 minutes after a high-impact US release (CPI, FOMC, payrolls; `lib/signal/calendar.ts`). The mode picks the trading charts: scalp 1m/5m/15m, day 15m/30m/1H. 4H and above only confirm the trend: **there are no multi-day setups**. The forming bar never triggers.
 
-**The verdict's setup and every running setup, straight from the server.** Of the setups still running (neither stop nor target touched since the trigger), the highest timeframe is the verdict's. Nothing is pinned on the device: the verdict, the chart's lines and Active trades show what the engine reports on each refresh, so a newer setup appears (and rings) at once, also while older ones are still open. A running setup doesn't block new ones: `setups.active` (`lib/signal/setups/active.ts`, the engines' own scans, unchanged) lists every setup running now. Each shows under Active trades, can be saved for TP/SL alerts, and is alerted when it triggers, also while an older one is still open. The one rule kept: a pattern doesn't trigger again on the same side while its own setup is open. Active trades and Pending setups list every trading mode's setups (`setups.allModes`, each once), not only the selected mode's, with All / Scalp / Day trade / Swing filters and a style badge on each card. The style follows the chart (`lib/signal/styles.ts`): 1m and 5m are Scalp, 15m to 1H Day trade, 4H and up Swing. A trade typed by hand has no style and shows under All. No setup: *Саармаг (Хүлээх)*, no levels anywhere, and the gate values per timeframe.
+**Every running setup, straight from the server.** `setups.active` (`lib/signal/setups/active.ts`) lists every setup running now; each shows under Active trades, can be saved for TP/SL alerts, and is alerted when it triggers, also while an older one is still open. A pattern doesn't trigger again on the same side while its own setup is open. Active trades and Pending setups list every trading mode's setups (`setups.allModes`), with All / Scalp / Day trade filters. No setup: *Саармаг (Хүлээх)*.
 
+**Limits.** Real-time only while the MT5 bridge runs: on the Yahoo backup the candles are about 10 minutes late and setups are not generated. Setup rules turn book wording into numbers (pole ≥ 3 ATR, ADX 20, ...); they're not fitted to past data and there is no backtest: the public track record (`/api/track-record`) is the evidence.
 
-**Limits.** Real-time only while the MT5 bridge runs: on the Yahoo backup the candles are about 10 minutes late and short-timeframe setups are detected late (and not alerted). Candles and signals refresh on the server's schedule (seconds to a minute on MT5); the live price every ~2 s. Setup rules turn book wording into numbers (pole ≥ 3 ATR, ADX 20, ...); they're not fitted to past data and there's no backtest.
+## Market context and news (`lib/signal/engine.ts`)
 
-## Signal engine (`/api/signal`)
-
-**Trading modes** (`lib/signal/modes.ts`, `?mode=scalp|day|swing`, default `day`). The dashboard's mode switch changes every level; the Buy/Sell verdict is shared. Each mode is a profile of numbers the three agents read, with distances in a volatility unit: the 15-minute ATR for scalps, the daily ATR otherwise. `lib/signal/structure.ts` prepares each mode's candles.
-
-| | Scalp | Day trade | Swing |
-|---|---|---|---|
-| Technical | M5 order blocks and sweeps; M5 + M15 swings | M30 order blocks and sweeps; H1 swings; today's and yesterday's high/low; Asian, London and New York session highs/lows | H4 order blocks and sweeps (60 days of H1); H4 + D1 swings; 50- and 200-day EMAs |
-| Zone width | 0.06–0.24 × 15-min ATR (≈ $0.50–2) | 0.03–0.12 × daily ATR (≈ $2.50–10) | 0.08–0.30 × daily ATR (≈ $7–26) |
-| Stop beyond zone | 0.25 × 15-min ATR | 0.2 × daily ATR | 0.5 × daily ATR |
-| Target floors | 1.5R / 2.5R | 2R / 3R | 2.5R / 4R |
-| Fundamental | releases within 4 h; macro ignored | releases within 24 h; today's DXY and 10Y | releases within 5 days; 20-day DXY and 10Y trend |
-
-**Position sizing** (risk agent, `sizePosition` in `lib/signal/agents/risk.ts`). With an account balance and a risk % on the dashboard (saved in the browser), the Risk section recommends a lot size:
-- risk amount = balance × risk % / 100
-- risk per lot = stop distance from the zone's midpoint × 100 oz
-- lots = risk amount ÷ risk per lot, **rounded down** to 0.01, so it never risks more than the chosen %
-
-Below 0.01 lot it shows 0.01 as the **smallest possible size**, with a High risk flag and the real exposure. The trade dialog never pre-fills that size. It also checks the broker's priced order against the budget, because a market fill away from the zone's middle, or a contract that isn't 100 oz, can lose more at the stop. When the loss is over budget, it offers the size that fits. Recommendations are capped at 100 lots. The balance field accepts `10,000`, `10,000.50` and `2500,5` (a decimal comma), and rejects ambiguous input. While a field is invalid, sizing pauses. Inputs travel as `X-Account-Balance` and `X-Risk-Percent` request headers, never in the URL, so they stay out of request logs. The server validates them: $1–1 billion and 0.01–10%. Signed-out previews never include a size, because with the risk % it would reveal the hidden stop distance. The size follows the mode: tighter scalp stops mean more lots.
-
-If a mode's own candles fail to load, it steps up a timeframe and the card says so. On the Yahoo backup, scalp levels come from delayed M5 candles. Session levels use UTC bar times (the MT5 bridge converts the broker's server time to UTC). The track record follows day-trade mode only.
-
-**Direction score** (`lib/signal/scoring.ts`). The verdict comes from a point score between −100 and +100:
-
-| Group | Input | Points |
-|---|---|---|
-| Technical (60) | Daily trend | 15 |
-| | Hourly trend | 10 |
-| | MACD | 7.5 |
-| | RSI | 7.5 |
-| | H1 order blocks and liquidity sweeps (demand below price against supply above) | 12 |
-| | Price against the 100- and 200-day EMAs | 8 |
-| Fundamental (40) | Dollar index | 20 |
-| | 10-year yield | 20 |
-
-Inputs without data are left out and the rest is rescaled. The engine returns each input's rescaled points (`direction.inputs`); the UI shows those and doesn't recompute them.
-
-The heaviest release within 48 hours discounts the score by 0.3 × its risk weight (CPI 24%, the Fed 27%). Releases have no direction; they make the evidence less reliable. The discount can demote a Buy or Sell to Hold, but never flips it.
-
-Buy or sell at ±15, strong at ±50. The gauge's percent is the **strength of the lean**, 50 + |points| / 2 (50 = no lean, 100 = every input fully on one side). **It is not a calibrated probability** of price moving that way. Calibrating it needs a track record of resolved trades. The score is mode-independent, so every trading mode gives the same verdict.
-
-The structure input is built to measure structure, not repeat the trend:
-- a level swept several times counts once;
-- overlapping levels on one side merge into one zone;
-- each zone is weighted by nearness and freshness (e-folding 48 h);
-- score = tanh((demand − supply) / 2), so one zone moves it by at most ±0.46.
-
-**Entry zone: three agents.** These are deterministic rule modules, not LLMs, so the same data always gives the same levels. The plan is to *wait for* a zone, not to enter at market.
-- **Technical** (`lib/signal/agents/technical.ts`): gathers candidate levels on the trade side:
-  - daily and hourly swings;
-  - unmitigated **order blocks** (the last opposite candle before an impulsive move that broke its range);
-  - recent **liquidity sweeps** (a wick through a prior swing that closed back inside);
-  - the 50-hour EMA.
-
-  It merges candidates into clusters of at most 0.15 × daily ATR and scores each by confluence, discounted by distance. The best cluster is the zone, chosen from the last closed candle so it doesn't move with every tick.
-- **Fundamental** (`agents/fundamental.ts`): judges whether the dollar and the 10-year yield support the direction, and flags US releases due within 72 h (CPI, payrolls, the Fed) as the reason to let price come to the zone. It explains; it doesn't add to the score.
-- **Risk** (`agents/risk.ts`): puts the stop beyond the zone by the mode's buffer. Targets are the next opposing levels at or beyond the mode's R:R floors (or exactly at them), rounded away from the entry. It compares that with entering at the current price.
-
-The plan carries all three reports as `analysis`. The dashboard's entry-zone card (`components/dashboard/EntryZoneCard.tsx`) turns them into one combined explanation, in English or Mongolian. Signed-out previews keep the reasoning but lose every price (`lib/signal/redact.ts`).
-
-Deterministic: the same candles, macro data and time always give the same signal. Every weight and threshold is in `SIGNAL_CONFIG` in `lib/signal/engine.ts`.
-
-**Score.** Six inputs, each from −1 (bearish for gold) to +1 (bullish), averaged by weight. Indicators use closed candles only, so levels move when a candle closes, not on every tick.
-
-| Input | Weight | Scoring |
-|---|---|---|
-| Daily trend | 2 | ±0.5 price vs 50-day EMA, ±0.5 20-day vs 50-day |
-| Hourly trend | 1.5 | Same on 20/50-hour EMAs |
-| MACD (12, 26, 9), H1 | 1 | ±0.6 histogram sign, ±0.4 rising/falling |
-| RSI (14), H4 | 1 | (RSI − 50) / 15, capped; overbought/oversold counts ±0.25 |
-| Dollar index | 1.5 | −(daily % change / 0.5%), capped at ±1 |
-| US 10-year yield | 1.5 | −(daily bp change / 8 bp), capped at ±1 |
-
-Strong buy ≥ +0.50, Buy ≥ +0.15, Hold inside ±0.15, Sell ≤ −0.15, Strong sell ≤ −0.50. Inputs inside ±0.10 count as neutral in the evidence and text. Missing macro data drops out of the average and the text says the call is technical only.
-
-**Levels** (built for both sides; the plan uses the side the score leans to):
-- Entry zone: from the nearest H1 swing low (long) within 1.2× daily ATR, toward price, up to 0.25× ATR wide.
-- Stop: 0.3× daily ATR beyond the zone.
-- Target 1: first swing high (H1, D1, 7-day high or 50-day EMA) at least 1R from the zone's middle, else 1.5R.
-- Target 2: next structure at least 2R away, else 2.5R.
-
-**Odds.** With no drift, the chance of hitting a target `b` away before a stop `a` away is a / (a + b), which makes expected value exactly zero. The signal adds an edge of up to ±10 points (0.10 × score), so any positive expected value comes from the evidence. This adjustment is a rule, not a backtested or calibrated model. "Typical drawdown" is the 75th-percentile dip of winning trades under the same model, and the expected hold time is a·b/σ² hours.
-
-**Event risk.** `lib/signal/calendar.ts` lists 2026 payrolls and Fed decisions (federalreserve.gov, bls.gov). A release adds to risk scores only inside a 48-hour window. Extend the list each year.
-
-`lib/risk.ts` has no UI dependencies, so it can run server-side unchanged.
-
-## Risk score
-
-The score is the sum of four capped factors. The card's "What makes up this score" expander shows the breakdown.
-
-| Factor | Max points |
-|---|---|
-| Odds of being stopped out (1 − win probability) | 45 |
-| Thin payoff (target 1 under 2 : 1) | 25 |
-| Stop distance vs. 1.5× daily ATR | 10 |
-| Scheduled event before the trade resolves | 20 |
-
-Levels: Low under 30, Medium 30–49, High 50–69, Extreme 70 and up.
-
-Prices, chart history, the dollar index and the 10-year yield are live. The trade plan and analysis are sample content modelled on the gold market of 6 Nov 2026. Nothing here is investment advice.
+`/api/signal` also returns the market context: the live price, the trend line (price and the 20-day EMA against the 50-day EMA), the daily ATR, the dollar index and US 10-year yield (Yahoo `DX-Y.NYB`, `^TNX`) and the scheduled US releases of the next 7 days. `lib/signal/calendar.ts` lists payrolls, CPI and Fed decisions (federalreserve.gov, bls.gov); extend the list each year. This is context for the setups, not a signal: it has no buy/sell call.

@@ -11,11 +11,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit --incremental false",
     "icons": "node scripts/generate-icons.mjs",
-    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/register.mjs --test \"tests/*.test.mts\"",
-    "backtest": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/register.mjs scripts/backtest/multi-backtest.mts",
-    "backtest:mt5": "node --max-old-space-size=8192 --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/register.mjs scripts/backtest/mt5-backtest.mts",
-    "optimize:dev": "node --max-old-space-size=12288 --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/register.mjs scripts/backtest/optimize.mts",
-    "validate:duka": "node --max-old-space-size=12288 --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/register.mjs scripts/backtest/validate.mts"
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/register.mjs --test \"tests/*.test.mts\""
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

@@ -1,9 +1,8 @@
 /**
- * The setup engine: real-time pattern recognition from Murphy, Lien, Brooks
- * and Bulkowski, with "set and forget" rules. Pure: candles in, one answer out.
+ * The setup engine: real-time pattern recognition from Murphy and Lien
+ * (plus Davey's and Donnelly's rules on testing and risk), with "set and forget" rules. Pure: candles in, one answer out.
  *
- * For each trading chart of the mode (scalp: 1m/5m/15m; day: 15m/30m/1H;
- * swing: 4H/1D):
+ * For each trading chart of the mode (scalp: 1m/5m/15m; day: 15m/30m/1H):
  *   1. Every closed bar in the lookback is checked against each detector
  *      (detectors.ts), longs on the bars and shorts on their mirror image.
  *      The forming bar never triggers: entries happen on bar closes only.
@@ -78,7 +77,6 @@ export const SETUP_RULES = {
 export const TRADE_TIMEFRAMES: Record<TradingMode, ChartTimeframe[]> = {
   scalp: ["1m", "5m", "15m"],
   day: ["15m", "30m", "1H"],
-  swing: ["4H", "1D"],
 };
 
 export const DIRECTION_TIMEFRAME: Partial<Record<ChartTimeframe, ChartTimeframe>> = {

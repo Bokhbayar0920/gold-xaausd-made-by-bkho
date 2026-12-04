@@ -12,13 +12,6 @@
  * (lib/alerts.ts ALERT_WINDOW_MS) are announced. While the MT5 bridge is unreachable, setup
  * alerts pause: the backup data is about 10 minutes late.
  *
- * Which signals go out depends on the PRIMARY engine (DECISION_ENGINE, lib/server/strategy-flags.ts):
- *   legacy (default)  every new Strict Trend setup, as before; plus, per module, the multi-regime
- *                     engine's signals for modules listed in STRATEGY_ALERTS;
- *   multi             the multi-regime engine's own new signals only (book.ts), Strict Trend ones in
- *                     their usual message and id.
- * With WATCHLIST_ALERTS=1, PRE-SIGNALS go out too, in their own "not a trade" message.
- *
  * Each run also brings the public Strict Trend setup log up to date (lib/server/setup-recorder.ts).
  *
  * First, on the relay's prices, the users' saved trades (lib/server/user-trades.ts): a trade whose
@@ -27,9 +20,7 @@
  */
 import { timingSafeEqual } from "node:crypto";
 import { ALERT_WINDOW_MS, MIN_ALERT_RR, isFreshTrigger, triggerAgeMs } from "@/lib/alerts";
-import { dispatchSetupAlert, dispatchStrategyAlert, dispatchWatchAlert, fcmConfigured, telegramConfigured } from "@/lib/server/alert-dispatch";
-import { headlineId, toActiveSetup } from "@/lib/signal/multi/headline";
-import { strategyFlags } from "@/lib/server/strategy-flags";
+import { dispatchSetupAlert, fcmConfigured, telegramConfigured } from "@/lib/server/alert-dispatch";
 import { maybeRecordSetups } from "@/lib/server/setup-recorder";
 import { computeBackgroundSetups } from "@/lib/server/signal-service";
 import { parseTrades } from "@/lib/server/spot-basis";
@@ -80,7 +71,7 @@ export async function POST(request: Request) {
     return Response.json({ ok: true, levels, track, skipped: "no alert channels configured" }, { headers: noStore });
   }
   try {
-    const { source, reason, spread, spot, states, range, multi } = await computeBackgroundSetups(now);
+    const { source, reason, spread, spot, states, range } = await computeBackgroundSetups(now);
     if (source !== "mt5") {
       return Response.json(
         { ok: true, source, levels, skipped: `setup alerts paused: no real-time MT5 data (${reason ?? "the bridge is unreachable"})` },
@@ -88,7 +79,6 @@ export async function POST(request: Request) {
       );
     }
 
-    const flags = strategyFlags();
     const results: Record<string, string> = {};
     const skipped: Record<string, string> = {};
     const nowMs = now.getTime();
@@ -102,53 +92,22 @@ export async function POST(request: Request) {
       return false;
     };
 
-    if (flags.engine === "multi") {
-      // PRIMARY = the multi-regime engine: its new signals (book.ts — routed, validated, not in a
-      // conflict, guard not tripped, no hedging). A Strict Trend signal goes out as the engine's own
-      // setup (same id and message as in legacy mode, so it can't be sent twice); the other modules
-      // through the strategy message.
-      for (const s of multi.decision.signals) {
-        const id = headlineId(s);
-        if (!alertable(id, s.rewardToRisk, s)) continue;
-        if (s.strategy === "strict-trend") {
-          const own = Object.values(states).flatMap((st) => st?.active ?? []).find((a) => a.id === id);
-          results[id] = (await dispatchSetupAlert(own ?? toActiveSetup(s), "cron")).status;
-        } else results[id] = (await dispatchStrategyAlert(s, "cron")).status;
+    // Every running STRICT TREND setup of every mode, not just the one each mode's verdict shows: a new
+    // setup is alerted while an older one is still open. Active / Range setups are never alerted
+    // (`range` is reported below as analysis only). The same setup can be active in two modes (15m is
+    // in scalp and day): alert it once.
+    const fresh = new Map<string, ActiveSetup>();
+    for (const state of Object.values(states)) {
+      for (const s of state?.active ?? (state?.setup ? [state.setup] : [])) {
+        if (fresh.has(s.id)) continue;
+        if (s.pattern === "range-bounce") continue; // never from a Strict Trend state; belt and braces
+        if (alertable(s.id, s.levels.rewardToRisk, s)) fresh.set(s.id, s);
       }
-    } else {
-      // PRIMARY = the original engine (legacy): every running STRICT TREND setup of every mode, not
-      // just the one each mode's verdict shows: a new setup is alerted while an older one is still
-      // open. Active / Range setups are never alerted (`range` is reported below as analysis only).
-      // The same setup can be active in two modes (15m is in scalp and day): alert it once.
-      const fresh = new Map<string, ActiveSetup>();
-      for (const state of Object.values(states)) {
-        for (const s of state?.active ?? (state?.setup ? [state.setup] : [])) {
-          if (fresh.has(s.id)) continue;
-          if (s.pattern === "range-bounce") continue; // never from a Strict Trend state; belt and braces
-          if (alertable(s.id, s.levels.rewardToRisk, s)) fresh.set(s.id, s);
-        }
-      }
-      for (const setup of fresh.values()) {
-        results[setup.id] = (await dispatchSetupAlert(setup, "cron")).status;
-      }
-      // Optional, per module (STRATEGY_ALERTS): the multi-regime engine's new signals of switched-on
-      // modules, same rules. Strict Trend's own alerts went out above, never twice.
-      for (const s of multi.decision.signals) {
-        if (s.strategy === "strict-trend" || !flags.alerts[s.strategy]) continue;
-        if (alertable(s.id, s.rewardToRisk, s)) results[s.id] = (await dispatchStrategyAlert(s, "cron")).status;
-      }
+    }
+    for (const setup of fresh.values()) {
+      results[setup.id] = (await dispatchSetupAlert(setup, "cron")).status;
     }
 
-    // PRE-SIGNALS (WATCHLIST_ALERTS=1 only): developing setups, in their own clearly-marked message,
-    // once each, only when they've just formed. Never sent as a trade signal.
-    if (flags.watchlistAlerts) {
-      for (const e of multi.watchlist) {
-        const id = `watch:${e.id}`;
-        if (e.status !== "early" || results[id]) continue;
-        if (nowMs - Date.parse(e.since) > ALERT_WINDOW_MS) continue;
-        results[id] = (await dispatchWatchAlert(e, "cron")).status;
-      }
-    }
     // One line per run in the Vercel logs: what was sent and why anything else wasn't.
     console.info(JSON.stringify({ event: "setup-alerts.run", source, alerts: results, skipped }));
     return Response.json(
@@ -160,9 +119,6 @@ export async function POST(request: Request) {
         modes: Object.fromEntries(Object.entries(states).map(([m, s]) => [m, s?.status === "active" ? s.setup?.id : "wait"])),
         // Active / Range: what that engine sees, for information only; never alerted.
         rangeModes: Object.fromEntries(Object.entries(range).map(([m, s]) => [m, s?.status === "active" ? s.setup?.id : "wait"])),
-        // Which engine is primary, and the multi-regime engine's verdict, regime and guard.
-        engine: flags.engine,
-        multi: { verdict: multi.decision.verdict, regime: multi.primary?.regime ?? null, guard: multi.guard.blocked ? multi.guard.reason : null, watchlist: multi.watchlist.length },
         alerts: results,
         skipped,
         levels,

@@ -26,7 +26,7 @@ export function bucketFor(pathname: string, method: string): Bucket {
   if (pathname.startsWith("/api/admin")) return write ? { name: "admin-write", limit: 20 } : { name: "admin", limit: 60 };
   if (pathname === "/admin" || pathname.startsWith("/admin/")) return { name: "admin-page", limit: 60 };
   if (pathname.startsWith("/api/signal")) return { name: "signal", limit: 40 };
-  if (pathname.startsWith("/api/track-record") || pathname.startsWith("/api/history") || pathname.startsWith("/api/tier")) {
+  if (pathname.startsWith("/api/track-record") || pathname.startsWith("/api/tier")) {
     return { name: "records", limit: 60 };
   }
   if (pathname.startsWith("/api/telegram/webhook")) return { name: "telegram", limit: 300 };

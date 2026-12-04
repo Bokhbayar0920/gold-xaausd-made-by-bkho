@@ -16,9 +16,8 @@
  *      released so the next run retries.
  */
 import "server-only";
-import { ALERT_TITLE, alertBody, strategyAlertBody, strategyTelegramMessage, telegramMessage, watchlistTelegramMessage } from "../alerts";
+import { ALERT_TITLE, alertBody, telegramMessage } from "../alerts";
 import type { Lang } from "../i18n/dictionary";
-import type { EarlySetup, StrategySetup } from "../signal/multi/types";
 import type { ActiveSetup } from "../signal/setups/types";
 import { allowedUserIds, pool } from "./alert-access";
 import { fcmConfigured, sendFcm } from "./fcm";
@@ -82,43 +81,6 @@ export function dispatchSetupAlert(setup: ActiveSetup, source: "dashboard" | "cr
       payload: setup,
       telegram: (lang) => telegramMessage(setup, lang),
       push: { title: ALERT_TITLE, body: alertBody(setup), tag: setup.id },
-    },
-    source,
-  );
-}
-
-/**
- * A validated multi-strategy setup (lib/signal/multi), only for modules whose alerts are switched on
- * (lib/server/strategy-flags.ts). Same once-only claim, recipients (Premium) and channels.
- */
-export function dispatchStrategyAlert(setup: StrategySetup, source: "dashboard" | "cron"): Promise<DispatchResult> {
-  return broadcast(
-    {
-      id: setup.id,
-      side: setup.side,
-      payload: setup,
-      telegram: (lang) => strategyTelegramMessage(setup, lang),
-      push: { title: ALERT_TITLE, body: strategyAlertBody(setup), tag: setup.id },
-    },
-    source,
-  );
-}
-
-/**
- * A PRE-SIGNAL (watchlist) message, only with WATCHLIST_ALERTS on: clearly not a trade (no levels, its
- * own header), claimed once under "watch:<id>" so it never repeats and never collides with the trade
- * alert that may follow. A two-sided item (a squeeze, an Asian range) is logged with side "long"
- * because alert_log.side predates them; its payload says both.
- */
-export function dispatchWatchAlert(e: EarlySetup, source: "dashboard" | "cron"): Promise<DispatchResult> {
-  const id = `watch:${e.id}`;
-  return broadcast(
-    {
-      id,
-      side: e.side ?? "long",
-      payload: { watchlist: true, ...e },
-      telegram: (lang) => watchlistTelegramMessage(e, lang),
-      push: { title: "👀 XAU/USD pre-signal (not a trade)", body: `${e.kind} · ${e.side ?? "either side"} · ${e.tf}`, tag: id },
     },
     source,
   );

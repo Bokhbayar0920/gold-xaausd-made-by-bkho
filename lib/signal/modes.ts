@@ -8,17 +8,16 @@
  * Distances are in "units": the mode's volatility yardstick.
  *   Scalp       the 15-minute ATR(14)
  *   Day trade   the daily ATR(14)
- *   Swing       the daily ATR(14)
  * With gold's daily range near $86 and a 15-minute ATR near $8, a scalp zone
- * is about $0.50–2, a day-trade zone $2.50–10 and a swing zone $7–26.
+ * is about $0.50–2 and a day-trade zone $2.50–10. Multi-day (swing) trading is not supported.
  */
 import type { Timeframe } from "../types";
 
-export type TradingMode = "scalp" | "day" | "swing";
-export const TRADING_MODES: readonly TradingMode[] = ["scalp", "day", "swing"];
+export type TradingMode = "scalp" | "day";
+export const TRADING_MODES: readonly TradingMode[] = ["scalp", "day"];
 export const DEFAULT_MODE: TradingMode = "day";
 
-export const isTradingMode = (x: unknown): x is TradingMode => x === "scalp" || x === "day" || x === "swing";
+export const isTradingMode = (x: unknown): x is TradingMode => x === "scalp" || x === "day";
 
 export interface ModeProfile {
   mode: TradingMode;
@@ -108,24 +107,5 @@ export const MODE_PROFILES: Record<TradingMode, ModeProfile> = {
     },
     risk: { stopBuffer: 0.2, minRR: 2, minRR2: 3, minTargetGap: 0.2, orderExpiryHours: 12 },
     fundamental: { eventHorizonHours: 24, macro: "daily" },
-  },
-  swing: {
-    mode: "swing",
-    entryTf: "H4",
-    entryBarHours: 4,
-    unitTf: "D1",
-    technical: {
-      maxEntryDistance: 2.5,
-      clusterGap: 0.15,
-      minZoneWidth: 0.08,
-      maxZoneWidth: 0.3,
-      distancePenalty: 0.4,
-      orderBlockLookback: 180, // 30 days of H4
-      sweepLookback: 90, // 15 days
-      displacementAtr: 1.5,
-      fullConfluence: 5,
-    },
-    risk: { stopBuffer: 0.5, minRR: 2.5, minRR2: 4, minTargetGap: 0.5, orderExpiryHours: 120 },
-    fundamental: { eventHorizonHours: 120, macro: "trend" },
   },
 };

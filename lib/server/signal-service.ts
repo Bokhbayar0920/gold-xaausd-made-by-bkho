@@ -6,7 +6,6 @@ import "server-only";
 import type { FullSignal } from "../market-api";
 import type { Candle } from "../types";
 import type { ChartTimeframe } from "../candles";
-import { parseSizing } from "../signal/agents/risk";
 import { generateSignal } from "../signal/engine";
 import { SETUP_RULES, evaluateSetups, timeframesFor } from "../signal/setups/engine";
 import { evaluateRangeSetups } from "../signal/setups/range-engine";
@@ -20,57 +19,11 @@ import {
   getGoldDaily,
   getGoldHourly,
   getGoldHourlyLong,
-  getGoldIntraday,
   getMacroSnapshot,
-  getMacroTrend,
   withMarketSource,
-  type MacroSnapshot,
   type MarketSource,
 } from "./market-data";
 import { BridgeError, getTick, liveSpread } from "./mt5";
-import { evaluateMulti, unavailableMulti } from "../signal/multi/evaluate";
-import { multiSetupState } from "../signal/multi/headline";
-import { marketActivity } from "../signal/activity/detect";
-import type { MarketActivity } from "../signal/activity/types";
-import { guardWatchlist } from "../signal/activity/watchlist-guard";
-import type { Bars, MultiState } from "../signal/multi/types";
-import { strategyFlags } from "./strategy-flags";
-
-/**
- * The multi-strategy view (lib/signal/multi) for these candles. Every visitor's refresh asks for it,
- * so the answer is kept for a few seconds per server instance, keyed on the candles it was computed
- * from (last bar of every chart), the spread and the module switches.
- */
-const MULTI_TTL_MS = 5_000;
-let multiCache: { key: string; at: number; value: MultiState } | null = null;
-
-export function multiFor(bars: Bars, now: Date, spread: number): MultiState {
-  const flags = strategyFlags();
-  const key = JSON.stringify([
-    Object.entries(bars).map(([tf, b]) => [tf, b?.length ?? 0, b?.at(-1)?.time ?? 0, b?.at(-1)?.close ?? 0]),
-    Math.floor(now.getTime() / 60_000),
-    spread,
-    flags,
-  ]);
-  if (multiCache && multiCache.key === key && now.getTime() - multiCache.at < MULTI_TTL_MS) return multiCache.value;
-  const value = evaluateMulti({ bars, now, spread, flags, engine: flags.engine });
-  multiCache = { key, at: now.getTime(), value };
-  return value;
-}
-
-/** Every chart the modes loaded, in one record (each timeframe once). */
-const mergeBars = (...parts: Partial<Record<ChartTimeframe, Candle[]>>[]): Bars => Object.assign({}, ...parts);
-
-/** The multi state with stale PRE-SIGNALS marked invalidated (lib/signal/activity/watchlist-guard.ts). */
-function guardedMulti(m: MultiState, bars: Bars, now: Date, livePrice?: number | null): MultiState {
-  return { ...m, watchlist: guardWatchlist(m.watchlist, bars["5m"], Math.floor(now.getTime() / 1000), livePrice) };
-}
-
-function unavailableActivity(now: Date): MarketActivity {
-  return { status: "unavailable", generatedAt: now.toISOString(), events: [], twoWay: [], stats: [], method: "" };
-}
-
-const NO_MT5 = "No real-time MT5 data: the multi-strategy engine doesn't signal on the delayed backup data.";
 
 /** A futures-to-spot gap larger than this is treated as bad input and ignored. */
 const MAX_SHIFT_FRACTION = 0.03;
@@ -92,26 +45,6 @@ const optional = <T>(p: Promise<T>): Promise<T | undefined> =>
     return undefined;
   });
 
-interface ModeExtras {
-  m5?: Candle[];
-  m15?: Candle[];
-  m30?: Candle[];
-  hourlyLong?: Candle[];
-  trend?: MacroSnapshot["trend"];
-}
-
-/** Extra data each mode needs, on top of H1, D1 and today's macro (always loaded for the verdict). */
-function modeData(mode: TradingMode, source: MarketSource): Promise<ModeExtras> {
-  switch (mode) {
-    case "scalp":
-      return Promise.all([optional(getGoldIntraday("M5", source)), optional(getGoldIntraday("M15", source))]).then(([m5, m15]) => ({ m5, m15 }));
-    case "day":
-      return optional(getGoldIntraday("M30", source)).then((m30) => ({ m30 }));
-    case "swing":
-      return Promise.all([optional(getGoldHourlyLong(source)), optional(getMacroTrend())]).then(([hourlyLong, trend]) => ({ hourlyLong, trend }));
-  }
-}
-
 /**
  * Candles for the setup engine: each trading chart of the mode and its direction chart.
  * 1H uses 60 days (the 200-bar averages need the history); a timeframe that fails is
@@ -127,28 +60,21 @@ async function setupBars(mode: TradingMode, source: MarketSource): Promise<Parti
 
 export async function computeSignal(
   params: URLSearchParams | { shift?: unknown; spot?: unknown; mode?: unknown; strategy?: unknown },
-  /** Balance and risk % (raw header strings are fine): adds a lot size when both are valid. */
-  sizing?: { balance: unknown; riskPercent: unknown },
 ): Promise<FullSignal> {
   const read = (k: "shift" | "spot" | "mode" | "strategy") => (params instanceof URLSearchParams ? params.get(k) : params[k]);
   const rawMode = read("mode");
   const mode: TradingMode = isTradingMode(rawMode) ? rawMode : DEFAULT_MODE;
-  // Which engine's setups make the headline: the caller's explicit choice (multi, trend, range), else
-  // the server's PRIMARY engine (DECISION_ENGINE: legacy = Strict Trend, multi = the multi-regime engine).
-  const flags = strategyFlags();
+  // Which engine's setups: the caller's explicit choice (trend or range), else Strict Trend.
   const rawStrategy = read("strategy");
-  const view: Strategy = isStrategy(rawStrategy) ? rawStrategy : flags.engine === "multi" ? "multi" : DEFAULT_STRATEGY;
-  // The legacy engines' own lists (Active trades in their views) use Strict Trend under the multi view.
-  const strategy: "trend" | "range" = view === "range" ? "range" : "trend";
+  const strategy: Strategy = isStrategy(rawStrategy) ? rawStrategy : DEFAULT_STRATEGY;
   // The other modes' charts load alongside, for the every-mode setup lists.
   const others = TRADING_MODES.filter((m) => m !== mode);
 
   const { value, source, fallbackReason } = await withMarketSource(async (source) => {
-    const [gold, daily, macro, { trend, ...candles }, bars, otherBars, tick] = await Promise.all([
+    const [gold, daily, macro, bars, otherBars, tick] = await Promise.all([
       getGoldHourly(source),
       getGoldDaily(source),
       getMacroSnapshot(),
-      modeData(mode, source),
       setupBars(mode, source),
       Promise.all(others.map((m) => setupBars(m, source))),
       source === "mt5" ? getTick() : Promise.resolve(null),
@@ -172,12 +98,10 @@ export async function computeSignal(
       mode,
       hourly: gold.candles,
       daily,
-      ...candles,
-      macro: trend ? { ...macro, trend } : macro,
+      macro,
       now: new Date(),
       shift,
       spot,
-      sizing: sizing ? parseSizing(sizing.balance, sizing.riskPercent) : null,
       candlesAsOf: gold.asOf,
     });
     const now = new Date();
@@ -185,23 +109,8 @@ export async function computeSignal(
     // Live broker data only: on the Yahoo backup (delayed futures) no setup is generated or shown;
     // the dashboard shows the bridge-offline banner instead.
     if (source !== "mt5") {
-      const none: SetupState = { strategy: view, status: "wait", setup: null, active: [], pending: [], closed: [], gates: [], spread, allModes: { active: [], pending: [], gates: [] } };
-      return { ...signal, engine: flags.engine, setups: none, multi: unavailableMulti(now, NO_MT5, flags, flags.engine), activity: unavailableActivity(now) };
-    }
-    // The regime-aware multi-strategy view, over every chart the modes loaded (MT5 only).
-    const merged = mergeBars(...otherBars, bars);
-    const multi = guardedMulti(multiFor(merged, now, spread), merged, now, tick?.bid);
-    // Supplementary, informational Market Activity (lib/signal/activity): never a signal, never alerted.
-    const activity = marketActivity({ bars: merged, now, livePrice: tick?.bid });
-    if (view === "multi") {
-      return {
-        ...signal,
-        engine: flags.engine,
-        priceBasis: { kind: "spot" as const, shift: 0 },
-        setups: multiSetupState(multi, spread),
-        multi,
-        activity,
-      };
+      const none: SetupState = { strategy, status: "wait", setup: null, active: [], pending: [], closed: [], gates: [], spread, allModes: { active: [], pending: [], gates: [] } };
+      return { ...signal, setups: none };
     }
     const setups = strategy === "range" ? evaluateRangeSetups(input) : evaluateSetups(input);
     // Every mode's setups, for Active trades and Pending setups (filtered by style there).
@@ -210,10 +119,7 @@ export async function computeSignal(
       ...signal,
       priceBasis: source === "mt5" ? { kind: "spot" as const, shift: 0 } : signal.priceBasis,
       // Every running setup, not just the one the verdict shows (a new one doesn't wait for the old one to finish).
-      engine: flags.engine,
       setups: { ...setups, active: activeSetups(input, strategy), allModes },
-      multi,
-      activity,
     };
   });
   return { ...value, dataSource: source, ...(fallbackReason ? { dataNote: fallbackReason } : {}) };
@@ -263,8 +169,6 @@ export async function computeBackgroundSetups(now = new Date()): Promise<{
   states: Partial<Record<TradingMode, SetupState>>;
   /** Active / Range, per mode. */
   range: Partial<Record<TradingMode, SetupState>>;
-  /** The multi-strategy view (its validated signals may be alerted per module, lib/server/strategy-flags.ts). */
-  multi: MultiState;
 }> {
   const { value, source, fallbackReason } = await withMarketSource(async (source) => {
     if (source !== "mt5") return null; // no Yahoo load: nothing is sent from the backup
@@ -278,12 +182,10 @@ export async function computeBackgroundSetups(now = new Date()): Promise<{
       states[mode] = { ...evaluateSetups(input), active: activeSetups(input, "trend") };
       range[mode] = { ...evaluateRangeSetups(input), active: activeSetups(input, "range") };
     });
-    const merged = mergeBars(...all);
-    return { spread, spot: tick.bid, states, range, multi: guardedMulti(multiFor(merged, now, spread), merged, now, tick.bid) };
+    return { spread, spot: tick.bid, states, range };
   });
   if (!value) {
-    const flags = strategyFlags();
-    return { source, reason: fallbackReason, spread: SETUP_RULES.spread, spot: null, states: {}, range: {}, multi: unavailableMulti(now, NO_MT5, flags, flags.engine) };
+    return { source, reason: fallbackReason, spread: SETUP_RULES.spread, spot: null, states: {}, range: {} };
   }
   return { source, ...value };
 }

@@ -45,11 +45,6 @@ export const SETUP_NAMES: Record<SetupPattern, string> = {
   "false-breakout": "False breakout",
   "perfect-order": "Perfect order",
   "range-bounce": "Range bounce",
-  fvg: "Fair Value Gap",
-  "liquidity-sweep": "Liquidity Sweep",
-  "asian-range": "Asian Range Breakout",
-  "mean-reversion": "Mean Reversion",
-  "volatility-expansion": "Volatility Expansion",
 };
 
 /**

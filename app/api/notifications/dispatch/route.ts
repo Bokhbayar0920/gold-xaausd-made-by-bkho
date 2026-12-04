@@ -13,40 +13,23 @@
  * Whichever of the two senders comes first sends; the other sees "duplicate".
  */
 import { MIN_ALERT_RR, isFreshTrigger, parseAlertSetup } from "@/lib/alerts";
-import { dispatchSetupAlert, dispatchStrategyAlert } from "@/lib/server/alert-dispatch";
+import { dispatchSetupAlert } from "@/lib/server/alert-dispatch";
 import { readJson } from "@/lib/server/http";
 import { fail, noStore } from "@/lib/server/notify-route";
 import { isOwner } from "@/lib/server/owner";
 import { computeBackgroundSetups } from "@/lib/server/signal-service";
-import { strategyFlags } from "@/lib/server/strategy-flags";
 import { verifyRequestUser } from "@/lib/server/supabase-admin";
-import { headlineId, toActiveSetup } from "@/lib/signal/multi/headline";
-import type { StrategySetup } from "@/lib/signal/multi/types";
 import type { ActiveSetup } from "@/lib/signal/setups/types";
 
 /** Each user's recent sends: a stuck client can't flood everyone's phones. */
 const recent = new Map<string, number[]>();
 
-/**
- * The server's own copy of the setup with this id, under the same rules as the background job:
- *   legacy engine  a running Strict Trend setup; or a multi-regime signal of a module switched on
- *                  for alerts (STRATEGY_ALERTS);
- *   multi engine   one of the multi-regime engine's new signals (a Strict Trend one as the engine's
- *                  own setup, so its id and message match the background job's).
- */
-async function serverSetup(id: string, now: Date): Promise<{ setup: ActiveSetup | null; strategy: StrategySetup | null; live: boolean }> {
-  const { source, states, multi } = await computeBackgroundSetups(now);
-  if (source !== "mt5") return { setup: null, strategy: null, live: false };
-  const flags = strategyFlags();
+/** The server's own copy of the running Strict Trend setup with this id (same source as the background job). */
+async function serverSetup(id: string, now: Date): Promise<{ setup: ActiveSetup | null; live: boolean }> {
+  const { source, states } = await computeBackgroundSetups(now);
+  if (source !== "mt5") return { setup: null, live: false };
   const own = Object.values(states).flatMap((st) => st?.active ?? []).find((s) => s.id === id) ?? null;
-  const signal = multi.decision.signals.find((s) => headlineId(s) === id) ?? null;
-  if (flags.engine === "multi") {
-    if (!signal) return { setup: null, strategy: null, live: true };
-    return signal.strategy === "strict-trend" ? { setup: own ?? toActiveSetup(signal), strategy: null, live: true } : { setup: null, strategy: signal, live: true };
-  }
-  if (own) return { setup: own, strategy: null, live: true };
-  if (signal && signal.strategy !== "strict-trend" && flags.alerts[signal.strategy]) return { setup: null, strategy: signal, live: true };
-  return { setup: null, strategy: null, live: true };
+  return { setup: own, live: true };
 }
 
 export async function POST(request: Request) {
@@ -70,14 +53,13 @@ export async function POST(request: Request) {
     return fail("UNVERIFIED", "The setup couldn't be checked right now.", 503);
   }
   if (!verified.live) return fail("PAUSED", "Setup alerts are paused: no real-time MT5 data.", 503);
-  const { setup, strategy } = verified;
-  if (!setup && !strategy) return fail("UNKNOWN_SETUP", "The server's engine has no such running setup.", 409);
-  const rr = setup ? setup.levels.rewardToRisk : strategy!.rewardToRisk;
-  if (rr < MIN_ALERT_RR || !isFreshTrigger(setup ?? strategy!, now)) {
+  const { setup } = verified;
+  if (!setup) return fail("UNKNOWN_SETUP", "The server's engine has no such running setup.", 409);
+  if (setup.levels.rewardToRisk < MIN_ALERT_RR || !isFreshTrigger(setup, now)) {
     return fail("NOT_ALERTABLE", "That setup is outside the alert rules (reward under 2x the risk, or too old).", 409);
   }
 
-  const result = setup ? await dispatchSetupAlert(setup, "dashboard") : await dispatchStrategyAlert(strategy!, "dashboard");
+  const result = await dispatchSetupAlert(setup, "dashboard");
   if (result.status === "failed") return fail("SEND_FAILED", "No alert could be delivered. Check the server log.", 502);
   return Response.json(result, { headers: noStore });
 }

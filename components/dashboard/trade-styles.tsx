@@ -2,16 +2,16 @@
 
 /**
  * Trading styles on the dashboard (lib/signal/styles.ts): the badge on every setup card, and the
- * All / Scalp / Day trade / Swing filter of Active trades and Pending setups. Neutral colors: green,
+ * All / Scalp / Day trade filter of Active trades and Pending setups. Neutral colors: green,
  * red and amber keep their meanings (long, short, risk).
  */
-import { CalendarRange, LayoutList, Sun, Timer, type LucideIcon } from "lucide-react";
+import { LayoutList, Sun, Timer, type LucideIcon } from "lucide-react";
 import { useI18n } from "@/components/i18n/LanguageProvider";
 import { cn } from "@/lib/cn";
 import { TRADE_STYLES, type StyleFilter, type TradeStyle } from "@/lib/signal/styles";
 
 /** Also the trading-mode switcher's icons: one picture per style everywhere. */
-export const STYLE_ICON: Record<TradeStyle, LucideIcon> = { scalp: Timer, day: Sun, swing: CalendarRange };
+export const STYLE_ICON: Record<TradeStyle, LucideIcon> = { scalp: Timer, day: Sun };
 
 export function StyleBadge({ style, className }: { style: TradeStyle; className?: string }) {
   const { t } = useI18n();
@@ -29,7 +29,7 @@ export function StyleBadge({ style, className }: { style: TradeStyle; className?
   );
 }
 
-/** All / Scalp / Day trade / Swing, each with how many it holds. */
+/** All / Scalp / Day trade, each with how many it holds. */
 export function StyleFilterBar({
   value,
   onChange,
@@ -70,7 +70,7 @@ export function StyleFilterBar({
 
 /** Counts per style for the filter bar: `all` is every item, an item without a style counts only there. */
 export function styleCounts(styles: (TradeStyle | null)[]): Record<StyleFilter, number> {
-  const counts: Record<StyleFilter, number> = { all: styles.length, scalp: 0, day: 0, swing: 0 };
+  const counts: Record<StyleFilter, number> = { all: styles.length, scalp: 0, day: 0 };
   for (const s of styles) if (s) counts[s]++;
   return counts;
 }

@@ -45,27 +45,17 @@ const minLow = (b: Candle[], from: number, to: number) => {
   for (let k = Math.max(0, from); k <= to; k++) m = Math.min(m, b[k].low);
   return m;
 };
-const avg = (b: Candle[], from: number, to: number, f: (c: Candle) => number) => {
-  let s = 0;
-  let n = 0;
-  for (let k = Math.max(0, from); k <= to; k++) {
-    s += f(b[k]);
-    n++;
-  }
-  return n ? s / n : NaN;
-};
-const body = (c: Candle) => Math.abs(c.close - c.open);
-const range = (c: Candle) => c.high - c.low;
 
 /**
- * Murphy ch. 6 and Bulkowski ch. 21/34: a flag or pennant after "a sharp and
+ * Murphy ch. 6: a flag or pennant after "a sharp and
  * almost straight line move", completed by a close beyond the flag.
  *   pole     at most 12 bars, at least 3 ATR tall (my rule), 60%+ up bars (my rule)
  *   flag     3-15 bars below the pole top, retracing at most half the pole
  *            (Murphy: corrections take a third to a half)
  *   trigger  the first close above the flag's highest high
  *   stop     below the flag's low
- *   target   Bulkowski's measure rule: flag low + pole height
+ *   target   Murphy's measuring implication: the pole's height projected from the breakout point
+ *            of the flag (its upper line, here the flag's highest high)
  */
 export const flag: Detector = (b, i, x) => {
   let best: (RawSetup & { height: number }) | null = null;
@@ -87,7 +77,7 @@ export const flag: Detector = (b, i, x) => {
     const flagLow = minLow(b, p + 1, i - 1);
     if (top - flagLow > 0.5 * height) continue;
     if (!(b[i].close > flagHigh)) continue;
-    if (!best || height > best.height) best = { pattern: "flag", stopAnchor: flagLow, target: flagLow + height, height };
+    if (!best || height > best.height) best = { pattern: "flag", stopAnchor: flagLow, target: flagHigh + height, height };
   }
   return best && { pattern: best.pattern, stopAnchor: best.stopAnchor, target: best.target };
 };
@@ -133,84 +123,4 @@ export const perfectOrder: Detector = (b, i, x) => {
   return { pattern: "perfect-order", stopAnchor: b[f].low, target: null };
 };
 
-/**
- * Brooks's strong bull trend bar: real body at least the recent average, close in the top
- * quarter. Big is good here: "the larger the bar, the more likely the breakout will succeed".
- */
-const strongBull = (b: Candle[], k: number) => {
-  if (k < 21) return false;
-  const c = b[k];
-  return c.close > c.open && body(c) >= avg(b, k - 20, k - 1, body) && c.high - c.close <= 0.25 * range(c);
-};
-
-/**
- * Brooks ch. 2 and 7: a strong breakout spike (3+ strong bull bars through
- * the prior 20-bar high and the 20 EMA), a 1-2 bar first pullback that
- * stays above the breakout point, then a close above the pullback bar
- * (High 1). Not after a buy climax: the spike must start from a pause, not
- * from a run already more than 3 ATR deep over the prior 20 bars (my rule).
- * Stop below the pullback; target the spike's measured move: close of the
- * last spike bar + (that close − the first spike bar's open).
- */
-export const spikeHigh1: Detector = (b, i, x) => {
-  for (const pullLen of [1, 2]) {
-    const sig = i - 1; // the last pullback bar is the signal bar
-    const t = i - 1 - pullLen; // the last spike bar
-    if (t < 25) continue;
-    let pulls = true;
-    for (let k = t + 1; k <= sig; k++) if (!(b[k].low < b[k - 1].low)) pulls = false;
-    if (!pulls) continue;
-    if (!(b[i].close > b[sig].high)) continue;
-    if (pullLen === 2 && b[sig].close > b[sig - 1].high) continue; // the first close above the pullback is bar i
-    let s = t;
-    while (s - 1 > 21 && strongBull(b, s - 1)) s--;
-    if (!strongBull(b, t) || t - s + 1 < 3) continue;
-    if (b[s - 1].close - b[s - 21].close > 3 * x.atr[s - 1]) continue; // already a climactic run
-    const breakout = maxHigh(b, s - 20, s - 1);
-    if (!(b[t].close > breakout && b[t].close > x.ema20[t])) continue;
-    const pullLow = minLow(b, t + 1, sig);
-    if (!(pullLow > breakout)) continue;
-    const height = b[t].close - b[s].open;
-    return { pattern: "spike-high1", stopAnchor: pullLow, target: b[t].close + height };
-  }
-  return null;
-};
-
-/**
- * Brooks ch. 17 and 25: in an uptrend, a two-legged pullback (High 1 fails,
- * then High 2) that reaches the 20-bar EMA. The trigger bar closes above the
- * signal bar, which closed in its upper half. Stop below the signal bar;
- * target leg 1 = leg 2: pullback low + (B − A).
- */
-export const high2Ema: Detector = (b, i, x) => {
-  if (i < 62) return null;
-  const sig = i - 1;
-  if (!(b[i].close > b[sig].high)) return null;
-  if (b[sig].close < (b[sig].high + b[sig].low) / 2) return null;
-  let top = i - 30;
-  for (let k = i - 29; k <= i - 2; k++) if (b[k].high > b[top].high) top = k;
-  if (top > i - 4) return null; // a real pullback, at least 3 bars
-  let start = top - 30;
-  for (let k = top - 29; k < top; k++) if (b[k].low < b[start].low) start = k;
-  const leg = b[top].high - b[start].low;
-  if (!(leg >= 2 * x.atr[top])) return null;
-  // Bar counting: a High is a bar above the prior bar's high after a pullback bar.
-  let highs = 0;
-  let down = false;
-  for (let k = top + 1; k < i; k++) {
-    if (b[k].low < b[k - 1].low) down = true;
-    if (b[k].high > b[k - 1].high && down) {
-      highs++;
-      down = false;
-    }
-  }
-  if (highs !== 1 || !down) return null; // bar i is the second High
-  const low = minLow(b, top + 1, sig);
-  if (!(low > b[start].low)) return null;
-  let touched = false;
-  for (let k = top + 1; k <= sig; k++) if (b[k].low <= x.ema20[k] + 0.1 * x.atr[k]) touched = true;
-  if (!touched) return null;
-  return { pattern: "high2-ema", stopAnchor: b[sig].low, target: low + leg };
-};
-
-export const DETECTORS: Detector[] = [flag, falseBreakout, perfectOrder, spikeHigh1, high2Ema];
+export const DETECTORS: Detector[] = [flag, falseBreakout, perfectOrder];
