@@ -7,3 +7,22 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:project-memory -->
+## Project memory (shared with Claude Code and Codex)
+
+Scope: XAUUSD offline historical research and educational paper simulation. No live trading, signals or deployment.
+
+Read first, in order: `docs/INDEX.md` (map), then `docs/MAIN_GOAL.md`, `docs/PROJECT_STATE.md`, `docs/NEXT_TASK.md`, `docs/AI_HANDOFF.md`.
+
+- Claude Code implements approved tasks; Codex independently validates and tests.
+- Read only files relevant to the task. Do not bulk-load `docs/research/` or `pdf books/`.
+- Never run backtests or inspect the sealed reserve unless the task explicitly authorizes it.
+- Preserve earlier research reports and frozen artifacts; unrelated changes (e.g. `mt5_bridge/`) stay untouched.
+- Memory upkeep (Claude Code and Codex, automatic):
+  - Before each task: read `docs/PROJECT_STATE.md`, `docs/NEXT_TASK.md` and `docs/AI_HANDOFF.md`.
+  - After each completed task: update `PROJECT_STATE.md` (verified progress), `NEXT_TASK.md` (next approved task) and `AI_HANDOFF.md` (changes, test results, blockers). Update `INDEX.md` only when a new relevant document is created.
+  - Keep updates concise; edit in place, do not duplicate information or load unneeded files.
+  - Never mark unverified work as passed; record what was actually run and its result.
+- No secrets or private data in memory files. No commit, push or deploy unless asked.
+<!-- END:project-memory -->

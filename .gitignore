@@ -38,3 +38,7 @@ pdf books/
 
 # Phase 01 research: raw MT5 history and generated outputs (reproducible from research/tools); reports are committed
 research/data/
+
+# Obsidian vault settings (docs/ is the shared knowledge base)
+.obsidian/
+docs/.obsidian/

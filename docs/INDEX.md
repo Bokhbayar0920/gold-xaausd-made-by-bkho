@@ -1,0 +1,22 @@
+# Knowledge map
+
+Start here. Scope: XAUUSD offline historical research and educational paper simulation.
+
+## Project memory
+- [[MAIN_GOAL]] - purpose and out-of-scope
+- [[PROJECT_STATE]] - current checkpoint
+- [[NEXT_TASK]] - what to do next
+- [[AI_HANDOFF]] - Claude Code / Codex handoff
+
+## Research reports (read only when relevant)
+- [[phase-01-report]] - production signal engine review
+- [[phase-02-report]] - protocol, freezes, sealed reserve (section 8)
+- [[phase-03-report]] - evaluation results; section 8 is the Phase 04 closeout
+- [[phase-05-root-cause-report]] - independent root-cause analysis
+- [[phase-06-plan]] - educational research scope and open questions
+
+Phase 07 is complete at aed73c9. Phase 07.1 (`market-stats`) validation is recorded in [[PROJECT_STATE]].
+
+Phase 07.2: `research/reports/phase-07-2-year-stats.json` - all development calendar-year descriptive statistics.
+
+Phase 07.3: `research/reports/phase-07-3-pattern-evidence.json` - development pattern frequencies, observation spans and quality.
