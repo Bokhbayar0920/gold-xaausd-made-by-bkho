@@ -18,6 +18,10 @@ export interface Replay {
 }
 
 export function createReplay(series: Series, cutEpoch: number): Replay {
+  if (!Number.isFinite(cutEpoch)) throw new Error("cutEpoch must be finite");
+  series.candles.forEach((c, i) => {
+    if (!Number.isFinite(c.time) || (i > 0 && c.time <= series.candles[i - 1].time)) throw new Error(`candle ${i}: time must be finite and strictly increasing (input is never re-sorted)`);
+  });
   const period = TIMEFRAME_SECONDS[series.tf];
   const dev = developmentSeries(series, cutEpoch, period).candles.map((c) => ({ ...c })); // private copy, cut at the sealed boundary
   let n = 0;

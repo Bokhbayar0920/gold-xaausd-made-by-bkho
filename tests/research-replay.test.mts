@@ -5,6 +5,7 @@ import type { Series } from "../research/src/feed.mts";
 import { createReplay } from "../research/src/replay.mts";
 
 const H = 3600;
+const NO_CUT = 1e12; // finite: an infinite cutoff is rejected
 const fixture = (n: number): Series => ({
   tf: "1H",
   candles: Array.from({ length: n }, (_, i) => ({ time: 1000 * H + i * H, open: i, high: i + 2, low: i - 1, close: i + 1 })),
@@ -14,7 +15,7 @@ const fixture = (n: number): Series => ({
 
 describe("offline replay", () => {
   it("reveals completed candles chronologically, one per step, then null", () => {
-    const r = createReplay(fixture(5), Infinity);
+    const r = createReplay(fixture(5), NO_CUT);
     const times: number[] = [];
     for (let c = r.step(); c; c = r.step()) times.push(c.time);
     assert.deepEqual(times, [0, 1, 2, 3, 4].map((i) => 1000 * H + i * H));
@@ -34,7 +35,7 @@ describe("offline replay", () => {
   });
 
   it("exposes no future data: seen() and now() cover only revealed bars, and copies cannot alter the replay", () => {
-    const r = createReplay(fixture(4), Infinity);
+    const r = createReplay(fixture(4), NO_CUT);
     assert.deepEqual(r.seen(), []);
     assert.equal(r.now(), null);
     r.step();
@@ -51,7 +52,7 @@ describe("offline replay", () => {
   it("is deterministic and resettable, and does not mutate the input series", () => {
     const s = fixture(4);
     const before = JSON.stringify(s);
-    const r = createReplay(s, Infinity);
+    const r = createReplay(s, NO_CUT);
     const run = () => {
       const o: number[] = [];
       for (let c = r.step(); c; c = r.step()) o.push(c.close);
@@ -61,5 +62,16 @@ describe("offline replay", () => {
     r.reset();
     assert.deepEqual(run(), a);
     assert.equal(JSON.stringify(s), before);
+  });
+
+  it("rejects a non-finite cutoff and unordered or non-finite candle times", () => {
+    const mk = (times: number[]): Series => {
+      const cs = times.map((time) => ({ time, open: 1, high: 2, low: 1, close: 1 }));
+      return { tf: "1H", candles: cs, spreadUsd: cs.map(() => 0.3), offsetHours: cs.map(() => 2) };
+    };
+    for (const c of [NaN, Infinity]) assert.throws(() => createReplay(mk([0, 3600]), c));
+    assert.throws(() => createReplay(mk([0, 10800, 3600]), 7200));
+    assert.throws(() => createReplay(mk([0, Infinity]), 7200));
+    assert.equal(createReplay(mk([0, 3600, 7200]), 7200).step()?.time, 0);
   });
 });
