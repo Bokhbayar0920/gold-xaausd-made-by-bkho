@@ -1,3 +1,4 @@
 # Store text with LF in the repo; Windows scripts need CRLF.
 * text=auto
 *.bat text eol=crlf
+research/reports/** -text

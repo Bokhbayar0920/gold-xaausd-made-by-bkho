@@ -52,7 +52,7 @@ describe("research is isolated from production", () => {
     for (const f of researchFiles) {
       for (const spec of importsOf(read(f))) {
         if (spec.startsWith("node:")) {
-          assert.ok(["node:fs", "node:url", "node:path"].includes(spec), `${relative(ROOT, f)} imports ${spec}`);
+          assert.ok(["node:fs", "node:url", "node:path", "node:crypto"].includes(spec), `${relative(ROOT, f)} imports ${spec}`);
         } else if (spec.startsWith(".")) {
           const target = relative(ROOT, resolve(dirname(f), spec)).replace(/\\/g, "/");
           if (target.startsWith("research/")) continue;

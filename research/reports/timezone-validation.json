@@ -1,0 +1,179 @@
+{
+  "_meta": {
+    "notice": "OFFLINE RESEARCH SIMULATION on demo-feed history. Not verified real-world trading performance, not a live signal, not the public track record.",
+    "provenance": "MetaQuotes-Demo (MT5 build 6368) XAUUSD history fetched 2026-12-04; bars are BID-based; spread fields are not a cost series"
+  },
+  "weeklyOpenTest": {
+    "rule": "first H1 bar after a gap of 30 h or more, on a Sunday in UTC, must open at 22:00 UTC while the US is on DST and 23:00 UTC otherwise",
+    "weeklyOpens": 872,
+    "matched": 869,
+    "matchedPct": 99.7,
+    "opensNotOnASundayInUtc": 30,
+    "byRegime": {
+      "US-std/EU-std": {
+        "opens": 297,
+        "matched": 297
+      },
+      "US-DST/EU-std": {
+        "opens": 59,
+        "matched": 56
+      },
+      "US-DST/EU-DST": {
+        "opens": 516,
+        "matched": 516
+      }
+    },
+    "exceptions": [
+      {
+        "weekOpenServer": "2012-03-12 02:00",
+        "observedUtc": "2012-03-11 23:00",
+        "expectedUtcHour": 22,
+        "regime": "US-DST/EU-std"
+      },
+      {
+        "weekOpenServer": "2012-03-19 02:00",
+        "observedUtc": "2012-03-18 23:00",
+        "expectedUtcHour": 22,
+        "regime": "US-DST/EU-std"
+      },
+      {
+        "weekOpenServer": "2026-03-09 01:00",
+        "observedUtc": "2026-03-08 23:00",
+        "expectedUtcHour": 22,
+        "regime": "US-DST/EU-std"
+      }
+    ]
+  },
+  "exceptionWeeks": [
+    {
+      "week": "2012-03-12"
+    },
+    {
+      "week": "2012-03-19"
+    },
+    {
+      "week": "2026-03-09"
+    }
+  ],
+  "weekStructureLines": {
+    "2012-03-12": {
+      "2012-03-05": [
+        "03-02 23:00 -> 01:00 (49h without bars)",
+        "03-05 23:00 -> 02:00 (2h without bars)",
+        "03-06 23:00 -> 02:00 (2h without bars)",
+        "03-07 23:00 -> 02:00 (2h without bars)",
+        "03-08 23:00 -> 02:00 (2h without bars)"
+      ],
+      "2012-03-12": [
+        "03-09 23:00 -> 02:00 (50h without bars)",
+        "03-12 22:00 -> 02:00 (3h without bars)",
+        "03-13 22:00 -> 02:00 (3h without bars)",
+        "03-14 22:00 -> 02:00 (3h without bars)",
+        "03-15 22:00 -> 02:00 (3h without bars)"
+      ],
+      "2012-03-19": [
+        "03-16 22:00 -> 02:00 (51h without bars)",
+        "03-19 22:00 -> 02:00 (3h without bars)",
+        "03-20 22:00 -> 02:00 (3h without bars)",
+        "03-21 22:00 -> 02:00 (3h without bars)",
+        "03-22 22:00 -> 02:00 (3h without bars)"
+      ],
+      "2012-03-26": [
+        "03-23 22:00 -> 01:00 (50h without bars)",
+        "03-26 23:00 -> 01:00 (1h without bars)",
+        "03-27 23:00 -> 01:00 (1h without bars)",
+        "03-28 23:00 -> 01:00 (1h without bars)",
+        "03-29 23:00 -> 01:00 (1h without bars)"
+      ]
+    },
+    "2026-03-09": {
+      "2026-03-02": [
+        "02-27 23:00 -> 01:00 (49h without bars)",
+        "03-02 23:00 -> 01:00 (1h without bars)",
+        "03-03 23:00 -> 01:00 (1h without bars)",
+        "03-04 23:00 -> 01:00 (1h without bars)",
+        "03-05 23:00 -> 01:00 (1h without bars)"
+      ],
+      "2026-03-09": [
+        "03-06 23:00 -> 01:00 (49h without bars)",
+        "03-09 23:00 -> 01:00 (1h without bars)",
+        "03-10 23:00 -> 01:00 (1h without bars)",
+        "03-11 22:00 -> 00:00 (1h without bars)",
+        "03-12 22:00 -> 00:00 (1h without bars)"
+      ],
+      "2026-03-16": [
+        "03-13 22:00 -> 00:00 (49h without bars)",
+        "03-16 22:00 -> 00:00 (1h without bars)",
+        "03-17 22:00 -> 00:00 (1h without bars)",
+        "03-18 22:00 -> 00:00 (1h without bars)",
+        "03-19 22:00 -> 00:00 (1h without bars)"
+      ],
+      "2026-03-23": [
+        "03-20 22:00 -> 00:00 (49h without bars)",
+        "03-23 22:00 -> 00:00 (1h without bars)",
+        "03-24 22:00 -> 00:00 (1h without bars)",
+        "03-25 22:00 -> 00:00 (1h without bars)",
+        "03-26 22:00 -> 00:00 (1h without bars)"
+      ]
+    }
+  },
+  "utcAnchoredCheck": {
+    "method": "weekly-average M5 tick volume, Mon-Thu; the largest 30-minute step between 07:00 and 12:00 server time. The feature is fixed in UTC, so across weeks its server time must move exactly when the model's offset moves.",
+    "weeks": [
+      {
+        "weekMonday": "2026-02-16",
+        "stepAtServer": "07:05",
+        "stepHour": 7.083333333333333,
+        "modelOffsetHours": 2
+      },
+      {
+        "weekMonday": "2026-02-23",
+        "stepAtServer": "07:25",
+        "stepHour": 7.416666666666667,
+        "modelOffsetHours": 2
+      },
+      {
+        "weekMonday": "2026-03-02",
+        "stepAtServer": "07:30",
+        "stepHour": 7.5,
+        "modelOffsetHours": 2
+      },
+      {
+        "weekMonday": "2026-03-09",
+        "stepAtServer": "07:20",
+        "stepHour": 7.333333333333333,
+        "modelOffsetHours": 2
+      },
+      {
+        "weekMonday": "2026-03-16",
+        "stepAtServer": "07:30",
+        "stepHour": 7.5,
+        "modelOffsetHours": 2
+      },
+      {
+        "weekMonday": "2026-03-23",
+        "stepAtServer": "07:30",
+        "stepHour": 7.5,
+        "modelOffsetHours": 2
+      },
+      {
+        "weekMonday": "2026-03-30",
+        "stepAtServer": "08:30",
+        "stepHour": 8.5,
+        "modelOffsetHours": 3
+      },
+      {
+        "weekMonday": "2026-04-06",
+        "stepAtServer": "08:25",
+        "stepHour": 8.416666666666666,
+        "modelOffsetHours": 3
+      },
+      {
+        "weekMonday": "2026-04-13",
+        "stepAtServer": "08:30",
+        "stepHour": 8.5,
+        "modelOffsetHours": 3
+      }
+    ]
+  }
+}

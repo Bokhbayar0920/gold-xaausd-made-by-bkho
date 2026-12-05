@@ -1,0 +1,28 @@
+{
+  "_meta": {
+    "notice": "OFFLINE RESEARCH SIMULATION on demo-feed history. Not verified real-world trading performance, not a live signal, not the public track record.",
+    "provenance": "MetaQuotes-Demo (MT5 build 6368) XAUUSD history fetched 2026-12-04; bars are BID-based; spread fields are not a cost series"
+  },
+  "protocolVersion": 1,
+  "rule": "one calendar cut for every chart: the most recent 15% of the 1H eligible period (first poll after warm-up to end of last bar), snapped down to Sunday 00:00 UTC",
+  "eligible": {
+    "firstUtc": "2009-11-18T08:00:00.000Z",
+    "endUtc": "2026-12-04T11:00:00.000Z"
+  },
+  "cutUtc": "2024-05-12T00:00:00.000Z",
+  "cutEpoch": 1715472000,
+  "sealedFractionOfEligible": 0.1504,
+  "developmentOutcomeRule": "outcome tracking uses only bars that closed before the cut; a setup unresolved at the cut is censored and excluded",
+  "outcomesInspectedBeforeSeal": false,
+  "datasetHashes": {
+    "M1.json": "f9de3d45fb3f7f1fe2cfbd391479cdfab3362991e4fe76e7a41aa43bfe6414e9",
+    "M5.json": "172ee08cb81fefc0415a4b910aadb0543528b2aa8716a9f5a9fa1a46c593afbf",
+    "M15.json": "2e82d75cc7ec315d05b9fb2e59863281663e18047525260e29e659edcbbbf5e0",
+    "M30.json": "0dc2ab74b1c1aac3f56da36f60fcbcd3d61b85b5480de16240419050630dadf5",
+    "H1.json": "22f4a54131d2841960603e65527879112a82730d6a86f737b4979f7f30f18827",
+    "H4.json": "aa615ff8ad824f95ad1de076939f7ea04763421d929522447bc1bcd0216008f7",
+    "D1.json": "e411b400f1150d829326a61f64380ebf6bd2bccf79c4b3238c75330d820aa1a9",
+    "W1.json": "06c723acc2c9600609da7130842bea6d777c51c00395b6b030adad6a3d0419d4",
+    "fetch-manifest.json": "2a05870d064dfb68de18bba9a821d6511f0db17d86348a5358a05b9f005a3d49"
+  }
+}

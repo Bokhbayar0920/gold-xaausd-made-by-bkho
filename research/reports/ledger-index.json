@@ -1,0 +1,144 @@
+{
+  "_meta": {
+    "notice": "OFFLINE RESEARCH SIMULATION on demo-feed history. Not verified real-world trading performance, not a live signal, not the public track record.",
+    "provenance": "MetaQuotes-Demo (MT5 build 6368) XAUUSD history fetched 2026-12-04; bars are BID-based; spread fields are not a cost series"
+  },
+  "note": "Counts only. No outcome, win rate or profit is computed here.",
+  "ledgers": {
+    "trend:1H": {
+      "file": "ledger/trend-1H.jsonl",
+      "sha256": "5596b09cc3b70bb5e8ee06b8110c967dd6e04fe67ebf8f98a5eee3dbc3813b0d",
+      "setups": 311,
+      "byObservation": {
+        "first-observed": 273,
+        "retrospective": 21,
+        "closure-delayed": 17
+      },
+      "bySegment": {
+        "development": 253,
+        "sealed": 58
+      }
+    },
+    "trend:30m": {
+      "file": "ledger/trend-30m.jsonl",
+      "sha256": "d042c3cfb6f82e248deb66bc1eeebc358dae5648bf1cdfbb433d438c63aafaf4",
+      "setups": 210,
+      "byObservation": {
+        "first-observed": 197,
+        "closure-delayed": 3,
+        "retrospective": 10
+      },
+      "bySegment": {
+        "development": 125,
+        "sealed": 85
+      }
+    },
+    "trend:15m": {
+      "file": "ledger/trend-15m.jsonl",
+      "sha256": "e7712bb651e901721e7b747cac274f6c9fba3b7f89a2da6fb2987f3a14ac384b",
+      "setups": 250,
+      "byObservation": {
+        "first-observed": 227,
+        "retrospective": 20,
+        "closure-delayed": 3
+      },
+      "bySegment": {
+        "development": 79,
+        "sealed": 171
+      }
+    },
+    "trend:5m": {
+      "file": "ledger/trend-5m.jsonl",
+      "sha256": "0679ab8be93466c440a523bec717ace446cd01d37c10b538edd5ba1a00e243dd",
+      "setups": 144,
+      "byObservation": {
+        "first-observed": 134,
+        "closure-delayed": 2,
+        "retrospective": 8
+      },
+      "bySegment": {
+        "sealed": 144
+      }
+    },
+    "trend:1m": {
+      "file": "ledger/trend-1m.jsonl",
+      "sha256": "71045d7c289c7a3bc3db7c29eccc5e45cf08de67815fed36d9513711a0973472",
+      "setups": 85,
+      "byObservation": {
+        "first-observed": 81,
+        "retrospective": 4
+      },
+      "bySegment": {
+        "sealed": 85
+      }
+    },
+    "range:1H": {
+      "file": "ledger/range-1H.jsonl",
+      "sha256": "80568baf178c2bc452b9fb381851528cece726f0b96e6dc12ff5f9899b4fff0b",
+      "setups": 278,
+      "byObservation": {
+        "first-observed": 185,
+        "retrospective": 86,
+        "closure-delayed": 7
+      },
+      "bySegment": {
+        "development": 235,
+        "sealed": 43
+      }
+    },
+    "range:30m": {
+      "file": "ledger/range-30m.jsonl",
+      "sha256": "f3fa6d04a9b2eee6a8cd3eadcbbeb8945d08bf282befb6b26d8fe41e56881d57",
+      "setups": 296,
+      "byObservation": {
+        "first-observed": 172,
+        "retrospective": 121,
+        "closure-delayed": 3
+      },
+      "bySegment": {
+        "development": 207,
+        "sealed": 89
+      }
+    },
+    "range:15m": {
+      "file": "ledger/range-15m.jsonl",
+      "sha256": "3a33244f972f75a8e955c01e7ab070578af61b96f20ed8212a33551f10a7fe67",
+      "setups": 235,
+      "byObservation": {
+        "first-observed": 148,
+        "retrospective": 84,
+        "closure-delayed": 3
+      },
+      "bySegment": {
+        "development": 55,
+        "sealed": 180
+      }
+    },
+    "range:5m": {
+      "file": "ledger/range-5m.jsonl",
+      "sha256": "3a5fc896faf51d7f78124e1d6dc4b7aae006da4fd20f9349c2712cae30624c79",
+      "setups": 332,
+      "byObservation": {
+        "first-observed": 221,
+        "retrospective": 109,
+        "closure-delayed": 2
+      },
+      "bySegment": {
+        "sealed": 332
+      }
+    },
+    "range:1m": {
+      "file": "ledger/range-1m.jsonl",
+      "sha256": "e1a6b5b163a4cc76dd26da28c50ec2743550dad758c94d77c49ccb1a80965dda",
+      "setups": 271,
+      "byObservation": {
+        "first-observed": 188,
+        "retrospective": 82,
+        "closure-delayed": 1
+      },
+      "bySegment": {
+        "sealed": 271
+      }
+    }
+  }
+}

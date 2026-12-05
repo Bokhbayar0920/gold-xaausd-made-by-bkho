@@ -55,3 +55,16 @@ npm test                                                  # includes the researc
 3. Walk-forward, then Monte Carlo, then incubation, in that order.
 4. No parameter optimisation in Phase 01 or 02 unless the parameter is declared and the test is walk-forward.
 5. Do not use `setup_signals` / the public track record as validation data: it is a backfilled log (see the report).
+
+## Phase 02 additions (docs/research/phase-02-report.md)
+
+```bash
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/register.mjs research/src/freeze.mts          # write-once: oos-seal.json, baseline.json
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/register.mjs research/src/tz-validation.mts   # timezone-validation.json
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/register.mjs research/src/build-ledger.mts    # about 25 min; immutable ledgers in reports/ledger/
+```
+
+* `ledger.mts`: first-observed records (hash chain, write-once), labelled first-observed / closure-delayed / retrospective.
+* `execution.mts`: bid/ask-correct paper execution with a cost grid; censors at the out-of-sample cut.
+* `seal.mts`: one 15% out-of-sample cut for every chart; `developmentSeries()` is the only data a development run may use.
+* Every report is a simulation on demo-feed history, never verified trading performance.

@@ -1,0 +1,129 @@
+{
+  "_meta": {
+    "notice": "OFFLINE RESEARCH SIMULATION on demo-feed history. Not verified real-world trading performance, not a live signal, not the public track record.",
+    "provenance": "MetaQuotes-Demo (MT5 build 6368) XAUUSD history fetched 2026-12-04; bars are BID-based; spread fields are not a cost series"
+  },
+  "protocolVersion": 1,
+  "protocolHash": "54bc88f067f027bfda575175304bf4986f031b1b704ca84f23231d580d996e16",
+  "productionConfig": {
+    "SETUP_RULES": {
+      "minAdx": 20,
+      "minTradeAdx": 22,
+      "minDirectionAdx": 25,
+      "maxEmaStretchAtr": 2,
+      "maxSpreadRiskShare": 0.15,
+      "newsBeforeMin": 30,
+      "newsAfterMin": 15,
+      "asianSessionUtc": [
+        0,
+        7
+      ],
+      "verdictMaxAgeBars": 20,
+      "adxRiseBars": 3,
+      "minRewardToRisk": 2,
+      "spread": 0.3,
+      "bufferAtr": 0.1,
+      "lookbackBars": 150,
+      "pendingRangeAtr": 3,
+      "pendingStepAtr": 0.1,
+      "maxPending": 6
+    },
+    "RANGE_RULES": {
+      "maxAdx": 20,
+      "windowBars": 60,
+      "pivotStrength": 2,
+      "levelTolAtr": 0.3,
+      "minTouches": 2,
+      "minWidthAtr": 2.5,
+      "maxClosesOutside": 3,
+      "minCloseLocation": 0.5,
+      "stopBufferAtr": 0.25,
+      "targetBufferAtr": 0.1,
+      "minConfidence": 60,
+      "minRewardToRisk": 2,
+      "pendingNearAtr": 1.5,
+      "maxPending": 6
+    },
+    "DIRECTION_TIMEFRAME": {
+      "1m": "15m",
+      "5m": "1H",
+      "15m": "1H",
+      "30m": "4H",
+      "1H": "4H",
+      "4H": "1D",
+      "1D": "1W"
+    },
+    "TRADE_TIMEFRAMES": {
+      "scalp": [
+        "1m",
+        "5m",
+        "15m"
+      ],
+      "day": [
+        "15m",
+        "30m",
+        "1H"
+      ]
+    },
+    "TIMEFRAME_SECONDS": {
+      "1m": 60,
+      "5m": 300,
+      "15m": 900,
+      "30m": 1800,
+      "1H": 3600,
+      "4H": 14400,
+      "1D": 86400,
+      "1W": 604800
+    },
+    "PRODUCTION_BARS": {
+      "1m": 1500,
+      "5m": 1500,
+      "15m": 1000,
+      "30m": 1000,
+      "1H": 1500,
+      "4H": 1000,
+      "1D": 600,
+      "1W": 300
+    },
+    "MAX_SPREAD": 5,
+    "alertWindowMinutes": 20,
+    "note": "Detector thresholds (flag, false breakout, perfect order) are literals inside lib/signal/setups/detectors.ts and are frozen by the source hash below."
+  },
+  "sourceSha256": {
+    "lib/signal/setups/engine.ts": "c3324a1962675fa5b7a87bd3a564a695151ee93202758b20820b10e8aacbcca6",
+    "lib/signal/setups/range-engine.ts": "be9aba108cb795c63e2cbdcfd601b0da90f0c82d6f73223e268b21fc68cb87a6",
+    "lib/signal/setups/detectors.ts": "1058b60b34f60c042db877d88d67d7401df22c414639bb8590b481607002006c",
+    "lib/signal/setups/ta.ts": "dd269602380ce0eb8f394368f92d97b3036bed00b77106255f06a5a7052e16a3",
+    "lib/signal/setups/types.ts": "af47b3d3354f2fe885a8a7dfbd54a5d071df972d7b9a01fdf7e11f0da81a05d1",
+    "lib/signal/indicators.ts": "3574123ce86d0701edbf448c274600c1cad9187d56ea783ddf9eb35a2675013c",
+    "lib/signal/calendar.ts": "bb7b56e8b05afbe8998cfaff5da4f9fd60f9f1e857c0563063c2a035d6dbbc2f",
+    "lib/signal/modes.ts": "f0068a9fb3159a6ad3ee9647ceedb0bc985cfacd6df82ae1c3a8e762991c3a14",
+    "lib/candles.ts": "38d80bcb8bffc8b52f7409816279db6a7bef1364398388a3faac6991d6ca3297",
+    "lib/types.ts": "f80c2f1130e98dc7d8e0d81782cc146e75bbdf4546667eef41f65dcf90179de0",
+    "lib/alerts.ts": "6ba83054f7cf8bdd2f1f7dfb7c54036c952624e85081be2e4c9f5f045b73fc6b",
+    "lib/server/mt5.ts": "94e0f19c40d674a2da24196a558d7bf226d552ad1fc8e35bc7e329ac787d6782",
+    "tests/fixtures/strict-golden.json": "b99a22edf64d85543b7dcf0c9aa8fa887b870ac8df454750bc85f41fd1309d9e",
+    "tests/fixtures/make-strict-golden.mts": "1993e2409a8377dac5c992e75c0afececb5555516aa1d4d817d7aaa068f21c2e"
+  },
+  "dataset": {
+    "sha256": {
+      "M1.json": "f9de3d45fb3f7f1fe2cfbd391479cdfab3362991e4fe76e7a41aa43bfe6414e9",
+      "M5.json": "172ee08cb81fefc0415a4b910aadb0543528b2aa8716a9f5a9fa1a46c593afbf",
+      "M15.json": "2e82d75cc7ec315d05b9fb2e59863281663e18047525260e29e659edcbbbf5e0",
+      "M30.json": "0dc2ab74b1c1aac3f56da36f60fcbcd3d61b85b5480de16240419050630dadf5",
+      "H1.json": "22f4a54131d2841960603e65527879112a82730d6a86f737b4979f7f30f18827",
+      "H4.json": "aa615ff8ad824f95ad1de076939f7ea04763421d929522447bc1bcd0216008f7",
+      "D1.json": "e411b400f1150d829326a61f64380ebf6bd2bccf79c4b3238c75330d820aa1a9",
+      "W1.json": "06c723acc2c9600609da7130842bea6d777c51c00395b6b030adad6a3d0419d4",
+      "fetch-manifest.json": "2a05870d064dfb68de18bba9a821d6511f0db17d86348a5358a05b9f005a3d49"
+    },
+    "fetchedAtUtc": "2026-12-04T10:22:54.494158+00:00",
+    "server": "MetaQuotes-Demo",
+    "note": "git-ignored; reproduce by re-running research/tools/fetch_mt5_history.py (a later fetch yields different bars and a different hash)"
+  },
+  "phase01Artifacts": {
+    "data-audit.json": "cd2386e2919224834666cacba4fe7c792146bdb168487b0ec6a41b0c6699b793",
+    "implementation-audit.json": "23a7b184cc31780d7669680770e8aed799be126959675306fa03d83ba407c357",
+    "sample-sizes.json": "bf545973288d55b45c2235a338824ad274817a51c3308f4013b074ae8d470313"
+  }
+}
