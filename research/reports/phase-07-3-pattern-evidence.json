@@ -1,0 +1,394 @@
+{
+  "cutUtc": "2024-05-12T00:00:00.000Z",
+  "method": "Existing ledgers only; development trigger close and first observation <= cutoff. Frequency denominator is first-observed records per engine/timeframe, not bars or opportunities. Categories never pooled across charts. Observation spans are not continuous market coverage. No outcomes examined.",
+  "ledgers": [
+    {
+      "file": "range-15m.jsonl",
+      "kind": "range",
+      "tf": "15m",
+      "developmentRecords": 55,
+      "notObservedByCut": 0,
+      "quality": {
+        "first-observed": 41,
+        "retrospective": 11,
+        "closure-delayed": 3
+      },
+      "firstObserved": 41,
+      "patterns": [
+        {
+          "pattern": "range-bounce",
+          "n": 41,
+          "shareOfFirstObserved": 1,
+          "firstUtc": "2022-09-09T19:45:01.000Z",
+          "lastUtc": "2024-05-08T15:45:01.000Z",
+          "byYear": {
+            "2022": 8,
+            "2023": 20,
+            "2024": 13
+          },
+          "quality": {
+            "first-observed": 41,
+            "retrospective": 11,
+            "closure-delayed": 3
+          }
+        }
+      ]
+    },
+    {
+      "file": "range-1H.jsonl",
+      "kind": "range",
+      "tf": "1H",
+      "developmentRecords": 235,
+      "notObservedByCut": 1,
+      "quality": {
+        "first-observed": 156,
+        "retrospective": 71,
+        "closure-delayed": 7
+      },
+      "firstObserved": 156,
+      "patterns": [
+        {
+          "pattern": "range-bounce",
+          "n": 156,
+          "shareOfFirstObserved": 1,
+          "firstUtc": "2009-12-29T19:00:01.000Z",
+          "lastUtc": "2024-03-25T10:00:01.000Z",
+          "byYear": {
+            "2009": 1,
+            "2010": 7,
+            "2011": 8,
+            "2012": 11,
+            "2013": 10,
+            "2014": 6,
+            "2015": 17,
+            "2016": 5,
+            "2017": 10,
+            "2018": 15,
+            "2019": 16,
+            "2020": 19,
+            "2021": 10,
+            "2022": 10,
+            "2023": 7,
+            "2024": 4
+          },
+          "quality": {
+            "first-observed": 156,
+            "retrospective": 71,
+            "closure-delayed": 7
+          }
+        }
+      ]
+    },
+    {
+      "file": "range-1m.jsonl",
+      "kind": "range",
+      "tf": "1m",
+      "developmentRecords": 0,
+      "notObservedByCut": 0,
+      "quality": {},
+      "firstObserved": 0,
+      "patterns": []
+    },
+    {
+      "file": "range-30m.jsonl",
+      "kind": "range",
+      "tf": "30m",
+      "developmentRecords": 207,
+      "notObservedByCut": 0,
+      "quality": {
+        "first-observed": 122,
+        "retrospective": 85
+      },
+      "firstObserved": 122,
+      "patterns": [
+        {
+          "pattern": "range-bounce",
+          "n": 122,
+          "shareOfFirstObserved": 1,
+          "firstUtc": "2018-09-18T18:00:01.000Z",
+          "lastUtc": "2024-05-09T10:30:01.000Z",
+          "byYear": {
+            "2018": 3,
+            "2019": 11,
+            "2020": 29,
+            "2021": 26,
+            "2022": 21,
+            "2023": 21,
+            "2024": 11
+          },
+          "quality": {
+            "first-observed": 122,
+            "retrospective": 85
+          }
+        }
+      ]
+    },
+    {
+      "file": "range-5m.jsonl",
+      "kind": "range",
+      "tf": "5m",
+      "developmentRecords": 0,
+      "notObservedByCut": 0,
+      "quality": {},
+      "firstObserved": 0,
+      "patterns": []
+    },
+    {
+      "file": "trend-15m.jsonl",
+      "kind": "trend",
+      "tf": "15m",
+      "developmentRecords": 79,
+      "notObservedByCut": 0,
+      "quality": {
+        "first-observed": 72,
+        "retrospective": 6,
+        "closure-delayed": 1
+      },
+      "firstObserved": 72,
+      "patterns": [
+        {
+          "pattern": "false-breakout",
+          "n": 13,
+          "shareOfFirstObserved": 0.18055555555555555,
+          "firstUtc": "2022-10-10T07:45:01.000Z",
+          "lastUtc": "2024-04-30T19:00:01.000Z",
+          "byYear": {
+            "2022": 3,
+            "2023": 8,
+            "2024": 2
+          },
+          "quality": {
+            "first-observed": 13,
+            "retrospective": 1,
+            "closure-delayed": 1
+          }
+        },
+        {
+          "pattern": "flag",
+          "n": 16,
+          "shareOfFirstObserved": 0.2222222222222222,
+          "firstUtc": "2022-09-15T19:00:01.000Z",
+          "lastUtc": "2024-04-30T17:30:01.000Z",
+          "byYear": {
+            "2022": 6,
+            "2023": 8,
+            "2024": 2
+          },
+          "quality": {
+            "first-observed": 16,
+            "retrospective": 4
+          }
+        },
+        {
+          "pattern": "perfect-order",
+          "n": 43,
+          "shareOfFirstObserved": 0.5972222222222222,
+          "firstUtc": "2022-09-15T12:30:01.000Z",
+          "lastUtc": "2024-04-12T15:15:01.000Z",
+          "byYear": {
+            "2022": 9,
+            "2023": 20,
+            "2024": 14
+          },
+          "quality": {
+            "first-observed": 43,
+            "retrospective": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "trend-1H.jsonl",
+      "kind": "trend",
+      "tf": "1H",
+      "developmentRecords": 253,
+      "notObservedByCut": 0,
+      "quality": {
+        "first-observed": 224,
+        "retrospective": 18,
+        "closure-delayed": 11
+      },
+      "firstObserved": 224,
+      "patterns": [
+        {
+          "pattern": "false-breakout",
+          "n": 28,
+          "shareOfFirstObserved": 0.125,
+          "firstUtc": "2010-02-17T12:00:01.000Z",
+          "lastUtc": "2023-10-20T14:00:01.000Z",
+          "byYear": {
+            "2010": 4,
+            "2011": 5,
+            "2012": 1,
+            "2013": 1,
+            "2015": 1,
+            "2017": 7,
+            "2018": 2,
+            "2020": 2,
+            "2021": 1,
+            "2022": 2,
+            "2023": 2
+          },
+          "quality": {
+            "first-observed": 28,
+            "retrospective": 3
+          }
+        },
+        {
+          "pattern": "flag",
+          "n": 56,
+          "shareOfFirstObserved": 0.25,
+          "firstUtc": "2010-03-03T09:00:01.000Z",
+          "lastUtc": "2024-03-08T14:00:01.000Z",
+          "byYear": {
+            "2010": 2,
+            "2011": 6,
+            "2012": 5,
+            "2013": 1,
+            "2014": 6,
+            "2015": 1,
+            "2016": 7,
+            "2017": 7,
+            "2018": 2,
+            "2019": 1,
+            "2020": 5,
+            "2021": 3,
+            "2022": 5,
+            "2023": 4,
+            "2024": 1
+          },
+          "quality": {
+            "first-observed": 56,
+            "retrospective": 9,
+            "closure-delayed": 3
+          }
+        },
+        {
+          "pattern": "perfect-order",
+          "n": 140,
+          "shareOfFirstObserved": 0.625,
+          "firstUtc": "2009-12-10T03:00:01.000Z",
+          "lastUtc": "2024-03-12T01:00:01.000Z",
+          "byYear": {
+            "2009": 2,
+            "2010": 11,
+            "2011": 14,
+            "2012": 10,
+            "2013": 14,
+            "2014": 8,
+            "2015": 9,
+            "2016": 11,
+            "2017": 8,
+            "2018": 6,
+            "2019": 3,
+            "2020": 11,
+            "2021": 11,
+            "2022": 9,
+            "2023": 11,
+            "2024": 2
+          },
+          "quality": {
+            "first-observed": 140,
+            "closure-delayed": 8,
+            "retrospective": 6
+          }
+        }
+      ]
+    },
+    {
+      "file": "trend-1m.jsonl",
+      "kind": "trend",
+      "tf": "1m",
+      "developmentRecords": 0,
+      "notObservedByCut": 0,
+      "quality": {},
+      "firstObserved": 0,
+      "patterns": []
+    },
+    {
+      "file": "trend-30m.jsonl",
+      "kind": "trend",
+      "tf": "30m",
+      "developmentRecords": 125,
+      "notObservedByCut": 0,
+      "quality": {
+        "first-observed": 119,
+        "closure-delayed": 1,
+        "retrospective": 5
+      },
+      "firstObserved": 119,
+      "patterns": [
+        {
+          "pattern": "false-breakout",
+          "n": 19,
+          "shareOfFirstObserved": 0.15966386554621848,
+          "firstUtc": "2018-12-04T14:30:01.000Z",
+          "lastUtc": "2024-03-05T08:30:01.000Z",
+          "byYear": {
+            "2018": 1,
+            "2019": 2,
+            "2020": 5,
+            "2021": 3,
+            "2022": 4,
+            "2023": 3,
+            "2024": 1
+          },
+          "quality": {
+            "first-observed": 19
+          }
+        },
+        {
+          "pattern": "flag",
+          "n": 22,
+          "shareOfFirstObserved": 0.18487394957983194,
+          "firstUtc": "2018-06-21T01:30:01.000Z",
+          "lastUtc": "2024-04-04T01:00:01.000Z",
+          "byYear": {
+            "2018": 3,
+            "2019": 1,
+            "2020": 2,
+            "2021": 2,
+            "2022": 6,
+            "2023": 7,
+            "2024": 1
+          },
+          "quality": {
+            "first-observed": 22,
+            "retrospective": 2
+          }
+        },
+        {
+          "pattern": "perfect-order",
+          "n": 78,
+          "shareOfFirstObserved": 0.6554621848739496,
+          "firstUtc": "2018-06-28T09:00:01.000Z",
+          "lastUtc": "2024-03-06T16:00:01.000Z",
+          "byYear": {
+            "2018": 6,
+            "2019": 14,
+            "2020": 15,
+            "2021": 13,
+            "2022": 11,
+            "2023": 18,
+            "2024": 1
+          },
+          "quality": {
+            "first-observed": 78,
+            "closure-delayed": 1,
+            "retrospective": 3
+          }
+        }
+      ]
+    },
+    {
+      "file": "trend-5m.jsonl",
+      "kind": "trend",
+      "tf": "5m",
+      "developmentRecords": 0,
+      "notObservedByCut": 0,
+      "quality": {},
+      "firstObserved": 0,
+      "patterns": []
+    }
+  ]
+}
