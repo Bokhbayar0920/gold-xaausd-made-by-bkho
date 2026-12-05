@@ -1,0 +1,2160 @@
+{
+  "source": {
+    "symbol": "XAUUSD",
+    "server": "MetaQuotes-Demo",
+    "terminalBuild": 6368,
+    "terminalCompany": "MetaQuotes Ltd.",
+    "point": 0.01,
+    "digits": 2,
+    "contractSize": 100.0,
+    "spreadFloat": true
+  },
+  "fetchedAtUtc": "2026-12-04T10:22:54.494158+00:00",
+  "timeframes": {
+    "M1": {
+      "structure": {
+        "rows": 100000,
+        "firstServer": "2026-08-20 18:18",
+        "lastServer": "2026-12-04 12:22",
+        "spanDays": 105.8,
+        "duplicateTimestamps": 0,
+        "outOfOrder": 0,
+        "misalignedToPeriod": 0,
+        "ohlcViolations": {
+          "highBelowOpenOrClose": 0,
+          "lowAboveOpenOrClose": 0,
+          "nonPositive": 0,
+          "nanOrInf": 0,
+          "zeroRange": 2,
+          "zeroTickVolume": 0
+        },
+        "largestCloseToCloseMovePct": [
+          1.557,
+          1.045,
+          1.026,
+          0.731,
+          0.683
+        ],
+        "largestBarRangePct": [
+          4.248,
+          3.681,
+          1.883,
+          1.446,
+          1.408
+        ]
+      },
+      "gaps": {
+        "gapCountsByClass": {
+          "intraday": 63,
+          "multi-day (weekend/holiday)": 15
+        },
+        "samples": {
+          "intraday": [
+            {
+              "afterBar": "2026-08-20 22:59",
+              "nextBar": "2026-08-21 01:00",
+              "gapMinutes": 121
+            },
+            {
+              "afterBar": "2026-08-24 22:59",
+              "nextBar": "2026-08-25 01:00",
+              "gapMinutes": 121
+            },
+            {
+              "afterBar": "2026-08-25 22:59",
+              "nextBar": "2026-08-26 01:00",
+              "gapMinutes": 121
+            },
+            {
+              "afterBar": "2026-08-26 22:59",
+              "nextBar": "2026-08-27 01:00",
+              "gapMinutes": 121
+            },
+            {
+              "afterBar": "2026-08-27 22:59",
+              "nextBar": "2026-08-28 01:00",
+              "gapMinutes": 121
+            }
+          ],
+          "multi-day (weekend/holiday)": [
+            {
+              "afterBar": "2026-08-21 22:59",
+              "nextBar": "2026-08-24 01:00",
+              "gapMinutes": 3001
+            },
+            {
+              "afterBar": "2026-08-28 22:59",
+              "nextBar": "2026-08-31 01:00",
+              "gapMinutes": 3001
+            },
+            {
+              "afterBar": "2026-09-04 22:59",
+              "nextBar": "2026-09-07 01:00",
+              "gapMinutes": 3001
+            },
+            {
+              "afterBar": "2026-09-11 22:59",
+              "nextBar": "2026-09-14 01:00",
+              "gapMinutes": 3001
+            },
+            {
+              "afterBar": "2026-09-18 22:59",
+              "nextBar": "2026-09-21 01:00",
+              "gapMinutes": 3001
+            }
+          ]
+        },
+        "intradayGapStartHourServer": {
+          "15": 1,
+          "21": 2,
+          "22": 60
+        },
+        "approxMissingBarsInIntradayGaps": 7270
+      },
+      "spread": {
+        "units": "MT5 'spread' field in POINTS; USD = points * point (point=0.01)",
+        "zeroSpreadBars": 0,
+        "zeroSpreadPct": 0.0,
+        "minUsd": 0.01,
+        "medianUsd": 0.16,
+        "meanUsd": 0.186,
+        "p95Usd": 0.33,
+        "p99Usd": 0.46,
+        "maxUsd": 2.61,
+        "medianByServerHourUsd": {
+          "0": 0.15,
+          "1": 0.29,
+          "2": 0.27,
+          "3": 0.19,
+          "4": 0.19,
+          "5": 0.19,
+          "6": 0.17,
+          "7": 0.18,
+          "8": 0.17,
+          "9": 0.15,
+          "10": 0.15,
+          "11": 0.15,
+          "12": 0.15,
+          "13": 0.15,
+          "14": 0.15,
+          "15": 0.15,
+          "16": 0.15,
+          "17": 0.15,
+          "18": 0.15,
+          "19": 0.15,
+          "20": 0.15,
+          "21": 0.15,
+          "22": 0.18
+        },
+        "byYear": {
+          "2026": {
+            "medianUsd": 0.16,
+            "p95Usd": 0.33,
+            "bars": 100000
+          }
+        }
+      }
+    },
+    "M5": {
+      "structure": {
+        "rows": 100000,
+        "firstServer": "2025-06-26 16:40",
+        "lastServer": "2026-12-04 12:20",
+        "spanDays": 525.8,
+        "duplicateTimestamps": 0,
+        "outOfOrder": 0,
+        "misalignedToPeriod": 0,
+        "ohlcViolations": {
+          "highBelowOpenOrClose": 0,
+          "lowAboveOpenOrClose": 0,
+          "nonPositive": 0,
+          "nanOrInf": 0,
+          "zeroRange": 56,
+          "zeroTickVolume": 0
+        },
+        "largestCloseToCloseMovePct": [
+          2.908,
+          2.135,
+          2.096,
+          1.961,
+          1.954
+        ],
+        "largestBarRangePct": [
+          4.348,
+          4.09,
+          3.723,
+          3.162,
+          2.962
+        ]
+      },
+      "gaps": {
+        "gapCountsByClass": {
+          "intraday": 332,
+          "multi-day (weekend/holiday)": 75,
+          "~1 day": 2
+        },
+        "samples": {
+          "intraday": [
+            {
+              "afterBar": "2025-06-26 23:55",
+              "nextBar": "2025-06-27 01:00",
+              "gapMinutes": 65
+            },
+            {
+              "afterBar": "2025-06-30 23:55",
+              "nextBar": "2025-07-01 01:00",
+              "gapMinutes": 65
+            },
+            {
+              "afterBar": "2025-07-01 23:55",
+              "nextBar": "2025-07-02 01:00",
+              "gapMinutes": 65
+            },
+            {
+              "afterBar": "2025-07-02 23:55",
+              "nextBar": "2025-07-03 01:00",
+              "gapMinutes": 65
+            },
+            {
+              "afterBar": "2025-07-03 03:00",
+              "nextBar": "2025-07-03 12:10",
+              "gapMinutes": 550
+            }
+          ],
+          "multi-day (weekend/holiday)": [
+            {
+              "afterBar": "2025-06-27 23:55",
+              "nextBar": "2025-06-30 01:00",
+              "gapMinutes": 2945
+            },
+            {
+              "afterBar": "2025-07-04 19:55",
+              "nextBar": "2025-07-07 01:00",
+              "gapMinutes": 3185
+            },
+            {
+              "afterBar": "2025-07-11 23:55",
+              "nextBar": "2025-07-14 01:00",
+              "gapMinutes": 2945
+            },
+            {
+              "afterBar": "2025-07-18 23:50",
+              "nextBar": "2025-07-21 01:05",
+              "gapMinutes": 2955
+            },
+            {
+              "afterBar": "2025-07-25 23:50",
+              "nextBar": "2025-07-28 01:05",
+              "gapMinutes": 2955
+            }
+          ],
+          "~1 day": [
+            {
+              "afterBar": "2025-12-24 20:40",
+              "nextBar": "2025-12-26 01:00",
+              "gapMinutes": 1700
+            },
+            {
+              "afterBar": "2025-12-31 23:55",
+              "nextBar": "2026-01-02 01:00",
+              "gapMinutes": 1505
+            }
+          ]
+        },
+        "intradayGapStartHourServer": {
+          "1": 28,
+          "3": 1,
+          "4": 1,
+          "10": 1,
+          "14": 2,
+          "15": 1,
+          "16": 1,
+          "20": 1,
+          "21": 7,
+          "22": 154,
+          "23": 135
+        },
+        "approxMissingBarsInIntradayGaps": 5805
+      },
+      "spread": {
+        "units": "MT5 'spread' field in POINTS; USD = points * point (point=0.01)",
+        "zeroSpreadBars": 4682,
+        "zeroSpreadPct": 4.68,
+        "minUsd": 0.0,
+        "medianUsd": 0.08,
+        "meanUsd": 0.097,
+        "p95Usd": 0.19,
+        "p99Usd": 0.33,
+        "maxUsd": 5.95,
+        "medianByServerHourUsd": {
+          "0": 0.15,
+          "1": 0.13,
+          "2": 0.12,
+          "3": 0.09,
+          "4": 0.08,
+          "5": 0.09,
+          "6": 0.09,
+          "7": 0.09,
+          "8": 0.08,
+          "9": 0.08,
+          "10": 0.08,
+          "11": 0.08,
+          "12": 0.08,
+          "13": 0.08,
+          "14": 0.08,
+          "15": 0.08,
+          "16": 0.07,
+          "17": 0.07,
+          "18": 0.08,
+          "19": 0.08,
+          "20": 0.08,
+          "21": 0.08,
+          "22": 0.08,
+          "23": 0.15
+        },
+        "byYear": {
+          "2025": {
+            "medianUsd": 0.15,
+            "p95Usd": 0.17,
+            "bars": 36262
+          },
+          "2026": {
+            "medianUsd": 0.04,
+            "p95Usd": 0.2,
+            "bars": 63738
+          }
+        }
+      }
+    },
+    "M15": {
+      "structure": {
+        "rows": 100000,
+        "firstServer": "2022-08-31 17:30",
+        "lastServer": "2026-12-04 12:15",
+        "spanDays": 1555.8,
+        "duplicateTimestamps": 0,
+        "outOfOrder": 0,
+        "misalignedToPeriod": 0,
+        "ohlcViolations": {
+          "highBelowOpenOrClose": 0,
+          "lowAboveOpenOrClose": 0,
+          "nonPositive": 0,
+          "nanOrInf": 0,
+          "zeroRange": 17,
+          "zeroTickVolume": 0
+        },
+        "largestCloseToCloseMovePct": [
+          4.401,
+          3.586,
+          3.134,
+          2.598,
+          2.595
+        ],
+        "largestBarRangePct": [
+          5.557,
+          4.354,
+          4.347,
+          4.312,
+          3.722
+        ]
+      },
+      "gaps": {
+        "gapCountsByClass": {
+          "intraday": 893,
+          "multi-day (weekend/holiday)": 222,
+          "~1 day": 4
+        },
+        "samples": {
+          "intraday": [
+            {
+              "afterBar": "2022-08-31 23:45",
+              "nextBar": "2022-09-01 01:00",
+              "gapMinutes": 75
+            },
+            {
+              "afterBar": "2022-09-01 23:45",
+              "nextBar": "2022-09-02 01:00",
+              "gapMinutes": 75
+            },
+            {
+              "afterBar": "2022-09-05 21:15",
+              "nextBar": "2022-09-06 01:00",
+              "gapMinutes": 225
+            },
+            {
+              "afterBar": "2022-09-06 23:45",
+              "nextBar": "2022-09-07 01:00",
+              "gapMinutes": 75
+            },
+            {
+              "afterBar": "2022-09-07 23:45",
+              "nextBar": "2022-09-08 01:00",
+              "gapMinutes": 75
+            }
+          ],
+          "multi-day (weekend/holiday)": [
+            {
+              "afterBar": "2022-09-02 23:45",
+              "nextBar": "2022-09-05 01:00",
+              "gapMinutes": 2955
+            },
+            {
+              "afterBar": "2022-09-09 23:45",
+              "nextBar": "2022-09-12 01:00",
+              "gapMinutes": 2955
+            },
+            {
+              "afterBar": "2022-09-16 23:45",
+              "nextBar": "2022-09-19 01:00",
+              "gapMinutes": 2955
+            },
+            {
+              "afterBar": "2022-09-23 23:45",
+              "nextBar": "2022-09-26 01:00",
+              "gapMinutes": 2955
+            },
+            {
+              "afterBar": "2022-09-30 23:45",
+              "nextBar": "2022-10-03 01:00",
+              "gapMinutes": 2955
+            }
+          ],
+          "~1 day": [
+            {
+              "afterBar": "2024-12-24 20:30",
+              "nextBar": "2024-12-26 01:00",
+              "gapMinutes": 1710
+            },
+            {
+              "afterBar": "2024-12-31 23:45",
+              "nextBar": "2025-01-02 01:00",
+              "gapMinutes": 1515
+            },
+            {
+              "afterBar": "2025-12-24 20:30",
+              "nextBar": "2025-12-26 01:00",
+              "gapMinutes": 1710
+            },
+            {
+              "afterBar": "2025-12-31 23:45",
+              "nextBar": "2026-01-02 01:00",
+              "gapMinutes": 1515
+            }
+          ]
+        },
+        "intradayGapStartHourServer": {
+          "1": 8,
+          "3": 1,
+          "4": 2,
+          "10": 1,
+          "14": 2,
+          "16": 3,
+          "20": 1,
+          "21": 27,
+          "22": 198,
+          "23": 650
+        },
+        "approxMissingBarsInIntradayGaps": 4420
+      },
+      "spread": {
+        "units": "MT5 'spread' field in POINTS; USD = points * point (point=0.01)",
+        "zeroSpreadBars": 2145,
+        "zeroSpreadPct": 2.15,
+        "minUsd": 0.0,
+        "medianUsd": 0.07,
+        "meanUsd": 0.094,
+        "p95Usd": 0.21,
+        "p99Usd": 0.33,
+        "maxUsd": 2.81,
+        "medianByServerHourUsd": {
+          "0": 0.09,
+          "1": 0.09,
+          "2": 0.1,
+          "3": 0.08,
+          "4": 0.08,
+          "5": 0.08,
+          "6": 0.08,
+          "7": 0.08,
+          "8": 0.08,
+          "9": 0.07,
+          "10": 0.07,
+          "11": 0.07,
+          "12": 0.07,
+          "13": 0.07,
+          "14": 0.07,
+          "15": 0.06,
+          "16": 0.06,
+          "17": 0.06,
+          "18": 0.07,
+          "19": 0.07,
+          "20": 0.07,
+          "21": 0.07,
+          "22": 0.07,
+          "23": 0.09
+        },
+        "byYear": {
+          "2022": {
+            "medianUsd": 0.04,
+            "p95Usd": 0.1,
+            "bars": 7905
+          },
+          "2023": {
+            "medianUsd": 0.07,
+            "p95Usd": 0.14,
+            "bars": 23559
+          },
+          "2024": {
+            "medianUsd": 0.12,
+            "p95Usd": 0.33,
+            "bars": 23738
+          },
+          "2025": {
+            "medianUsd": 0.1,
+            "p95Usd": 0.17,
+            "bars": 23547
+          },
+          "2026": {
+            "medianUsd": 0.04,
+            "p95Usd": 0.17,
+            "bars": 21251
+          }
+        }
+      }
+    },
+    "M30": {
+      "structure": {
+        "rows": 100000,
+        "firstServer": "2018-06-05 13:00",
+        "lastServer": "2026-12-04 12:00",
+        "spanDays": 3104.0,
+        "duplicateTimestamps": 0,
+        "outOfOrder": 0,
+        "misalignedToPeriod": 0,
+        "ohlcViolations": {
+          "highBelowOpenOrClose": 0,
+          "lowAboveOpenOrClose": 0,
+          "nonPositive": 0,
+          "nanOrInf": 0,
+          "zeroRange": 9,
+          "zeroTickVolume": 0
+        },
+        "largestCloseToCloseMovePct": [
+          5.562,
+          3.536,
+          3.417,
+          3.225,
+          3.056
+        ],
+        "largestBarRangePct": [
+          7.681,
+          4.47,
+          4.403,
+          4.339,
+          4.263
+        ]
+      },
+      "gaps": {
+        "gapCountsByClass": {
+          "intraday": 1756,
+          "multi-day (weekend/holiday)": 443,
+          "~1 day": 8
+        },
+        "samples": {
+          "intraday": [
+            {
+              "afterBar": "2018-06-05 23:30",
+              "nextBar": "2018-06-06 01:00",
+              "gapMinutes": 90
+            },
+            {
+              "afterBar": "2018-06-06 23:30",
+              "nextBar": "2018-06-07 01:00",
+              "gapMinutes": 90
+            },
+            {
+              "afterBar": "2018-06-07 23:30",
+              "nextBar": "2018-06-08 01:00",
+              "gapMinutes": 90
+            },
+            {
+              "afterBar": "2018-06-11 23:30",
+              "nextBar": "2018-06-12 01:00",
+              "gapMinutes": 90
+            },
+            {
+              "afterBar": "2018-06-12 23:30",
+              "nextBar": "2018-06-13 01:00",
+              "gapMinutes": 90
+            }
+          ],
+          "multi-day (weekend/holiday)": [
+            {
+              "afterBar": "2018-06-08 23:30",
+              "nextBar": "2018-06-11 01:00",
+              "gapMinutes": 2970
+            },
+            {
+              "afterBar": "2018-06-15 23:30",
+              "nextBar": "2018-06-18 01:00",
+              "gapMinutes": 2970
+            },
+            {
+              "afterBar": "2018-06-22 23:30",
+              "nextBar": "2018-06-25 01:30",
+              "gapMinutes": 3000
+            },
+            {
+              "afterBar": "2018-06-29 23:30",
+              "nextBar": "2018-07-02 01:00",
+              "gapMinutes": 2970
+            },
+            {
+              "afterBar": "2018-07-06 23:30",
+              "nextBar": "2018-07-09 01:00",
+              "gapMinutes": 2970
+            }
+          ],
+          "~1 day": [
+            {
+              "afterBar": "2018-12-24 20:00",
+              "nextBar": "2018-12-26 06:00",
+              "gapMinutes": 2040
+            },
+            {
+              "afterBar": "2018-12-31 20:30",
+              "nextBar": "2019-01-02 06:00",
+              "gapMinutes": 2010
+            },
+            {
+              "afterBar": "2019-12-24 20:00",
+              "nextBar": "2019-12-26 06:00",
+              "gapMinutes": 2040
+            },
+            {
+              "afterBar": "2019-12-31 20:30",
+              "nextBar": "2020-01-02 06:00",
+              "gapMinutes": 2010
+            },
+            {
+              "afterBar": "2024-12-24 20:30",
+              "nextBar": "2024-12-26 01:00",
+              "gapMinutes": 1710
+            }
+          ]
+        },
+        "intradayGapStartHourServer": {
+          "1": 1,
+          "3": 1,
+          "4": 3,
+          "10": 1,
+          "13": 1,
+          "16": 2,
+          "18": 1,
+          "19": 20,
+          "20": 1,
+          "21": 33,
+          "22": 253,
+          "23": 1439
+        },
+        "approxMissingBarsInIntradayGaps": 4201
+      },
+      "spread": {
+        "units": "MT5 'spread' field in POINTS; USD = points * point (point=0.01)",
+        "zeroSpreadBars": 5746,
+        "zeroSpreadPct": 5.75,
+        "minUsd": 0.0,
+        "medianUsd": 0.06,
+        "meanUsd": 0.095,
+        "p95Usd": 0.21,
+        "p99Usd": 0.33,
+        "maxUsd": 3.19,
+        "medianByServerHourUsd": {
+          "0": 0.06,
+          "1": 0.09,
+          "2": 0.09,
+          "3": 0.07,
+          "4": 0.07,
+          "5": 0.07,
+          "6": 0.07,
+          "7": 0.06,
+          "8": 0.06,
+          "9": 0.06,
+          "10": 0.06,
+          "11": 0.06,
+          "12": 0.06,
+          "13": 0.06,
+          "14": 0.06,
+          "15": 0.05,
+          "16": 0.05,
+          "17": 0.05,
+          "18": 0.05,
+          "19": 0.06,
+          "20": 0.06,
+          "21": 0.06,
+          "22": 0.06,
+          "23": 0.08
+        },
+        "byYear": {
+          "2018": {
+            "medianUsd": 0.18,
+            "p95Usd": 0.22,
+            "bars": 6766
+          },
+          "2019": {
+            "medianUsd": 0.18,
+            "p95Usd": 0.22,
+            "bars": 11739
+          },
+          "2020": {
+            "medianUsd": 0.05,
+            "p95Usd": 0.2,
+            "bars": 11808
+          },
+          "2021": {
+            "medianUsd": 0.05,
+            "p95Usd": 0.07,
+            "bars": 11795
+          },
+          "2022": {
+            "medianUsd": 0.05,
+            "p95Usd": 0.1,
+            "bars": 11827
+          },
+          "2023": {
+            "medianUsd": 0.06,
+            "p95Usd": 0.12,
+            "bars": 11781
+          },
+          "2024": {
+            "medianUsd": 0.09,
+            "p95Usd": 0.33,
+            "bars": 11871
+          },
+          "2025": {
+            "medianUsd": 0.07,
+            "p95Usd": 0.17,
+            "bars": 11784
+          },
+          "2026": {
+            "medianUsd": 0.04,
+            "p95Usd": 0.15,
+            "bars": 10629
+          }
+        }
+      }
+    },
+    "H1": {
+      "structure": {
+        "rows": 100000,
+        "firstServer": "2009-11-02 11:00",
+        "lastServer": "2026-12-04 12:00",
+        "spanDays": 6241.0,
+        "duplicateTimestamps": 0,
+        "outOfOrder": 0,
+        "misalignedToPeriod": 0,
+        "ohlcViolations": {
+          "highBelowOpenOrClose": 0,
+          "lowAboveOpenOrClose": 0,
+          "nonPositive": 0,
+          "nanOrInf": 0,
+          "zeroRange": 24,
+          "zeroTickVolume": 0
+        },
+        "largestCloseToCloseMovePct": [
+          5.715,
+          4.02,
+          3.354,
+          3.259,
+          3.121
+        ],
+        "largestBarRangePct": [
+          7.693,
+          6.375,
+          5.709,
+          4.643,
+          4.507
+        ]
+      },
+      "gaps": {
+        "gapCountsByClass": {
+          "~1 day": 20,
+          "intraday": 3517,
+          "multi-day (weekend/holiday)": 891
+        },
+        "samples": {
+          "~1 day": [
+            {
+              "afterBar": "2009-11-02 23:00",
+              "nextBar": "2009-11-04 01:00",
+              "gapMinutes": 1560
+            },
+            {
+              "afterBar": "2010-04-21 22:00",
+              "nextBar": "2010-04-23 01:00",
+              "gapMinutes": 1620
+            },
+            {
+              "afterBar": "2010-10-06 22:00",
+              "nextBar": "2010-10-08 01:00",
+              "gapMinutes": 1620
+            },
+            {
+              "afterBar": "2011-05-09 23:00",
+              "nextBar": "2011-05-11 01:00",
+              "gapMinutes": 1560
+            },
+            {
+              "afterBar": "2012-02-29 23:00",
+              "nextBar": "2012-03-02 01:00",
+              "gapMinutes": 1560
+            }
+          ],
+          "intraday": [
+            {
+              "afterBar": "2009-11-04 23:00",
+              "nextBar": "2009-11-05 01:00",
+              "gapMinutes": 120
+            },
+            {
+              "afterBar": "2009-11-05 23:00",
+              "nextBar": "2009-11-06 01:00",
+              "gapMinutes": 120
+            },
+            {
+              "afterBar": "2009-11-09 23:00",
+              "nextBar": "2009-11-10 01:00",
+              "gapMinutes": 120
+            },
+            {
+              "afterBar": "2009-11-10 23:00",
+              "nextBar": "2009-11-11 01:00",
+              "gapMinutes": 120
+            },
+            {
+              "afterBar": "2009-11-11 23:00",
+              "nextBar": "2009-11-12 01:00",
+              "gapMinutes": 120
+            }
+          ],
+          "multi-day (weekend/holiday)": [
+            {
+              "afterBar": "2009-11-06 22:00",
+              "nextBar": "2009-11-09 01:00",
+              "gapMinutes": 3060
+            },
+            {
+              "afterBar": "2009-11-13 22:00",
+              "nextBar": "2009-11-16 01:00",
+              "gapMinutes": 3060
+            },
+            {
+              "afterBar": "2009-11-20 22:00",
+              "nextBar": "2009-11-23 01:00",
+              "gapMinutes": 3060
+            },
+            {
+              "afterBar": "2009-11-27 22:00",
+              "nextBar": "2009-11-30 01:00",
+              "gapMinutes": 3060
+            },
+            {
+              "afterBar": "2009-12-04 22:00",
+              "nextBar": "2009-12-07 01:00",
+              "gapMinutes": 3060
+            }
+          ]
+        },
+        "intradayGapStartHourServer": {
+          "1": 2,
+          "3": 1,
+          "4": 2,
+          "5": 1,
+          "6": 1,
+          "8": 1,
+          "13": 1,
+          "14": 1,
+          "15": 3,
+          "16": 1,
+          "17": 2,
+          "18": 3,
+          "19": 41,
+          "20": 13,
+          "21": 43,
+          "22": 541,
+          "23": 2860
+        },
+        "approxMissingBarsInIntradayGaps": 4359
+      },
+      "spread": {
+        "units": "MT5 'spread' field in POINTS; USD = points * point (point=0.01)",
+        "zeroSpreadBars": 10248,
+        "zeroSpreadPct": 10.25,
+        "minUsd": 0.0,
+        "medianUsd": 0.15,
+        "meanUsd": 0.197,
+        "p95Usd": 0.51,
+        "p99Usd": 0.7,
+        "maxUsd": 4.96,
+        "medianByServerHourUsd": {
+          "0": 0.05,
+          "1": 0.15,
+          "2": 0.16,
+          "3": 0.16,
+          "4": 0.16,
+          "5": 0.17,
+          "6": 0.16,
+          "7": 0.16,
+          "8": 0.16,
+          "9": 0.15,
+          "10": 0.15,
+          "11": 0.15,
+          "12": 0.15,
+          "13": 0.16,
+          "14": 0.15,
+          "15": 0.15,
+          "16": 0.15,
+          "17": 0.15,
+          "18": 0.15,
+          "19": 0.15,
+          "20": 0.15,
+          "21": 0.15,
+          "22": 0.15,
+          "23": 0.17
+        },
+        "byYear": {
+          "2009": {
+            "medianUsd": 0.0,
+            "p95Usd": 0.0,
+            "bars": 939
+          },
+          "2010": {
+            "medianUsd": 0.0,
+            "p95Usd": 0.52,
+            "bars": 5634
+          },
+          "2011": {
+            "medianUsd": 0.55,
+            "p95Usd": 0.8,
+            "bars": 5726
+          },
+          "2012": {
+            "medianUsd": 0.39,
+            "p95Usd": 0.56,
+            "bars": 5847
+          },
+          "2013": {
+            "medianUsd": 0.29,
+            "p95Usd": 0.47,
+            "bars": 5874
+          },
+          "2014": {
+            "medianUsd": 0.38,
+            "p95Usd": 0.55,
+            "bars": 5872
+          },
+          "2015": {
+            "medianUsd": 0.35,
+            "p95Usd": 0.49,
+            "bars": 5843
+          },
+          "2016": {
+            "medianUsd": 0.24,
+            "p95Usd": 0.32,
+            "bars": 5889
+          },
+          "2017": {
+            "medianUsd": 0.24,
+            "p95Usd": 0.36,
+            "bars": 5861
+          },
+          "2018": {
+            "medianUsd": 0.15,
+            "p95Usd": 0.36,
+            "bars": 5873
+          },
+          "2019": {
+            "medianUsd": 0.16,
+            "p95Usd": 0.2,
+            "bars": 5871
+          },
+          "2020": {
+            "medianUsd": 0.05,
+            "p95Usd": 0.18,
+            "bars": 5904
+          },
+          "2021": {
+            "medianUsd": 0.05,
+            "p95Usd": 0.05,
+            "bars": 5900
+          },
+          "2022": {
+            "medianUsd": 0.05,
+            "p95Usd": 0.1,
+            "bars": 5917
+          },
+          "2023": {
+            "medianUsd": 0.05,
+            "p95Usd": 0.11,
+            "bars": 5894
+          },
+          "2024": {
+            "medianUsd": 0.05,
+            "p95Usd": 0.33,
+            "bars": 5938
+          },
+          "2025": {
+            "medianUsd": 0.05,
+            "p95Usd": 0.15,
+            "bars": 5899
+          },
+          "2026": {
+            "medianUsd": 0.04,
+            "p95Usd": 0.15,
+            "bars": 5319
+          }
+        }
+      },
+      "weeklyOpens": {
+        "weeklyOpenWeekdayHourCounts": {
+          "0:00": 21,
+          "0:01": 849,
+          "0:02": 7,
+          "0:03": 1,
+          "0:08": 1,
+          "1:01": 9,
+          "1:06": 1,
+          "1:09": 2,
+          "2:09": 1,
+          "3:09": 2,
+          "4:09": 2
+        },
+        "sampleCount": 896
+      },
+      "dstCheck": {
+        "summerRegimeTopOpen(weekday,hour)": [
+          0,
+          1
+        ],
+        "winterRegimeTopOpen(weekday,hour)": [
+          0,
+          1
+        ],
+        "weeklyOpensChecked": 896,
+        "disagreeWithUsDstCalendar": 47,
+        "examples": [
+          {
+            "openServer": "2010-12-14T06:00+00:00",
+            "got": "wd1 06h",
+            "expected": "wd0 01h"
+          },
+          {
+            "openServer": "2010-12-20T02:00+00:00",
+            "got": "wd0 02h",
+            "expected": "wd0 01h"
+          },
+          {
+            "openServer": "2010-12-27T02:00+00:00",
+            "got": "wd0 02h",
+            "expected": "wd0 01h"
+          },
+          {
+            "openServer": "2011-01-03T02:00+00:00",
+            "got": "wd0 02h",
+            "expected": "wd0 01h"
+          },
+          {
+            "openServer": "2011-01-10T02:00+00:00",
+            "got": "wd0 02h",
+            "expected": "wd0 01h"
+          },
+          {
+            "openServer": "2011-04-25T08:00+00:00",
+            "got": "wd0 08h",
+            "expected": "wd0 01h"
+          },
+          {
+            "openServer": "2011-07-05T01:00+00:00",
+            "got": "wd1 01h",
+            "expected": "wd0 01h"
+          },
+          {
+            "openServer": "2011-12-27T01:00+00:00",
+            "got": "wd1 01h",
+            "expected": "wd0 01h"
+          },
+          {
+            "openServer": "2012-01-03T01:00+00:00",
+            "got": "wd1 01h",
+            "expected": "wd0 01h"
+          },
+          {
+            "openServer": "2012-03-12T02:00+00:00",
+            "got": "wd0 02h",
+            "expected": "wd0 01h"
+          },
+          {
+            "openServer": "2012-03-19T02:00+00:00",
+            "got": "wd0 02h",
+            "expected": "wd0 01h"
+          },
+          {
+            "openServer": "2012-12-26T09:00+00:00",
+            "got": "wd2 09h",
+            "expected": "wd0 01h"
+          }
+        ]
+      },
+      "timezoneModelCheck": {
+        "criterion": "weekly open (first bar after a >=36h gap, falling on a Sunday in UTC) must be 22:00 UTC in US-DST weeks and 23:00 UTC otherwise",
+        "calendarSwitchUsed": "2020-07-01",
+        "modelMatches": 869,
+        "modelMisses": 3,
+        "modelMatchPct": 99.7,
+        "misses": [
+          {
+            "openServer": "2012-03-12 02:00",
+            "openUtc(model)": "2012-03-11 23:00",
+            "expectedUtcHour": 22
+          },
+          {
+            "openServer": "2012-03-19 02:00",
+            "openUtc(model)": "2012-03-18 23:00",
+            "expectedUtcHour": 22
+          },
+          {
+            "openServer": "2026-03-09 01:00",
+            "openUtc(model)": "2026-03-08 23:00",
+            "expectedUtcHour": 22
+          }
+        ],
+        "byYear(match,miss)": {
+          "2009": [
+            8,
+            0
+          ],
+          "2010": [
+            49,
+            0
+          ],
+          "2011": [
+            47,
+            0
+          ],
+          "2012": [
+            50,
+            2
+          ],
+          "2013": [
+            52,
+            0
+          ],
+          "2014": [
+            52,
+            0
+          ],
+          "2015": [
+            51,
+            0
+          ],
+          "2016": [
+            50,
+            0
+          ],
+          "2017": [
+            50,
+            0
+          ],
+          "2018": [
+            52,
+            0
+          ],
+          "2019": [
+            52,
+            0
+          ],
+          "2020": [
+            52,
+            0
+          ],
+          "2021": [
+            52,
+            0
+          ],
+          "2022": [
+            51,
+            0
+          ],
+          "2023": [
+            50,
+            0
+          ],
+          "2024": [
+            52,
+            0
+          ],
+          "2025": [
+            52,
+            0
+          ],
+          "2026": [
+            47,
+            1
+          ]
+        },
+        "constantPlus2Offset": {
+          "matches": 318,
+          "misses": 552,
+          "matchPct": 36.6
+        }
+      }
+    },
+    "H4": {
+      "structure": {
+        "rows": 34450,
+        "firstServer": "2004-06-11 04:00",
+        "lastServer": "2026-12-04 12:00",
+        "spanDays": 8211.3,
+        "duplicateTimestamps": 0,
+        "outOfOrder": 0,
+        "misalignedToPeriod": null,
+        "ohlcViolations": {
+          "highBelowOpenOrClose": 0,
+          "lowAboveOpenOrClose": 0,
+          "nonPositive": 0,
+          "nanOrInf": 0,
+          "zeroRange": 17,
+          "zeroTickVolume": 0
+        },
+        "largestCloseToCloseMovePct": [
+          8.586,
+          7.001,
+          5.158,
+          4.721,
+          4.7
+        ],
+        "largestBarRangePct": [
+          8.854,
+          8.463,
+          7.931,
+          7.538,
+          6.98
+        ]
+      },
+      "gaps": {
+        "gapCountsByClass": {
+          "multi-day (weekend/holiday)": 1173,
+          "short": 50,
+          "~1 day": 33,
+          "intraday": 8
+        },
+        "samples": {
+          "multi-day (weekend/holiday)": [
+            {
+              "afterBar": "2004-06-11 16:00",
+              "nextBar": "2004-06-14 00:00",
+              "gapMinutes": 3360
+            },
+            {
+              "afterBar": "2004-06-18 20:00",
+              "nextBar": "2004-06-21 00:00",
+              "gapMinutes": 3120
+            },
+            {
+              "afterBar": "2004-06-25 20:00",
+              "nextBar": "2004-06-28 00:00",
+              "gapMinutes": 3120
+            },
+            {
+              "afterBar": "2004-07-02 16:00",
+              "nextBar": "2004-07-06 08:00",
+              "gapMinutes": 5280
+            },
+            {
+              "afterBar": "2004-07-09 20:00",
+              "nextBar": "2004-07-12 00:00",
+              "gapMinutes": 3120
+            }
+          ],
+          "short": [
+            {
+              "afterBar": "2004-07-06 20:00",
+              "nextBar": "2004-07-07 04:00",
+              "gapMinutes": 480
+            },
+            {
+              "afterBar": "2005-06-01 20:00",
+              "nextBar": "2005-06-02 04:00",
+              "gapMinutes": 480
+            },
+            {
+              "afterBar": "2006-01-02 00:00",
+              "nextBar": "2006-01-02 08:00",
+              "gapMinutes": 480
+            },
+            {
+              "afterBar": "2006-03-09 16:00",
+              "nextBar": "2006-03-10 00:00",
+              "gapMinutes": 480
+            },
+            {
+              "afterBar": "2006-07-03 16:00",
+              "nextBar": "2006-07-04 00:00",
+              "gapMinutes": 480
+            }
+          ],
+          "~1 day": [
+            {
+              "afterBar": "2004-11-24 16:00",
+              "nextBar": "2004-11-26 08:00",
+              "gapMinutes": 2400
+            },
+            {
+              "afterBar": "2005-01-17 12:00",
+              "nextBar": "2005-01-18 08:00",
+              "gapMinutes": 1200
+            },
+            {
+              "afterBar": "2005-07-04 04:00",
+              "nextBar": "2005-07-05 08:00",
+              "gapMinutes": 1680
+            },
+            {
+              "afterBar": "2005-11-29 20:00",
+              "nextBar": "2005-12-01 00:00",
+              "gapMinutes": 1680
+            },
+            {
+              "afterBar": "2006-01-02 08:00",
+              "nextBar": "2006-01-03 08:00",
+              "gapMinutes": 1440
+            }
+          ],
+          "intraday": [
+            {
+              "afterBar": "2005-01-17 00:00",
+              "nextBar": "2005-01-17 12:00",
+              "gapMinutes": 720
+            },
+            {
+              "afterBar": "2006-12-20 20:00",
+              "nextBar": "2006-12-21 08:00",
+              "gapMinutes": 720
+            },
+            {
+              "afterBar": "2011-04-19 20:00",
+              "nextBar": "2011-04-20 08:00",
+              "gapMinutes": 720
+            },
+            {
+              "afterBar": "2011-04-20 20:00",
+              "nextBar": "2011-04-21 08:00",
+              "gapMinutes": 720
+            },
+            {
+              "afterBar": "2011-04-25 20:00",
+              "nextBar": "2011-04-26 08:00",
+              "gapMinutes": 720
+            }
+          ]
+        },
+        "intradayGapStartHourServer": {
+          "0": 2,
+          "20": 6
+        },
+        "approxMissingBarsInIntradayGaps": 16
+      },
+      "spread": {
+        "units": "MT5 'spread' field in POINTS; USD = points * point (point=0.01)",
+        "zeroSpreadBars": 11246,
+        "zeroSpreadPct": 32.64,
+        "minUsd": 0.0,
+        "medianUsd": 0.05,
+        "meanUsd": 0.136,
+        "p95Usd": 0.49,
+        "p99Usd": 0.7,
+        "maxUsd": 2.52,
+        "medianByServerHourUsd": {
+          "0": 0.05,
+          "4": 0.05,
+          "8": 0.05,
+          "12": 0.05,
+          "16": 0.05,
+          "20": 0.05
+        },
+        "byYear": {
+          "2004": {
+            "medianUsd": 0.0,
+            "p95Usd": 0.0,
+            "bars": 816
+          },
+          "2005": {
+            "medianUsd": 0.0,
+            "p95Usd": 0.0,
+            "bars": 1476
+          },
+          "2006": {
+            "medianUsd": 0.0,
+            "p95Usd": 0.0,
+            "bars": 1469
+          },
+          "2007": {
+            "medianUsd": 0.0,
+            "p95Usd": 0.0,
+            "bars": 1535
+          },
+          "2008": {
+            "medianUsd": 0.0,
+            "p95Usd": 0.0,
+            "bars": 1540
+          },
+          "2009": {
+            "medianUsd": 0.0,
+            "p95Usd": 0.0,
+            "bars": 1538
+          },
+          "2010": {
+            "medianUsd": 0.0,
+            "p95Usd": 0.5,
+            "bars": 1528
+          },
+          "2011": {
+            "medianUsd": 0.5,
+            "p95Usd": 0.8,
+            "bars": 1525
+          },
+          "2012": {
+            "medianUsd": 0.35,
+            "p95Usd": 0.5,
+            "bars": 1537
+          },
+          "2013": {
+            "medianUsd": 0.25,
+            "p95Usd": 0.41,
+            "bars": 1544
+          },
+          "2014": {
+            "medianUsd": 0.35,
+            "p95Usd": 0.51,
+            "bars": 1539
+          },
+          "2015": {
+            "medianUsd": 0.32,
+            "p95Usd": 0.46,
+            "bars": 1532
+          },
+          "2016": {
+            "medianUsd": 0.24,
+            "p95Usd": 0.26,
+            "bars": 1542
+          },
+          "2017": {
+            "medianUsd": 0.24,
+            "p95Usd": 0.36,
+            "bars": 1534
+          },
+          "2018": {
+            "medianUsd": 0.15,
+            "p95Usd": 0.34,
+            "bars": 1539
+          },
+          "2019": {
+            "medianUsd": 0.15,
+            "p95Usd": 0.18,
+            "bars": 1540
+          },
+          "2020": {
+            "medianUsd": 0.05,
+            "p95Usd": 0.18,
+            "bars": 1547
+          },
+          "2021": {
+            "medianUsd": 0.05,
+            "p95Usd": 0.05,
+            "bars": 1542
+          },
+          "2022": {
+            "medianUsd": 0.04,
+            "p95Usd": 0.09,
+            "bars": 1548
+          },
+          "2023": {
+            "medianUsd": 0.04,
+            "p95Usd": 0.06,
+            "bars": 1542
+          },
+          "2024": {
+            "medianUsd": 0.05,
+            "p95Usd": 0.2,
+            "bars": 1554
+          },
+          "2025": {
+            "medianUsd": 0.05,
+            "p95Usd": 0.08,
+            "bars": 1545
+          },
+          "2026": {
+            "medianUsd": 0.04,
+            "p95Usd": 0.15,
+            "bars": 1438
+          }
+        }
+      },
+      "weeklyOpens": {
+        "weeklyOpenWeekdayHourCounts": {
+          "0:00": 1144,
+          "0:08": 4,
+          "1:00": 10,
+          "1:04": 1,
+          "1:08": 13,
+          "1:12": 1,
+          "2:08": 2,
+          "2:12": 1,
+          "3:08": 2,
+          "4:08": 4,
+          "4:12": 1
+        },
+        "sampleCount": 1183
+      },
+      "dstCheck": {
+        "summerRegimeTopOpen(weekday,hour)": [
+          0,
+          0
+        ],
+        "winterRegimeTopOpen(weekday,hour)": [
+          0,
+          0
+        ],
+        "weeklyOpensChecked": 1183,
+        "disagreeWithUsDstCalendar": 39,
+        "examples": [
+          {
+            "openServer": "2004-07-06T08:00+00:00",
+            "got": "wd1 08h",
+            "expected": "wd0 00h"
+          },
+          {
+            "openServer": "2004-09-07T08:00+00:00",
+            "got": "wd1 08h",
+            "expected": "wd0 00h"
+          },
+          {
+            "openServer": "2004-11-26T08:00+00:00",
+            "got": "wd4 08h",
+            "expected": "wd0 00h"
+          },
+          {
+            "openServer": "2004-12-27T08:00+00:00",
+            "got": "wd0 08h",
+            "expected": "wd0 00h"
+          },
+          {
+            "openServer": "2005-02-22T08:00+00:00",
+            "got": "wd1 08h",
+            "expected": "wd0 00h"
+          },
+          {
+            "openServer": "2005-05-31T08:00+00:00",
+            "got": "wd1 08h",
+            "expected": "wd0 00h"
+          },
+          {
+            "openServer": "2005-09-06T08:00+00:00",
+            "got": "wd1 08h",
+            "expected": "wd0 00h"
+          },
+          {
+            "openServer": "2005-11-28T08:00+00:00",
+            "got": "wd0 08h",
+            "expected": "wd0 00h"
+          },
+          {
+            "openServer": "2005-12-27T08:00+00:00",
+            "got": "wd1 08h",
+            "expected": "wd0 00h"
+          },
+          {
+            "openServer": "2006-01-17T08:00+00:00",
+            "got": "wd1 08h",
+            "expected": "wd0 00h"
+          },
+          {
+            "openServer": "2006-02-21T08:00+00:00",
+            "got": "wd1 08h",
+            "expected": "wd0 00h"
+          },
+          {
+            "openServer": "2006-04-17T08:00+00:00",
+            "got": "wd0 08h",
+            "expected": "wd0 00h"
+          }
+        ]
+      }
+    },
+    "D1": {
+      "structure": {
+        "rows": 5778,
+        "firstServer": "2004-06-11 00:00",
+        "lastServer": "2026-12-04 00:00",
+        "spanDays": 8211.0,
+        "duplicateTimestamps": 0,
+        "outOfOrder": 0,
+        "misalignedToPeriod": null,
+        "ohlcViolations": {
+          "highBelowOpenOrClose": 0,
+          "lowAboveOpenOrClose": 0,
+          "nonPositive": 0,
+          "nanOrInf": 0,
+          "zeroRange": 0,
+          "zeroTickVolume": 0
+        },
+        "largestCloseToCloseMovePct": [
+          10.99,
+          9.062,
+          8.962,
+          7.383,
+          6.944
+        ],
+        "largestBarRangePct": [
+          15.707,
+          12.3,
+          11.757,
+          10.55,
+          10.357
+        ]
+      },
+      "gaps": {
+        "gapCountsByClass": {
+          "multi-day (weekend/holiday)": 1202
+        },
+        "samples": {
+          "multi-day (weekend/holiday)": [
+            {
+              "afterBar": "2004-06-11 00:00",
+              "nextBar": "2004-06-14 00:00",
+              "gapMinutes": 4320
+            },
+            {
+              "afterBar": "2004-06-18 00:00",
+              "nextBar": "2004-06-21 00:00",
+              "gapMinutes": 4320
+            },
+            {
+              "afterBar": "2004-06-25 00:00",
+              "nextBar": "2004-06-28 00:00",
+              "gapMinutes": 4320
+            },
+            {
+              "afterBar": "2004-07-02 00:00",
+              "nextBar": "2004-07-06 00:00",
+              "gapMinutes": 5760
+            },
+            {
+              "afterBar": "2004-07-09 00:00",
+              "nextBar": "2004-07-12 00:00",
+              "gapMinutes": 4320
+            }
+          ]
+        },
+        "intradayGapStartHourServer": {},
+        "approxMissingBarsInIntradayGaps": 0
+      },
+      "spread": {
+        "units": "MT5 'spread' field in POINTS; USD = points * point (point=0.01)",
+        "zeroSpreadBars": 2088,
+        "zeroSpreadPct": 36.14,
+        "minUsd": 0.0,
+        "medianUsd": 0.05,
+        "meanUsd": 0.118,
+        "p95Usd": 0.42,
+        "p99Usd": 0.669,
+        "maxUsd": 1.0,
+        "medianByServerHourUsd": {
+          "0": 0.05
+        },
+        "byYear": {
+          "2004": {
+            "medianUsd": 0.0,
+            "p95Usd": 0.0,
+            "bars": 140
+          },
+          "2005": {
+            "medianUsd": 0.0,
+            "p95Usd": 0.0,
+            "bars": 252
+          },
+          "2006": {
+            "medianUsd": 0.0,
+            "p95Usd": 0.0,
+            "bars": 251
+          },
+          "2007": {
+            "medianUsd": 0.0,
+            "p95Usd": 0.0,
+            "bars": 257
+          },
+          "2008": {
+            "medianUsd": 0.0,
+            "p95Usd": 0.0,
+            "bars": 258
+          },
+          "2009": {
+            "medianUsd": 0.0,
+            "p95Usd": 0.0,
+            "bars": 257
+          },
+          "2010": {
+            "medianUsd": 0.0,
+            "p95Usd": 0.4,
+            "bars": 256
+          },
+          "2011": {
+            "medianUsd": 0.5,
+            "p95Usd": 0.7,
+            "bars": 256
+          },
+          "2012": {
+            "medianUsd": 0.34,
+            "p95Usd": 0.4,
+            "bars": 257
+          },
+          "2013": {
+            "medianUsd": 0.17,
+            "p95Usd": 0.4,
+            "bars": 258
+          },
+          "2014": {
+            "medianUsd": 0.3,
+            "p95Usd": 0.46,
+            "bars": 258
+          },
+          "2015": {
+            "medianUsd": 0.27,
+            "p95Usd": 0.42,
+            "bars": 258
+          },
+          "2016": {
+            "medianUsd": 0.24,
+            "p95Usd": 0.24,
+            "bars": 258
+          },
+          "2017": {
+            "medianUsd": 0.24,
+            "p95Usd": 0.3,
+            "bars": 257
+          },
+          "2018": {
+            "medianUsd": 0.14,
+            "p95Usd": 0.231,
+            "bars": 258
+          },
+          "2019": {
+            "medianUsd": 0.14,
+            "p95Usd": 0.15,
+            "bars": 258
+          },
+          "2020": {
+            "medianUsd": 0.05,
+            "p95Usd": 0.18,
+            "bars": 259
+          },
+          "2021": {
+            "medianUsd": 0.05,
+            "p95Usd": 0.05,
+            "bars": 258
+          },
+          "2022": {
+            "medianUsd": 0.0,
+            "p95Usd": 0.05,
+            "bars": 258
+          },
+          "2023": {
+            "medianUsd": 0.01,
+            "p95Usd": 0.05,
+            "bars": 257
+          },
+          "2024": {
+            "medianUsd": 0.05,
+            "p95Usd": 0.05,
+            "bars": 259
+          },
+          "2025": {
+            "medianUsd": 0.05,
+            "p95Usd": 0.05,
+            "bars": 258
+          },
+          "2026": {
+            "medianUsd": 0.04,
+            "p95Usd": 0.13,
+            "bars": 240
+          }
+        }
+      }
+    },
+    "W1": {
+      "structure": {
+        "rows": 1174,
+        "firstServer": "2004-06-06 00:00",
+        "lastServer": "2026-11-29 00:00",
+        "spanDays": 8211.0,
+        "duplicateTimestamps": 0,
+        "outOfOrder": 0,
+        "ohlcViolations": {
+          "highBelowOpenOrClose": 0,
+          "lowAboveOpenOrClose": 0,
+          "nonPositive": 0,
+          "nanOrInf": 0,
+          "zeroRange": 0,
+          "zeroTickVolume": 0
+        },
+        "largestCloseToCloseMovePct": [
+          14.106,
+          10.48,
+          9.091,
+          8.681,
+          8.619
+        ],
+        "largestBarRangePct": [
+          18.712,
+          17.499,
+          16.67,
+          13.928,
+          13.894
+        ]
+      },
+      "gaps": {
+        "gapCountsByClass": {},
+        "samples": {},
+        "intradayGapStartHourServer": {},
+        "approxMissingBarsInIntradayGaps": 0
+      },
+      "spread": {
+        "units": "MT5 'spread' field in POINTS; USD = points * point (point=0.01)",
+        "zeroSpreadBars": 494,
+        "zeroSpreadPct": 42.08,
+        "minUsd": 0.0,
+        "medianUsd": 0.05,
+        "meanUsd": 0.099,
+        "p95Usd": 0.4,
+        "p99Usd": 0.5,
+        "maxUsd": 0.7,
+        "medianByServerHourUsd": {
+          "0": 0.05
+        },
+        "byYear": {
+          "2004": {
+            "medianUsd": 0.0,
+            "p95Usd": 0.0,
+            "bars": 30
+          },
+          "2005": {
+            "medianUsd": 0.0,
+            "p95Usd": 0.0,
+            "bars": 52
+          },
+          "2006": {
+            "medianUsd": 0.0,
+            "p95Usd": 0.0,
+            "bars": 53
+          },
+          "2007": {
+            "medianUsd": 0.0,
+            "p95Usd": 0.0,
+            "bars": 52
+          },
+          "2008": {
+            "medianUsd": 0.0,
+            "p95Usd": 0.0,
+            "bars": 52
+          },
+          "2009": {
+            "medianUsd": 0.0,
+            "p95Usd": 0.0,
+            "bars": 52
+          },
+          "2010": {
+            "medianUsd": 0.0,
+            "p95Usd": 0.304,
+            "bars": 52
+          },
+          "2011": {
+            "medianUsd": 0.5,
+            "p95Usd": 0.7,
+            "bars": 52
+          },
+          "2012": {
+            "medianUsd": 0.29,
+            "p95Usd": 0.4,
+            "bars": 53
+          },
+          "2013": {
+            "medianUsd": 0.105,
+            "p95Usd": 0.32,
+            "bars": 52
+          },
+          "2014": {
+            "medianUsd": 0.24,
+            "p95Usd": 0.404,
+            "bars": 52
+          },
+          "2015": {
+            "medianUsd": 0.25,
+            "p95Usd": 0.379,
+            "bars": 52
+          },
+          "2016": {
+            "medianUsd": 0.24,
+            "p95Usd": 0.24,
+            "bars": 52
+          },
+          "2017": {
+            "medianUsd": 0.24,
+            "p95Usd": 0.29,
+            "bars": 53
+          },
+          "2018": {
+            "medianUsd": 0.14,
+            "p95Usd": 0.15,
+            "bars": 52
+          },
+          "2019": {
+            "medianUsd": 0.14,
+            "p95Usd": 0.15,
+            "bars": 52
+          },
+          "2020": {
+            "medianUsd": 0.05,
+            "p95Usd": 0.18,
+            "bars": 52
+          },
+          "2021": {
+            "medianUsd": 0.05,
+            "p95Usd": 0.05,
+            "bars": 52
+          },
+          "2022": {
+            "medianUsd": 0.0,
+            "p95Usd": 0.05,
+            "bars": 52
+          },
+          "2023": {
+            "medianUsd": 0.0,
+            "p95Usd": 0.04,
+            "bars": 53
+          },
+          "2024": {
+            "medianUsd": 0.05,
+            "p95Usd": 0.05,
+            "bars": 52
+          },
+          "2025": {
+            "medianUsd": 0.05,
+            "p95Usd": 0.05,
+            "bars": 52
+          },
+          "2026": {
+            "medianUsd": 0.04,
+            "p95Usd": 0.08,
+            "bars": 48
+          }
+        }
+      }
+    }
+  },
+  "ticks": {
+    "recent": {
+      "ticks": 99713,
+      "firstTickClock": "2026-12-04 04:22",
+      "lastTickClock": "2026-12-04 12:22",
+      "tickQuality": {
+        "askBelowBid": 0,
+        "zeroOrNegativeSpread": 0,
+        "zeroBidOrAsk": 0,
+        "outOfOrderTimes": 0,
+        "spreadUsd": {
+          "min": 0.15,
+          "median": 0.15,
+          "p95": 0.19,
+          "max": 0.19
+        }
+      },
+      "barVsTicks": {
+        "bestTickClockShiftHours": 0,
+        "minutesCompared": 481,
+        "meanAbsErrorToBidBasedBarUsd": 0.0001,
+        "meanAbsErrorToAskBasedBarUsd": 0.4745,
+        "conclusion": "bars follow BID"
+      },
+      "barSpreadVsTicks": {
+        "minutes": 481,
+        "barSpreadMedianUsd": 0.15,
+        "tickMedianSpreadUsd": 0.15,
+        "meanAbsDiffToMedianTickSpreadUsd": 0.0,
+        "meanAbsDiffToFirstTickSpreadUsd": 0.0,
+        "barSpreadEqualsMax?": null
+      }
+    },
+    "d7": {
+      "ticks": 50438,
+      "firstTickClock": "2026-11-27 15:00",
+      "lastTickClock": "2026-11-27 16:59",
+      "tickQuality": {
+        "askBelowBid": 0,
+        "zeroOrNegativeSpread": 0,
+        "zeroBidOrAsk": 0,
+        "outOfOrderTimes": 0,
+        "spreadUsd": {
+          "min": 0.15,
+          "median": 0.15,
+          "p95": 0.15,
+          "max": 0.15
+        }
+      },
+      "barVsTicks": {
+        "bestTickClockShiftHours": 0,
+        "minutesCompared": 120,
+        "meanAbsErrorToBidBasedBarUsd": 0.0,
+        "meanAbsErrorToAskBasedBarUsd": 0.45,
+        "conclusion": "bars follow BID"
+      },
+      "barSpreadVsTicks": {
+        "minutes": 120,
+        "barSpreadMedianUsd": 0.15,
+        "tickMedianSpreadUsd": 0.15,
+        "meanAbsDiffToMedianTickSpreadUsd": 0.0,
+        "meanAbsDiffToFirstTickSpreadUsd": 0.0,
+        "barSpreadEqualsMax?": null
+      }
+    },
+    "d30": {
+      "ticks": 44202,
+      "firstTickClock": "2026-11-04 15:00",
+      "lastTickClock": "2026-11-04 16:59",
+      "tickQuality": {
+        "askBelowBid": 0,
+        "zeroOrNegativeSpread": 0,
+        "zeroBidOrAsk": 0,
+        "outOfOrderTimes": 0,
+        "spreadUsd": {
+          "min": 0.13,
+          "median": 0.13,
+          "p95": 0.13,
+          "max": 0.13
+        }
+      },
+      "barVsTicks": {
+        "bestTickClockShiftHours": 0,
+        "minutesCompared": 120,
+        "meanAbsErrorToBidBasedBarUsd": 0.0,
+        "meanAbsErrorToAskBasedBarUsd": 0.39,
+        "conclusion": "bars follow BID"
+      },
+      "barSpreadVsTicks": {
+        "minutes": 120,
+        "barSpreadMedianUsd": 0.13,
+        "tickMedianSpreadUsd": 0.13,
+        "meanAbsDiffToMedianTickSpreadUsd": 0.0,
+        "meanAbsDiffToFirstTickSpreadUsd": 0.0,
+        "barSpreadEqualsMax?": null
+      }
+    },
+    "d60": {
+      "ticks": 53090,
+      "firstTickClock": "2026-10-05 15:00",
+      "lastTickClock": "2026-10-05 16:59",
+      "tickQuality": {
+        "askBelowBid": 0,
+        "zeroOrNegativeSpread": 0,
+        "zeroBidOrAsk": 0,
+        "outOfOrderTimes": 0,
+        "spreadUsd": {
+          "min": 0.08,
+          "median": 0.37,
+          "p95": 0.5,
+          "max": 0.92
+        }
+      },
+      "barVsTicks": {
+        "bestTickClockShiftHours": 0,
+        "minutesCompared": 120,
+        "meanAbsErrorToBidBasedBarUsd": 0.0,
+        "meanAbsErrorToAskBasedBarUsd": 1.1093,
+        "conclusion": "bars follow BID"
+      },
+      "barSpreadVsTicks": {
+        "minutes": 120,
+        "barSpreadMedianUsd": 0.19,
+        "tickMedianSpreadUsd": 0.37,
+        "meanAbsDiffToMedianTickSpreadUsd": 0.184,
+        "meanAbsDiffToFirstTickSpreadUsd": 0.173,
+        "barSpreadEqualsMax?": null
+      }
+    },
+    "d90": {
+      "ticks": 88322,
+      "firstTickClock": "2026-09-04 15:00",
+      "lastTickClock": "2026-09-04 16:59",
+      "tickQuality": {
+        "askBelowBid": 0,
+        "zeroOrNegativeSpread": 0,
+        "zeroBidOrAsk": 0,
+        "outOfOrderTimes": 0,
+        "spreadUsd": {
+          "min": 0.08,
+          "median": 0.45,
+          "p95": 0.85,
+          "max": 19.88
+        }
+      },
+      "barVsTicks": {
+        "bestTickClockShiftHours": 0,
+        "minutesCompared": 120,
+        "meanAbsErrorToBidBasedBarUsd": 0.0,
+        "meanAbsErrorToAskBasedBarUsd": 1.5511,
+        "conclusion": "bars follow BID"
+      },
+      "barSpreadVsTicks": {
+        "minutes": 120,
+        "barSpreadMedianUsd": 0.13,
+        "tickMedianSpreadUsd": 0.435,
+        "meanAbsDiffToMedianTickSpreadUsd": 0.306,
+        "meanAbsDiffToFirstTickSpreadUsd": 0.34,
+        "barSpreadEqualsMax?": null
+      }
+    },
+    "d180": {
+      "ticks": 92201,
+      "firstTickClock": "2026-06-05 15:00",
+      "lastTickClock": "2026-06-05 16:59",
+      "tickQuality": {
+        "askBelowBid": 0,
+        "zeroOrNegativeSpread": 0,
+        "zeroBidOrAsk": 0,
+        "outOfOrderTimes": 0,
+        "spreadUsd": {
+          "min": 0.04,
+          "median": 0.17,
+          "p95": 0.25,
+          "max": 1.21
+        }
+      }
+    },
+    "d365": {
+      "ticks": 10750,
+      "firstTickClock": "2025-12-04 15:00",
+      "lastTickClock": "2025-12-04 16:59",
+      "tickQuality": {
+        "askBelowBid": 0,
+        "zeroOrNegativeSpread": 0,
+        "zeroBidOrAsk": 0,
+        "outOfOrderTimes": 0,
+        "spreadUsd": {
+          "min": 0.05,
+          "median": 0.17,
+          "p95": 0.18,
+          "max": 1.01
+        }
+      }
+    },
+    "serverOffsetNowHours": 1.99
+  }
+}

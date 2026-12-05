@@ -6,11 +6,15 @@
  *   1. Every closed bar in the lookback is checked against each detector
  *      (detectors.ts), longs on the bars and shorts on their mirror image.
  *      The forming bar never triggers: entries happen on bar closes only.
- *   2. Gates at the trigger bar, so a sideways market never qualifies:
+ *   2. Gates at the trigger bar, so a sideways market never qualifies (numbers in SETUP_RULES):
  *        - the higher "direction" chart (1m→15m, 5m→1H, 15m→1H, 30m→4H,
- *          1H→4H, 4H→1D, 1D→1W): ADX(14) above 20 and rising over 3 bars,
- *          with +DI over -DI for a long (-DI over +DI for a short);
- *        - the trading chart's own ADX(14) above 20.
+ *          1H→4H, 4H→1D, 1D→1W): ADX(14) above 25 and rising over 3 bars,
+ *          with +DI over -DI for a long (-DI over +DI for a short) and its
+ *          close on that side of its own 20 EMA;
+ *        - the trading chart's own ADX(14) above 22;
+ *        - the trigger close at most 2 ATR from the trading chart's 20 EMA;
+ *        - no trigger within 30 min before to 15 min after a high-impact
+ *          release (scalp and day charts), nor 00:00-07:00 UTC (scalp charts).
  *   3. Fixed levels: entry = trigger close plus the spread; stop = the
  *      pattern's structure minus (spread + 0.1 ATR); target = the book's
  *      target. Reward must be at least twice the risk, spread included.

@@ -830,7 +830,7 @@ const en = {
     gateAdx: (adx: string, rising: boolean) => `ADX ${adx}, ${rising ? "rising" : "not rising"}`,
     gateTradeAdx: (adx: string) => `chart ADX ${adx}`,
     noData: "No data",
-    rule: "A trade needs: the higher chart's ADX above 25 and rising, with its close on the trade's side of its 20 EMA; the chart's own ADX above 22; a setup from the four books, closing within 2 ATR of the 20 EMA; a spread of at most 15% of the risk; and reward at least twice the risk after spread. Scalp and day charts skip 30 min before to 15 min after CPI, FOMC and payrolls; 1m, 5m and 15m skip 00:00-07:00 UTC.",
+    rule: "A trade needs: the higher chart's ADX above 25 and rising, with its close on the trade's side of its 20 EMA; the chart's own ADX above 22; a setup from the books (Murphy, Lien), closing within 2 ATR of the 20 EMA; a spread of at most 15% of the risk; and reward at least twice the risk after spread. Scalp and day charts skip 30 min before to 15 min after CPI, FOMC and payrolls; 1m, 5m and 15m skip 00:00-07:00 UTC.",
     setupTitle: "Active setup",
     pattern: {
       flag: (long: boolean): string => (long ? "Bull flag breakout" : "Bear flag breakdown"),
@@ -861,7 +861,7 @@ const en = {
   strategy: {
     label: "Strategy",
     explain:
-      "Multi-Strategy reads the market regime (trending, ranging, breakout, reversal, high volatility) and lets only the strategies suited to it trade, with Strict Trend as one of them; one decision, no score adding. Strict Trend trades only confirmed trends, with the four books' patterns: few setups, the most selective. Active / Range also trades sideways markets: a bounce off a tested support or resistance while ADX is below 20, when its confidence checklist scores 60 or more. The dashboard opens on the server's primary engine.",
+      "Strict Trend trades only confirmed trends, with the setups of the books (Murphy's flag, Lien's false breakout and perfect order): few setups, the most selective. Active / Range also trades sideways markets: a bounce off a tested support or resistance while ADX is below 20, when its confidence checklist scores 60 or more. Alerts are sent for Strict Trend setups only; Active / Range setups are for analysis. The dashboard opens on the server's primary engine.",
     name: { multi: "Multi-Strategy", trend: "Strict Trend", range: "Active / Range" } as Record<"multi" | "trend" | "range", string>,
     tip: {
       multi: "Regime-aware: trend, range, breakout and reversal strategies; one decision, BUY and SELL conflicts wait.",
@@ -2075,7 +2075,7 @@ const mn: Dict = {
     gateAdx: (adx: string, rising: boolean) => `ADX ${adx}, ${rising ? "өсөж байна" : "өсөхгүй байна"}`,
     gateTradeAdx: (adx: string) => `графикийн ADX ${adx}`,
     noData: "Өгөгдөлгүй",
-    rule: "Арилжаанд: дээд графикийн ADX 25-аас дээш ба өсөж буй, хаалт нь 20 EMA-ийн арилжааны талд; тухайн графикийн ADX 22-оос дээш; 20 EMA-аас 2 ATR дотор хаагдсан дөрвөн номын нэг загвар; спрэд эрсдэлийн 15%-иас ихгүй; спрэдийг тооцоод ашиг нь эрсдэлээс дор хаяж 2 дахин их байх шаардлагатай. Скальп ба өдрийн графикт CPI, FOMC, ажлын байрны тайлангаас 30 минутын өмнөөс 15 минутын дараа хүртэл, 1m, 5m, 15m графикт 00:00-07:00 UTC-д загвар идэвхжихгүй.",
+    rule: "Арилжаанд: дээд графикийн ADX 25-аас дээш ба өсөж буй, хаалт нь 20 EMA-ийн арилжааны талд; тухайн графикийн ADX 22-оос дээш; 20 EMA-аас 2 ATR дотор хаагдсан Murphy, Lien номын загвар; спрэд эрсдэлийн 15%-иас ихгүй; спрэдийг тооцоод ашиг нь эрсдэлээс дор хаяж 2 дахин их байх шаардлагатай. Скальп ба өдрийн графикт CPI, FOMC, ажлын байрны тайлангаас 30 минутын өмнөөс 15 минутын дараа хүртэл, 1m, 5m, 15m графикт 00:00-07:00 UTC-д загвар идэвхжихгүй.",
     setupTitle: "Идэвхтэй загвар",
     pattern: {
       flag: (long: boolean) => (long ? "Өсөх тугны цөмрөлт" : "Буурах тугны цөмрөлт"),
@@ -2106,7 +2106,7 @@ const mn: Dict = {
   strategy: {
     label: "Стратеги",
     explain:
-      "Олон стратеги нь зах зээлийн горимыг (тренд, хүрээ, цөмрөлт, эргэлт, өндөр хэлбэлзэл) уншиж, зөвхөн тухайн горимд тохирох стратегиудыг арилжаалуулна; Хатуу чиг хандлага нь тэдгээрийн нэг. Нэг шийдвэр, оноо нэмэхгүй. Хатуу чиг хандлага нь зөвхөн батлагдсан чиг хандлагатай үед дөрвөн номын загвараар арилжаална: цөөн загвар, хамгийн сонгомол. Идэвхтэй / Хүрээ нь хажуу тийш хөдөлж буй зах зээлд ч арилжаална: ADX 20-оос доош үед шалгагдсан дэмжлэг эсвэл эсэргүүцлээс ойлт, итгэлийн шалгуур 60 ба түүнээс дээш оноо авбал. Илүү олон загвар, бага сонгомол. Мэдэгдэл зөвхөн Хатуу чиг хандлагын загварт илгээгдэнэ; Идэвхтэй / Хүрээний загвар зөвхөн шинжилгээнд харагдах бөгөөд мэдэгдэл илгээгдэхгүй.",
+      "Хатуу чиг хандлага нь зөвхөн батлагдсан чиг хандлагатай үед номуудын загвараар (Murphy-ийн туг, Lien-ий хуурамч цөмрөлт ба төгс дараалал) арилжаална: цөөн загвар, хамгийн сонгомол. Идэвхтэй / Хүрээ нь хажуу тийш хөдөлж буй зах зээлд ч арилжаална: ADX 20-оос доош үед шалгагдсан дэмжлэг эсвэл эсэргүүцлээс ойлт, итгэлийн шалгуур 60 ба түүнээс дээш оноо авбал. Илүү олон загвар, бага сонгомол. Мэдэгдэл зөвхөн Хатуу чиг хандлагын загварт илгээгдэнэ; Идэвхтэй / Хүрээний загвар зөвхөн шинжилгээнд харагдах бөгөөд мэдэгдэл илгээгдэхгүй.",
     name: { multi: "Олон стратеги", trend: "Хатуу чиг хандлага", range: "Идэвхтэй / Хүрээ" },
     tip: {
       multi: "Горимд суурилсан: тренд, хүрээ, цөмрөлт, эргэлтийн стратеги; нэг шийдвэр, ХУДАЛДАН АВАХ, ЗАРАХ зөрчилдвөл хүлээнэ.",

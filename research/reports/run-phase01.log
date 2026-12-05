@@ -1,0 +1,11 @@
+trend 1m  polls=8000 setups=12 (27.8s)
+trend 5m  polls=8000 setups=19 (27.6s)
+trend 15m polls=8000 setups=23 (29.0s)
+trend 30m polls=12000 setups=35 (42.2s)
+trend 1H  polls=12000 setups=45 (45.9s)
+range 1m  polls=8000 setups=26 (15.2s)
+range 5m  polls=8000 setups=23 (15.2s)
+range 15m polls=8000 setups=46 (14.8s)
+range 30m polls=12000 setups=40 (21.4s)
+range 1H  polls=12000 setups=32 (22.7s)
+report written

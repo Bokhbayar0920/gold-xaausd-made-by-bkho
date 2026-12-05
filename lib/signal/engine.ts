@@ -5,8 +5,9 @@
  *
  * This is NOT where trades come from. The trade decision (entry, stop loss, take profit) is made
  * only by the setup engines in lib/signal/setups, whose patterns come from the books in
- * "pdf books/": Murphy and Lien (see lib/signal/setups/types.ts). The news calendar also gates them:
- * no scalp or day setup triggers around a high-impact release (setups/engine.ts SETUP_RULES).
+ * "pdf books/": Murphy and Lien (see lib/signal/setups/types.ts). The news calendar also gates the
+ * Strict Trend setups: no scalp or day setup triggers around a high-impact release (setups/engine.ts
+ * SETUP_RULES). The Range engine has no news gate.
  */
 import { shiftCandles } from "../candles";
 import { dollarRow, eventRow, yieldRow } from "../macro";

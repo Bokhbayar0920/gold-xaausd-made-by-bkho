@@ -35,3 +35,6 @@ pdf books/
 
 # Backtest data cache (scripts/backtest)
 .backtest-data/
+
+# Phase 01 research: raw MT5 history and generated outputs (reproducible from research/tools); reports are committed
+research/data/

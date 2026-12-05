@@ -4,7 +4,7 @@
  * International news, the macro side of every setup: the dollar index and the US 10-year yield (how
  * they moved against the prior close, and which way that leans for gold) and the scheduled US
  * releases of the next 7 days (Fed, CPI, payrolls) with a live countdown. It is context, not a
- * signal: the setup engines (lib/signal/setups) keep scalp and day setups out of the release windows.
+ * signal: the Strict Trend engine (lib/signal/setups/engine.ts) keeps scalp and day setups out of the release windows; the Range engine does not.
  */
 import { CalendarClock, DollarSign, Percent, type LucideIcon } from "lucide-react";
 import { useI18n } from "@/components/i18n/LanguageProvider";

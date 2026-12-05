@@ -4,9 +4,9 @@
  * spread and indicators, and answers in the same SetupState shape, so the rest
  * of the app works with either.
  *
- * Where Strict Trend waits for ADX above 20 and rising, this one trades the
- * opposite regime: a sideways market, buying a tested support and selling a
- * tested resistance.
+ * Where Strict Trend waits for a trend (trading chart ADX above 22, direction
+ * chart ADX above 25 and rising), this one trades the opposite regime: a
+ * sideways market, buying a tested support and selling a tested resistance.
  *   Murphy ch. 4      support and resistance: levels where price turned before;
  *                     the more often tested, the more significant
  *   Lien ch. 8        range trading: buy low, sell high while the trend is weak;
@@ -18,7 +18,11 @@
  *      lower third (support) and two swing highs in the upper third
  *      (resistance), at least 2.5 ATR apart, with at most 3 closes outside.
  *   2. Gates: the chart's ADX(14) below 20; the higher (direction) chart not in
- *      a confirmed trend against the trade (same test as engine.ts).
+ *      a confirmed trend against the trade (the ADX "rising" test of engine.ts,
+ *      but with the shared 20 line and without its 20 EMA side check).
+ *      NOT applied here, unlike engine.ts: the news-window and Asian-session
+ *      blocks (triggerTimeBlocked) and the 2 ATR stretch limit. Phase 01 audit:
+ *      docs/research/phase-01-report.md.
  *   3. Trigger (bar close only): the bar's low reaches the support (within
  *      0.3 ATR) and it closes back above the support, in the upper half of its
  *      own range (a rejection: a close near the bar's high after a
@@ -157,7 +161,7 @@ export function findRange(b: Candle[], i: number, atr: number): Range | null {
   return { support: sup.level, resistance: res.level, supportTouches: sup.count, resistanceTouches: res.count };
 }
 
-/** The higher chart's trend at a moment, as in engine.ts: ADX above 20 and rising, the leading DI gives the side. */
+/** The higher chart's trend at a moment: ADX above 20 (the shared line, not engine.ts' 25) and rising, the leading DI gives the side; no 20 EMA check. */
 function directionAt(dir: Candle[], d: Dmi, period: number, closeTime: number): { adx: number | null; rising: boolean; trend: "up" | "down" | "none" } {
   let j = -1;
   for (let k = dir.length - 1; k >= 0; k--) {

@@ -1,0 +1,214 @@
+{
+  "spreadUsd": 0.3,
+  "note": "Counts of distinct setups; no outcomes. First poll of each bar after the production warm-up.",
+  "trend:1H": {
+    "polls": 99750,
+    "firstUtc": "2009-11-18T08:00:00.000Z",
+    "lastUtc": "2026-12-04T10:00:00.000Z",
+    "distinctSetups": 311,
+    "byPatternAndSide": {
+      "false-breakout:long": 26,
+      "false-breakout:short": 14,
+      "flag:long": 53,
+      "flag:short": 34,
+      "perfect-order:long": 84,
+      "perfect-order:short": 100
+    },
+    "byYear": {
+      "2009": 2,
+      "2010": 18,
+      "2011": 26,
+      "2012": 19,
+      "2013": 17,
+      "2014": 17,
+      "2015": 12,
+      "2016": 21,
+      "2017": 26,
+      "2018": 11,
+      "2019": 5,
+      "2020": 20,
+      "2021": 18,
+      "2022": 19,
+      "2023": 18,
+      "2024": 19,
+      "2025": 26,
+      "2026": 17
+    }
+  },
+  "trend:30m": {
+    "polls": 99750,
+    "firstUtc": "2018-06-12T20:00:00.000Z",
+    "lastUtc": "2026-12-04T10:00:00.000Z",
+    "distinctSetups": 210,
+    "byPatternAndSide": {
+      "false-breakout:long": 24,
+      "false-breakout:short": 11,
+      "flag:long": 25,
+      "flag:short": 18,
+      "perfect-order:long": 61,
+      "perfect-order:short": 71
+    },
+    "byYear": {
+      "2018": 11,
+      "2019": 17,
+      "2020": 22,
+      "2021": 19,
+      "2022": 23,
+      "2023": 30,
+      "2024": 29,
+      "2025": 29,
+      "2026": 30
+    }
+  },
+  "trend:15m": {
+    "polls": 99750,
+    "firstUtc": "2022-09-05T08:00:00.000Z",
+    "lastUtc": "2026-12-04T10:15:00.000Z",
+    "distinctSetups": 250,
+    "byPatternAndSide": {
+      "false-breakout:long": 28,
+      "false-breakout:short": 23,
+      "flag:long": 33,
+      "flag:short": 31,
+      "perfect-order:long": 64,
+      "perfect-order:short": 71
+    },
+    "byYear": {
+      "2022": 21,
+      "2023": 39,
+      "2024": 61,
+      "2025": 64,
+      "2026": 65
+    }
+  },
+  "trend:5m": {
+    "polls": 99750,
+    "firstUtc": "2025-06-27T11:30:00.000Z",
+    "lastUtc": "2026-12-04T10:20:00.000Z",
+    "distinctSetups": 144,
+    "byPatternAndSide": {
+      "false-breakout:long": 13,
+      "false-breakout:short": 14,
+      "flag:long": 16,
+      "flag:short": 17,
+      "perfect-order:long": 24,
+      "perfect-order:short": 60
+    },
+    "byYear": {
+      "2025": 46,
+      "2026": 98
+    }
+  },
+  "trend:1m": {
+    "polls": 99750,
+    "firstUtc": "2026-08-20T19:28:00.000Z",
+    "lastUtc": "2026-12-04T10:22:00.000Z",
+    "distinctSetups": 85,
+    "byPatternAndSide": {
+      "false-breakout:long": 6,
+      "false-breakout:short": 12,
+      "flag:long": 3,
+      "flag:short": 9,
+      "perfect-order:long": 20,
+      "perfect-order:short": 35
+    },
+    "byYear": {
+      "2026": 85
+    }
+  },
+  "range:1H": {
+    "polls": 99750,
+    "firstUtc": "2009-11-18T08:00:00.000Z",
+    "lastUtc": "2026-12-04T10:00:00.000Z",
+    "distinctSetups": 278,
+    "byPatternAndSide": {
+      "range-bounce:long": 107,
+      "range-bounce:short": 171
+    },
+    "byYear": {
+      "2009": 1,
+      "2010": 12,
+      "2011": 11,
+      "2012": 13,
+      "2013": 16,
+      "2014": 10,
+      "2015": 24,
+      "2016": 8,
+      "2017": 11,
+      "2018": 22,
+      "2019": 23,
+      "2020": 32,
+      "2021": 17,
+      "2022": 17,
+      "2023": 12,
+      "2024": 17,
+      "2025": 18,
+      "2026": 14
+    }
+  },
+  "range:30m": {
+    "polls": 99750,
+    "firstUtc": "2018-06-12T20:00:00.000Z",
+    "lastUtc": "2026-12-04T10:00:00.000Z",
+    "distinctSetups": 296,
+    "byPatternAndSide": {
+      "range-bounce:long": 108,
+      "range-bounce:short": 188
+    },
+    "byYear": {
+      "2018": 4,
+      "2019": 17,
+      "2020": 50,
+      "2021": 41,
+      "2022": 52,
+      "2023": 26,
+      "2024": 37,
+      "2025": 32,
+      "2026": 37
+    }
+  },
+  "range:15m": {
+    "polls": 99750,
+    "firstUtc": "2022-09-05T08:00:00.000Z",
+    "lastUtc": "2026-12-04T10:15:00.000Z",
+    "distinctSetups": 235,
+    "byPatternAndSide": {
+      "range-bounce:long": 85,
+      "range-bounce:short": 150
+    },
+    "byYear": {
+      "2022": 13,
+      "2023": 26,
+      "2024": 44,
+      "2025": 68,
+      "2026": 84
+    }
+  },
+  "range:5m": {
+    "polls": 99750,
+    "firstUtc": "2025-06-27T11:30:00.000Z",
+    "lastUtc": "2026-12-04T10:20:00.000Z",
+    "distinctSetups": 332,
+    "byPatternAndSide": {
+      "range-bounce:long": 117,
+      "range-bounce:short": 215
+    },
+    "byYear": {
+      "2025": 120,
+      "2026": 212
+    }
+  },
+  "range:1m": {
+    "polls": 99750,
+    "firstUtc": "2026-08-20T19:28:00.000Z",
+    "lastUtc": "2026-12-04T10:22:00.000Z",
+    "distinctSetups": 271,
+    "byPatternAndSide": {
+      "range-bounce:long": 142,
+      "range-bounce:short": 129
+    },
+    "byYear": {
+      "2026": 271
+    }
+  }
+}
