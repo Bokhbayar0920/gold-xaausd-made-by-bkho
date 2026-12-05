@@ -68,3 +68,15 @@ node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/register.mj
 * `execution.mts`: bid/ask-correct paper execution with a cost grid; censors at the out-of-sample cut.
 * `seal.mts`: one 15% out-of-sample cut for every chart; `developmentSeries()` is the only data a development run may use.
 * Every report is a simulation on demo-feed history, never verified trading performance.
+
+## Phase 03 additions (docs/research/phase-03-report.md)
+
+```bash
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/register.mjs research/src/freeze-v2.mts       # write-once: protocol-v2.json (before any outcome)
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/register.mjs research/src/run-evaluation.mts   # evaluation.json (about 10 s)
+```
+
+* `protocol2.mts` / `execution2.mts`: protocol v2 (commission, gap exits, market entries that always fill, censoring at the cut). v1 files are untouched.
+* `evaluation.mts`, `stats.mts`: development-period summaries (week-cluster bootstrap); no ranking.
+* Only 1H, 30m and (with a warning) 15m, development segment, first-observed records. No 1m, 5m or sealed-period outcome.
+* Every result is an offline historical simulation, never verified trading performance.

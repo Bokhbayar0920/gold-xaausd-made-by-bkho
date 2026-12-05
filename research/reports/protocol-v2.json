@@ -1,0 +1,87 @@
+{
+  "_meta": {
+    "notice": "OFFLINE RESEARCH SIMULATION on demo-feed history. Not verified real-world trading performance, not a live signal, not the public track record.",
+    "provenance": "MetaQuotes-Demo (MT5 build 6368) XAUUSD history fetched 2026-12-04; bars are BID-based; spread fields are not a cost series"
+  },
+  "protocolVersion": 2,
+  "supersedes": 1,
+  "protocolHash": "3b868520e3f09387b4dc1f72a954279ae2c8a19c7fd9007b72e7af1a0301d68c",
+  "protocolV1Hash": "54bc88f067f027bfda575175304bf4986f031b1b704ca84f23231d580d996e16",
+  "protocol": {
+    "version": 2,
+    "supersedes": 1,
+    "corrections": {
+      "commission": "v1 had no commission term. v2 charges a round-turn commission in dollars per ounce, always as a grid that includes zero (a spread-only account) and one ECN-style value.",
+      "gapBeyondStop": "v1 exited a stop at the stored stop price (less slippage) even when a bar OPENED beyond it. v2 exits at the open (bid for a long, ask for a short) when the bar gaps through the stop, so a gap loss can exceed 1R.",
+      "gapBeyondTarget": "v1 exited at the target price when a bar opened beyond it. v2 fills a limit exit at the open when the open is better than the target (a long sells at the bid open, a short buys at the ask open).",
+      "marketFill": "v1 treated a next-open fill that gapped past the stop or the target as 'no-fill'. That silently removed gap losers and gap winners from the sample (selection). v2 treats entries as market orders that always fill; a fill already beyond the stop is stopped out on that bar at its open.",
+      "boundary": "v1 let a next-open fill read a bar that closes after the seal cut, and called a setup whose series ended 'open' instead of censored. v2 censors a setup whose fill bar closes after the cut or does not exist, and any setup whose bars run out before it resolves.",
+      "unresolved": "'open' now means only: still unresolved after the horizon, with data available. It is reported with a mark-to-market sensitivity and never counted as a win or a loss in the headline."
+    },
+    "spreadGridUsd": [
+      0.15,
+      0.3,
+      0.5,
+      1
+    ],
+    "slippageGridUsd": [
+      0,
+      0.1,
+      0.25
+    ],
+    "commissionGridUsd": [
+      0,
+      0.07
+    ],
+    "fills": [
+      "trigger-close",
+      "next-open"
+    ],
+    "headline": {
+      "spreadUsd": 0.3,
+      "slippageUsd": 0.1,
+      "commissionUsd": 0.07,
+      "fill": "next-open"
+    },
+    "horizonBars": 400,
+    "minResolvedForInference": 30,
+    "bootstrap": {
+      "reps": 2000,
+      "seed": 20261205,
+      "resampling": "whole UTC calendar weeks of the trigger bar (a week is the unit, not a trade)",
+      "interval": "95% percentile"
+    },
+    "evaluation": {
+      "segment": "development",
+      "sample": "first-observed",
+      "kinds": [
+        "trend",
+        "range"
+      ],
+      "charts": [
+        "1H",
+        "30m",
+        "15m"
+      ],
+      "notEvaluated": "1m and 5m (no development data) and every sealed-period outcome",
+      "pooling": "none: charts overlap in time and are never summed or averaged together"
+    }
+  },
+  "v1SourceSha256": {
+    "protocol.mts": "a0a3639eaa44772ed76a80012611a062a8d874f8b3b5d69216ea93b249d0e825",
+    "execution.mts": "cd844858ae66d729f9674c0e0d301bf2b22e186c502c3325e561c6651db1a303",
+    "seal.mts": "22df15fb455d632ddd169405ae6dd659d4bdc719ef82f7a2f81ed3909d70704f",
+    "ledger.mts": "3c5e8a0ce91cb275a8b2562732cd5c5f385a475725ace83a0405ca6e22b5b15b"
+  },
+  "v2SourceSha256": {
+    "protocol2.mts": "4c0a2be6852d594621513714fde338e5e8f86428f60cc167012f9ac7bb88fbfa",
+    "execution2.mts": "ea26c3bff55e7a60be27ccc0ff0da9737221c0dabb913ef686a27257ed283cbe"
+  },
+  "phase02ArtifactSha256": {
+    "baseline.json": "40075f635b2a0a248fe659b4fdf9ef1a4b2208fdd7dc69f933997f1e8252770a",
+    "oos-seal.json": "690179b8923bef48733f3b770386eae4bcce17f64d5dafe12a6194de7b81cc72",
+    "ledger-index.json": "5b4cd95da609558bbdcd3d372de6ae574329f26be99eaed224025d1f6ca4f3c0",
+    "timezone-validation.json": "01dd265a89d0ca4bb6c888282a74b666a44eb71db81bb02f827afaf449eeff24"
+  },
+  "outcomesComputedBeforeFreeze": false
+}
