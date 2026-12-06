@@ -15,10 +15,11 @@
  *   lib/risk.ts    ->  re-prices every scenario on each live tick
  *
  * Layout: one terminal frame. Panels tile edge to edge on a 1px grid, so
- * the hairline gaps between them are the only borders. On mobile the
- * order changes so the "what if" answer comes before the chart.
+ * panels share a consistent surface and spacing. The chart precedes
+ * the existing setup panels at every breakpoint.
  */
 import { Info, TriangleAlert } from "lucide-react";
+import styles from "./Dashboard.module.css";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -209,11 +210,11 @@ export default function Dashboard() {
   const full = signal.data.access === "full" ? signal.data : null;
 
   return (
-    <main className="mx-auto max-w-[1680px] p-2 sm:p-4">
+    <main className={`${styles.dashboard} mx-auto max-w-[1680px] p-2 sm:p-4`}>
       <h1 className="sr-only">XAU/USD signal and risk dashboard</h1>
       <SiteNav alertsAvailable={signedIn} tier={signal.data.tier} />
       {signal.data.tier === "free" && (
-        <p role="status" className="mb-2 flex flex-wrap items-start gap-x-2 gap-y-1 rounded-lg border border-info/30 bg-info/10 px-3 py-2 text-xs text-fg-2 sm:mb-3">
+        <p role="status" className={`${styles.notice} ${styles.planNotice} border-info/30 bg-info/10 text-fg-2`}>
           <Info aria-hidden className="mt-0.5 size-3.5 shrink-0 text-info" />
           <span className="min-w-0 flex-1">{t.tier.freeBanner(TIER_RULES.freeDelayMinutes)}</span>
           <Link href="/pricing" className="font-semibold text-fg underline-offset-2 hover:underline">
@@ -222,13 +223,13 @@ export default function Dashboard() {
         </p>
       )}
       {backupData && (
-        <p role="status" className="mb-2 flex items-start gap-2 rounded-lg border border-risk/40 bg-risk/10 px-3 py-2 text-xs text-risk sm:mb-3">
+        <p role="status" className={`${styles.notice} border-risk/40 bg-risk/10 text-risk`}>
           <TriangleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
           {t.dataSource.backup}
         </p>
       )}
 
-      <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-line bg-line lg:grid-cols-12">
+      <div className={`${styles.grid} grid grid-cols-1 lg:grid-cols-12`}>
         <TickerBar
           market={market}
           quote={{ price, previous: live.previous ?? price, tick: live.tick }}
@@ -259,7 +260,7 @@ export default function Dashboard() {
           historySource={historySource}
           livePrice={live.price}
           liveTime={live.time}
-          className="order-3 lg:order-2 lg:col-span-7 xl:col-span-8"
+          className="order-2 lg:col-span-12"
         />
 
         {/* 1b. What's open now, and what's about to trigger */}
@@ -273,7 +274,7 @@ export default function Dashboard() {
           alertsReady={alertsReady}
           filter={styleFilter}
           onFilter={changeStyleFilter}
-          className="order-2 lg:order-3 lg:col-span-6"
+          className="order-3 lg:col-span-6"
         />
         <PendingSetups
           setups={pendingView(signal.data.setups)}
@@ -281,7 +282,7 @@ export default function Dashboard() {
           onFilter={changeStyleFilter}
           price={price}
           tradeRunning={running.length > 0}
-          className="order-2 lg:order-3 lg:col-span-6"
+          className="order-3 lg:col-span-6"
         />
         {/* 1c. How big to trade it: lots from the risk, entry and stop (filled from the setups above) */}
         <PositionCalculator
@@ -297,7 +298,7 @@ export default function Dashboard() {
           tradeStore={savedTrades}
           onPlanChange={setCalcPlan}
           premiumHint={signedIn && alerts.settings !== null && !alerts.premium}
-          className="order-2 lg:order-3 lg:col-span-12"
+          className="order-4 lg:col-span-12"
         />
 
         {/* 4. How past calls played out: the public, unedited Strict Trend record */}

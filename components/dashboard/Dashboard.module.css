@@ -1,0 +1,44 @@
+.dashboard { min-width: 0; }
+.grid { gap: 16px; align-items: stretch; }
+.grid > * { min-width: 0; }
+.grid > :global(.bg-frame) { border: 1px solid var(--color-line); border-radius: 16px; background: linear-gradient(135deg, #15203099, var(--color-frame) 75%); box-shadow: 0 8px 24px #0002; }
+.grid > header { row-gap: 20px; padding-block: 20px; }
+.grid > header > p:last-child { flex-basis: 100%; padding-top: 14px; border-top: 1px solid var(--color-line); font-size: 13px; line-height: 1.65; }
+.grid > section { align-content: start; }
+.notice { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 12px; padding: 12px 14px; border-width: 1px; border-style: solid; border-radius: 12px; font-size: 12px; line-height: 1.65; }
+.notice > svg { flex-shrink: 0; margin-top: 3px; }
+.planNotice { flex-wrap: wrap; }
+.planNotice > span { flex: 1 1 420px; }
+.planNotice > a { align-self: center; font-weight: 500; }
+.dashboard footer { margin-top: 20px; }
+.dashboard footer > a { min-height: 44px; display: inline-flex; align-items: center; }
+.dashboard :is(input, select, textarea):focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+.dashboard :global(.border-dashed) { border-radius: 12px; background: #070a1033; line-height: 1.7; }
+.navigation { border: 1px solid var(--color-line); border-radius: 14px; margin: 0 0 16px; padding: 4px 10px; top: calc(env(safe-area-inset-top) + 8px); box-shadow: 0 8px 30px #0003; }
+.navigation nav { min-height: 48px; height: auto; }
+.navigation nav > ul { min-width: 0; }
+.navigation nav > ul a { font-size: 12px; min-height: 48px; height: auto; line-height: 1.5; border-radius: 8px; padding-inline: 12px; }
+.navigation nav > ul a:hover { background: var(--color-raised); }
+.navigation nav > ul a[aria-current] { color: var(--color-info); }
+.navigation nav > ul a[aria-current]::after { background: var(--color-info); }
+.statusScreen { min-height: min(60dvh, 36rem); }
+.statusScreen > section { padding: 28px; border-radius: 16px; }
+.statusScreen :is(pre,code) { overflow-wrap: anywhere; white-space: pre-wrap; }
+@media (min-width: 768px) and (max-width: 1100px) {
+  .navigation { padding-inline: 6px; }
+  .navigation nav { gap: 4px; }
+  .navigation nav > ul { flex: 1; gap: 0; }
+  .navigation nav > ul li { flex: 1; }
+  .navigation nav > ul a { padding: 8px; gap: 6px; font-size: 11px; }
+  .navigation nav > ul svg { flex-shrink: 0; }
+}
+@media (max-width: 640px) {
+  .grid { gap: 12px; }
+  .grid > :global(.bg-frame) { border-radius: 12px; }
+  .grid > header { column-gap: 16px; }
+  .planNotice { display: grid; grid-template-columns: 16px minmax(0,1fr); }
+  .planNotice > a { grid-column: 2; padding-block: 4px; }
+  .navigation { margin-bottom: 12px; }
+  .navigation nav > a { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .dashboard *, .navigation * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }

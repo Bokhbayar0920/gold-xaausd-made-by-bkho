@@ -1,5 +1,7 @@
 # Next task
 
+Unified dashboard presentation verified locally. No new feature or research phase approved. Full accessibility/device testing, runtime reduced-motion emulation, paid states and forced error scenarios remain unverified. Preserve all existing source/research safeguards; no deployment authorized.
+
 Dashboard chart presentation verified; no new research phase. Native fullscreen success on a supporting standalone browser, forced network/empty states and broader device testing remain unverified. No deployment authorized; preserve all research restrictions.
 
 Presentation redesign verified locally; no additional phase started. Preserve all existing data-admission and reserve restrictions. Device performance, full accessibility testing and runtime unavailable-artifact simulation were not completed in this visual task. No deployment authorized.

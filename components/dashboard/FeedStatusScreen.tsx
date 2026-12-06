@@ -1,4 +1,5 @@
 "use client";
+import styles from "./Dashboard.module.css";
 
 import { KeyRound, LoaderCircle, PlugZap } from "lucide-react";
 import { useI18n } from "@/components/i18n/LanguageProvider";
@@ -75,7 +76,7 @@ export function FeedStatusScreen({ live, history, signal, hasPrice }: FeedStatus
   }
 
   return (
-    <main className="mx-auto grid min-h-dvh max-w-[1680px] place-items-center p-4">
+    <main className={`${styles.statusScreen} mx-auto grid max-w-[1680px] place-items-center p-4`}>
       <section
         role="status"
         className="w-full max-w-md rounded-xl border border-line bg-panel p-6 text-sm leading-relaxed text-fg-2"

@@ -1,4 +1,5 @@
 "use client";
+import styles from "./Dashboard.module.css";
 
 /**
  * Navigation by category, pinned to the top while scrolling.
@@ -195,7 +196,7 @@ export function SiteNav({
     <>
       <div
         ref={barRef}
-        className="sticky top-[env(safe-area-inset-top)] z-30 -mx-2 mb-2 border-b border-line bg-canvas/90 px-2 backdrop-blur sm:-mx-4 sm:mb-3 sm:px-4"
+        className={`${styles.navigation} sticky z-30 bg-canvas/90 backdrop-blur`}
       >
         <nav aria-label={n.label} className="mx-auto flex h-12 max-w-[1680px] items-center gap-2">
           {/* Phones: where you are, and the menu. */}
