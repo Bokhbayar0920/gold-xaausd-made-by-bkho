@@ -5,6 +5,7 @@ import { LanguageProvider } from "@/components/i18n/LanguageProvider";
 import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
+import { ResearchShell } from "@/components/ui/ResearchShell";
 
 // Archivo is variable on weight and width; the verdict uses its expanded cut.
 const archivo = Archivo({
@@ -45,7 +46,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0c1016",
+    themeColor: "#070A10",
   // Use the whole screen on notched phones; globals.css pads the body by the safe-area insets.
   viewportFit: "cover",
 };
@@ -91,7 +92,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-dvh bg-canvas text-fg antialiased" suppressHydrationWarning>
         <LanguageProvider>
           <AuthProvider>
-            {children}
+            <ResearchShell>{children}</ResearchShell>
           </AuthProvider>
         </LanguageProvider>
         <ServiceWorkerRegister />

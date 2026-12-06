@@ -15,7 +15,7 @@ export default function Page() {
       <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-fg-2 hover:text-fg"><ArrowLeft aria-hidden className="size-4" />Back to Gold Desk</Link>
       <header className="mt-7 border-b border-line pb-7">
         <p className="text-2xs font-semibold uppercase tracking-widest text-info">Historical research · Educational replay</p>
-        <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-fg sm:text-4xl">XAUUSD · December 2019 context</h1>
+        <h1 className="mt-2 text-2xl font-medium tracking-tight text-fg sm:text-3xl">XAUUSD · December 2019 context</h1>
         <p className="mt-3 text-sm text-fg-2">Step through a fixed development-period window. The clock marks each completed H1 candle in UTC. This page is separate from live analytics and alerts.</p>
         <p className="mt-2 text-xs text-fg-3">Based on the {historicalCase.report}; source observations appear only when their conservative availability boundary has passed.</p>
       </header>
