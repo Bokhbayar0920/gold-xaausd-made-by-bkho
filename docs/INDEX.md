@@ -28,3 +28,5 @@ Phase F.1: [[phase-f-1-2019-context-case-study]] - one bounded 2019 historical c
 Phase 08.10: [[phase-08-10-unified-2019-case-study]] - the same December 2019 technical snapshot with verified dated fundamental, real-yield, broad USD, and CFTC futures context; no predictive or causal claim.
 
 Phase 10.2: [[phase-10-2-applied-historical-journal]] - five predeclared chronological checkpoints and an annotated vault-compatible journal export from the guarded December 2019 replay.
+
+Phase 11.1: [[phase-11-1-context-evaluation]] - prespecified descriptive coverage, traceability, freshness, availability and missing-evidence comparison at the same five checkpoints.

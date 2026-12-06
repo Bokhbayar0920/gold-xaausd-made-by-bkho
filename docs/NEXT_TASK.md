@@ -1,5 +1,9 @@
 # Next task
 
+Phase 11.2 evaluation checkpoint reviewed; no later task approved. Preserve the non-blind and exposed-reserve limits; information completeness is not predictive performance.
+
+Phase 11.1 descriptive context evaluation is complete; no later task is approved. The five-checkpoint comparison documents coverage and staleness only, with prior exposure, source-time uncertainty and EXPOSED reserve status preserved. Do not interpret the 13-slot completeness percentage as predictive improvement or market causation. No commit, push or deploy was authorized for Phase 11.1.
+
 Phase 10.3 source checkpoint is ready; no later task is approved. Preserve the guarded development-only replay, chronological source availability, non-blind case-study limitation, and EXPOSED reserve status. The journal remains session-local and operating-system Markdown download is unverified in headless Edge. See Git history for checkpoint outcome; no deployment is authorized.
 
 Phase 10.2 five-checkpoint educational exercise and annotated journal export are complete; no later task is approved. Prior exposure to December 2019 prevents blind or independent-validation claims. Preserve the as-of source boundaries, the exposed-reserve limitation, and the development-only artifact guard. The journal report and vault lesson add descriptive process findings only. Do not commit, push or deploy without a later request.
