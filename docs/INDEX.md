@@ -20,3 +20,9 @@ Phase 07 is complete at aed73c9. Phase 07.1 (`market-stats`) validation is recor
 Phase 07.2: `research/reports/phase-07-2-year-stats.json` - all development calendar-year descriptive statistics.
 
 Phase 07.3: `research/reports/phase-07-3-pattern-evidence.json` - development pattern frequencies, observation spans and quality.
+
+Phase 08.1: `research/reports/phase-08-1-temporal-stability.json` - all development UTC trigger-year simulation cohorts under frozen headline assumptions.
+
+Phase F.1: [[phase-f-1-2019-context-case-study]] - one bounded 2019 historical context snapshot, explicit missing categories, and source-limited interpretation.
+
+Phase 08.10: [[phase-08-10-unified-2019-case-study]] - the same December 2019 technical snapshot with verified dated fundamental, real-yield, broad USD, and CFTC futures context; no predictive or causal claim.

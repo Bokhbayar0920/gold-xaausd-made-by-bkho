@@ -1,9 +1,5 @@
 # Next task
 
-Approved: Phase 08 educational offline simulation evaluation.
+Phase 08.11 consolidated checkpoint validated the completed Phase 08.4–08.10 educational context work. No next task is approved. The reserve remains exposed and no longer pristine. Future research must use verified development-only artifacts and the hash-pinned H1 prefix; never open mixed raw files. Preserve all ALFRED/Fed/CFTC availability gates and source limits. The integrated context improves descriptive coverage over Phase F.1 but does not establish causal attribution or predictive improvement. The CFTC integration still admits only five verified December 2019 reports; other weeks remain excluded until actual release histories and revisions are verified.
 
-Use the existing development-period boundary and frozen research artifacts. Before execution, define the evaluation scope and methods, keeping verified findings separate from hypotheses and evidence gaps.
-
-No sealed-reserve evaluation, strategy changes, parameter optimization, new trading signals, live trading or deployment. Preserve frozen artifacts and unrelated changes. Claude Code implements approved work; Codex validates independently.
-
-Phase 08 has not started. This checkpoint task does not run tests or backtests.
+Phase F.1 educational case study is complete.
