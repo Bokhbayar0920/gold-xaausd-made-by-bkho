@@ -1,5 +1,9 @@
 # Next task
 
+Phase 13.2 comparison checkpoint is complete. Descriptive context improved; frozen simulation and outcome evidence did not change. Independent-source admission remains blocked and the exposed reserve stays excluded. No later task is approved.
+
+Phase 13.1 artifact comparison is complete. Frozen Phase 03 outcome values and simulation modules remain unchanged; current full-period recalculation is unavailable via the approved H1-only guard. Later context work is descriptive, with no demonstrated outcome improvement or regression. Preserve the EXPOSED reserve exclusion and blocked independent-source admission. No later task is approved here.
+
 Phase 12.3 closes independent-source admission as BLOCKED. Resume only after upstream identity/rights, instrument/quote and UTC provenance, file hash, and genuinely unexamined-period exposure are documented under the existing Phase 12.1 protocol. Exclude the exposed reserve.
 
 Phase 12.2 source admission is blocked on anonymized upstream broker, unverified redistribution rights and source timestamp conversion. Sepaul's declared CC BY 4.0, bid/UTC schema and checksums do not satisfy the full Phase 12.1 provenance gate. Obtain documented upstream authority and feed metadata before any price-row inspection; do not claim the overlapping period is independent. No later data study is approved.

@@ -34,3 +34,5 @@ Phase 11.1: [[phase-11-1-context-evaluation]] - prespecified descriptive coverag
 Phase 12.1: [[phase-12-1-independent-data-protocol]] - prespecified admission checks and the documented blocker for a genuinely independent XAUUSD source.
 
 Phase 12.2: [[phase-12-2-source-admission]] - metadata-only Sepaul dataset admission decision and remaining upstream provenance/permission blockers.
+
+Phase 13.1: [[phase-13-1-simulation-comparison]] - frozen Phase 03 simulation metrics versus later descriptive research, with current full-period recomputation explicitly unavailable.
