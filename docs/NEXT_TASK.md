@@ -1,5 +1,11 @@
 # Next task
 
+Phase 12.3 closes independent-source admission as BLOCKED. Resume only after upstream identity/rights, instrument/quote and UTC provenance, file hash, and genuinely unexamined-period exposure are documented under the existing Phase 12.1 protocol. Exclude the exposed reserve.
+
+Phase 12.2 source admission is blocked on anonymized upstream broker, unverified redistribution rights and source timestamp conversion. Sepaul's declared CC BY 4.0, bid/UTC schema and checksums do not satisfy the full Phase 12.1 provenance gate. Obtain documented upstream authority and feed metadata before any price-row inspection; do not claim the overlapping period is independent. No later data study is approved.
+
+Phase 12.1 independent-data admission is blocked: no separate permitted XAUUSD source or local MT5 terminal/module was available. The prespecified protocol is recorded; future work may use a separately identified broker/provider export only after license, symbol, quote-side and timestamp provenance are verified. Keep the exposed reserve excluded and prior exposure uncertain. No later data study is approved here.
+
 Phase 11.2 evaluation checkpoint reviewed; no later task approved. Preserve the non-blind and exposed-reserve limits; information completeness is not predictive performance.
 
 Phase 11.1 descriptive context evaluation is complete; no later task is approved. The five-checkpoint comparison documents coverage and staleness only, with prior exposure, source-time uncertainty and EXPOSED reserve status preserved. Do not interpret the 13-slot completeness percentage as predictive improvement or market causation. No commit, push or deploy was authorized for Phase 11.1.

@@ -1,0 +1,14 @@
+# Phase 12.2 — Sepaul source admission review
+
+Decision: **not admitted** under the prespecified [Phase 12.1 protocol](phase-12-1-independent-data-protocol.md). Metadata only; no price rows downloaded or inspected.
+
+| Requirement | Published metadata | Admission finding |
+|---|---|---|
+| Publisher and license | Sepaul Research's [repository](https://github.com/sepaulresearch/market-datasets) declares [CC BY 4.0](https://github.com/sepaulresearch/market-datasets/blob/main/LICENSE) and a citation | Publisher identity and its license claim are documented. CC BY grants only rights the licensor has authority to grant; upstream broker redistribution permission is not evidenced. |
+| Upstream provenance | Feed called broker-anonymized raw-spread ECN/STP OTC CFD | Broker/server, collection account, source contract and chain of custody are undisclosed. Cannot establish independence from MetaQuotes-Demo or original provider rights. |
+| Instrument and quotes | XAU/USD spot-gold CFD; H1 `open/high/low/close` described as bid in USD; `spread` in points, tick volume proxy, real volume zero | Instrument label and bid convention are declared, but point size, broker symbol specification, bid/ask reconstruction and spread recording method are not independently verified. |
+| Time | `YYYY-MM-DD HH:MM:SS` stated as UTC **bar opening**; H1 requires completion at open + 1 hour | Semantics are declared, but source-server-to-UTC conversion and DST mapping are undocumented. Chronology and completed-bar behavior cannot be checked without admitted rows. |
+| Integrity | [SHA-256 manifest](https://github.com/sepaulresearch/market-datasets/blob/main/CHECKSUMS.sha256) lists H1 CSV hash `50e80d0cc3639cfb2e7170d887d8529d39bfadb15f0c86b7c03441748a29ac1c` and archive hash `ef24df726a5bf132f2e481bbb2b68a0a2fc446399a4129607ada50f1252dc2c8` | Publisher checksums are documented; no local download occurred, so hashes were not independently verified. Hashes alone cannot establish upstream provenance or permission. |
+| Coverage | Repository claims H1 33,991 rows, 2021-01-03 23:00 through 2026-10-01 14:00 UTC; M1/M5/M10/M15/M30 also listed | Claimed range overlaps the project's examined development period and post-cut exposed-reserve calendar interval. A new publisher does not establish an unexamined market period; prior human exposure remains uncertain. No period selected or outcome inspected. |
+
+To reconsider admission, obtain verifiable upstream broker identity and redistribution/educational-use authorization, symbol and point specifications, timestamp conversion evidence, and collection/version history. Only then could a bounded, ignored artifact be hash checked and assessed under Phase 12.1. The exposed reserve stays excluded. This review establishes **0 admitted rows and 0 replay-eligible observations**, with no descriptive replay or outcome analysis.

@@ -30,3 +30,7 @@ Phase 08.10: [[phase-08-10-unified-2019-case-study]] - the same December 2019 te
 Phase 10.2: [[phase-10-2-applied-historical-journal]] - five predeclared chronological checkpoints and an annotated vault-compatible journal export from the guarded December 2019 replay.
 
 Phase 11.1: [[phase-11-1-context-evaluation]] - prespecified descriptive coverage, traceability, freshness, availability and missing-evidence comparison at the same five checkpoints.
+
+Phase 12.1: [[phase-12-1-independent-data-protocol]] - prespecified admission checks and the documented blocker for a genuinely independent XAUUSD source.
+
+Phase 12.2: [[phase-12-2-source-admission]] - metadata-only Sepaul dataset admission decision and remaining upstream provenance/permission blockers.
