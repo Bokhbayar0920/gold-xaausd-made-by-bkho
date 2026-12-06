@@ -357,7 +357,7 @@ const en = {
     timeframe: "Timeframe",
     hovered: "Hovered candle",
     current: "Current candle",
-    loading: (tf: string) => `Loading ${tf} gold candles from Yahoo Finance…`,
+    loading: (tf: string) => `Loading ${tf} gold candles…`,
     unavailable: (error: string, hasLive: boolean) =>
       `Chart history unavailable: ${error} ${hasLive ? "Showing candles built from live trades since this page opened." : "Candles will build from live trades as they arrive."}`,
     signInLevels: "Sign in to see the entry, stop loss and take profit drawn on the chart.",
@@ -1603,7 +1603,7 @@ const mn: Dict = {
     timeframe: "Хугацааны хүрээ",
     hovered: "Сонгосон лаа",
     current: "Одоогийн лаа",
-    loading: (tf: string) => `Yahoo Finance-аас ${tf} алтны лаа ачаалж байна…`,
+    loading: (tf: string) => `${tf} алтны лаа ачаалж байна…`,
     unavailable: (error: string, hasLive: boolean) =>
       `Графикийн түүх ачаалагдсангүй: ${error} ${hasLive ? "Хуудас нээгдсэнээс хойших шууд арилжаагаар үүсгэсэн лааг харуулж байна." : "Шууд арилжаа ирэх тусам лаа үүснэ."}`,
     signInLevels: "Орох үнэ, алдагдал зогсоох, ашиг авах түвшнийг график дээр харахын тулд нэвтэрнэ үү.",
