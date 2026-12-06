@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Calculator, Info } from "lucide-react";
+import { Calculator, Info, Maximize2, Minimize2 } from "lucide-react";
+import styles from "./PriceChart.module.css";
 import {
   CandlestickSeries,
   ColorType,
@@ -36,13 +37,13 @@ import type { Candle } from "@/lib/types";
 const C = {
   bull: "#2be38a",
   bear: "#ff4f64",
-  grid: "#1d2330",
-  axis: "#262e3d",
-  text: "#6b7488",
-  crosshair: "#364052",
-  label: "#2a3242",
+  grid: "#29354855",
+  axis: "#293548",
+  text: "#94a3b8",
+  crosshair: "#739cff99",
+  label: "#293548",
   // --color-info: the planned entry, apart from the green target and red stop.
-  entry: "#8fb4ff",
+  entry: "#739cff",
 };
 
 /** The lines to draw: each level on its own, so a plan with only an entry (or no target yet) still shows. */
@@ -112,6 +113,50 @@ export function PriceChart({
   const [timeframe, setTimeframe] = useState<ChartTimeframe>("1H");
   const [hovered, setHovered] = useState<Candle | null>(null);
   const [lastBar, setLastBar] = useState<Candle | null>(null);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [canFullscreen, setCanFullscreen] = useState(false);
+  const [fullscreenFailed, setFullscreenFailed] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const shellRef = useRef<HTMLDivElement>(null);
+  const fullscreenButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!expanded) return;
+    const root = document.documentElement;
+    const previous = root.style.overflow;
+    root.style.overflow = "hidden";
+    fullscreenButton.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { setExpanded(false); setFullscreenFailed(false); return; }
+      if (event.key !== "Tab") return;
+      const items = [...(shellRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled), [tabindex="0"]') ?? [])];
+      const first = items[0], last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => { root.style.overflow = previous; document.removeEventListener("keydown", onKey); fullscreenButton.current?.focus({ preventScroll: true }); };
+  }, [expanded]);
+
+  useEffect(() => {
+    setCanFullscreen(Boolean(document.fullscreenEnabled && shellRef.current?.requestFullscreen));
+    const changed = () => {
+      const active = document.fullscreenElement === shellRef.current;
+      setFullscreen(active);
+      if (!active) fullscreenButton.current?.focus({ preventScroll: true });
+    };
+    document.addEventListener("fullscreenchange", changed);
+    return () => document.removeEventListener("fullscreenchange", changed);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    setFullscreenFailed(false);
+    if (expanded) { setExpanded(false); return; }
+    try {
+      if (document.fullscreenElement === shellRef.current) await document.exitFullscreen();
+      else await shellRef.current?.requestFullscreen();
+    } catch { setFullscreenFailed(true); setExpanded(true); }
+  };
 
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -160,7 +205,7 @@ export function PriceChart({
         background: { type: ColorType.Solid, color: "transparent" },
         textColor: C.text,
         fontFamily: mono || "monospace",
-        fontSize: 11,
+        fontSize: 12,
       },
       grid: { vertLines: { color: C.grid }, horzLines: { color: C.grid } },
       rightPriceScale: {
@@ -175,8 +220,8 @@ export function PriceChart({
       },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: C.crosshair, labelBackgroundColor: C.label },
-        horzLine: { color: C.crosshair, labelBackgroundColor: C.label },
+        vertLine: { color: C.crosshair, labelBackgroundColor: C.label, style: LineStyle.Dashed, width: 1 },
+        horzLine: { color: C.crosshair, labelBackgroundColor: C.label, style: LineStyle.Dashed, width: 1 },
       },
     });
 
@@ -290,15 +335,16 @@ export function PriceChart({
         : [historySource, drawn.length === 0 ? levelsNote : null].filter(Boolean).join(" ") || null;
 
   return (
+    <div ref={shellRef} className={cn(styles.shell, expanded && styles.expanded, className)} role={expanded ? "dialog" : undefined} aria-modal={expanded ? true : undefined} aria-label={expanded ? t.title : undefined}>
     <Panel
       id="chart"
       title={t.title}
-      className={className}
-      bodyClassName="flex flex-col"
+      className={styles.panel}
+      bodyClassName={cn("flex flex-col", styles.body)}
       meta={
-        <div className="flex max-w-full items-center gap-2">
+        <div className={styles.toolbar}>
           {headerExtra}
-          <div role="radiogroup" aria-label={t.timeframe} className="flex max-w-full overflow-x-auto rounded-md bg-raised p-0.5">
+          <div role="radiogroup" aria-label={t.timeframe} className={styles.timeframes}>
             {CHART_TIMEFRAMES.map((key) => {
               const selected = timeframe === key;
               return (
@@ -309,8 +355,9 @@ export function PriceChart({
                   aria-checked={selected}
                   onClick={() => setTimeframe(key)}
                   className={cn(
-                    "num shrink-0 rounded px-2 py-1 text-xs transition-colors sm:px-2.5",
-                    selected ? "bg-line-strong font-semibold text-fg" : "text-fg-3 hover:text-fg-2",
+                    "num text-xs",
+                    styles.timeframe,
+                    selected ? styles.selected : "text-fg-3 hover:text-fg-2",
                   )}
                 >
                   {key}
@@ -318,29 +365,35 @@ export function PriceChart({
               );
             })}
           </div>
+          <button ref={fullscreenButton} type="button" onClick={() => canFullscreen ? toggleFullscreen() : setExpanded(!expanded)} aria-label={fullscreen || expanded ? t.exitFullscreen : t.fullscreen} aria-pressed={fullscreen || expanded} className={styles.expand}>
+            {fullscreen || expanded ? <Minimize2 aria-hidden size={17} /> : <Maximize2 aria-hidden size={17} />}
+          </button>
         </div>
       }
     >
       {/* OHLC readout: follows the crosshair, falls back to the live candle */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 pb-2 text-xs sm:px-5" aria-live="off">
+      <div className={styles.readout} aria-live="off">
         {shown && (
           <>
-            <span className="text-fg-3">{hovered ? t.hovered : t.current}</span>
+            <span className={styles.readoutLabel}>{hovered ? t.hovered : t.current}<time className="num" dateTime={new Date(shown.time * 1000).toISOString()}>{new Date(shown.time * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC</time></span>
+            <div className={styles.ohlc}>
             {(["open", "high", "low", "close"] as const).map((k) => (
-              <span key={k} className="text-fg-3">
+              <span key={k} className={styles.ohlcItem}>
                 {k[0].toUpperCase()}{" "}
                 <span className={cn("num", shown.close >= shown.open ? "text-bull" : "text-bear")}>{fmtPrice(shown[k])}</span>
               </span>
             ))}
+            </div>
           </>
         )}
       </div>
+      {fullscreenFailed && <p role="status" className="mx-4 mb-3 text-xs text-risk">{t.fullscreenUnavailable}</p>}
 
       {notice && (
         <p
           role="status"
           className={cn(
-            "mx-4 mb-2 flex items-start gap-2 text-xs sm:mx-5",
+            styles.notice,
             historyStatus === "error" ? "text-risk" : "text-fg-3",
           )}
         >
@@ -349,8 +402,9 @@ export function PriceChart({
         </p>
       )}
 
-      <div className="relative min-h-[320px] flex-1 sm:min-h-[380px]">
+      <div className={styles.plot} aria-busy={historyStatus === "loading"}>
         <div ref={containerRef} className="absolute inset-0" />
+        {!lastBar && <div className={styles.empty} role="status"><Info aria-hidden size={20} /><span>{historyStatus === "loading" ? t.loading(timeframe) : historyStatus === "error" ? t.historyUnavailable : t.empty}</span></div>}
       </div>
 
       {/* Legend for the overlays drawn on the chart */}
@@ -383,5 +437,6 @@ export function PriceChart({
         )}
       </ul>
     </Panel>
+    </div>
   );
 }

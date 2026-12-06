@@ -357,6 +357,11 @@ const en = {
     timeframe: "Timeframe",
     hovered: "Hovered candle",
     current: "Current candle",
+    fullscreen: "Expand chart to fullscreen",
+    exitFullscreen: "Exit fullscreen",
+    fullscreenUnavailable: "Browser fullscreen is unavailable. Showing an expanded chart; press Escape to return.",
+    historyUnavailable: "Chart history unavailable. Source details are shown above.",
+    empty: "No candles available for this timeframe.",
     loading: (tf: string) => `Loading ${tf} gold candles…`,
     unavailable: (error: string, hasLive: boolean) =>
       `Chart history unavailable: ${error} ${hasLive ? "Showing candles built from live trades since this page opened." : "Candles will build from live trades as they arrive."}`,
@@ -1603,6 +1608,11 @@ const mn: Dict = {
     timeframe: "Хугацааны хүрээ",
     hovered: "Сонгосон лаа",
     current: "Одоогийн лаа",
+    fullscreen: "Графикийг бүтэн дэлгэцээр харах",
+    exitFullscreen: "Бүтэн дэлгэцээс гарах",
+    fullscreenUnavailable: "Хөтчийн бүтэн дэлгэц боломжгүй. Томруулсан график харуулж байна; Escape дарж буцна уу.",
+    historyUnavailable: "Графикийн түүх боломжгүй. Эх сурвалжийн мэдээллийг дээр харуулсан.",
+    empty: "Энэ хугацааны хүрээнд лааны мэдээлэл алга.",
     loading: (tf: string) => `${tf} алтны лаа ачаалж байна…`,
     unavailable: (error: string, hasLive: boolean) =>
       `Графикийн түүх ачаалагдсангүй: ${error} ${hasLive ? "Хуудас нээгдсэнээс хойших шууд арилжаагаар үүсгэсэн лааг харуулж байна." : "Шууд арилжаа ирэх тусам лаа үүснэ."}`,
