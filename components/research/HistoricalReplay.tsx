@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Panel } from "@/components/ui/Panel";
+import { HistoricalJournal } from "./HistoricalJournal";
 
 type Entry = { name: string; status: "available" | "missing"; reason?: string; value?: number | string | null; observedAt?: string; availableAt?: string; source?: string; limitations?: string[] };
 type Frame = { step: number; total: number; clock: string; bars: { x: number; top: number; bottom: number; bodyTop: number; bodyBottom: number; rising: boolean }[]; categories: Record<string, Entry[]> };
@@ -50,6 +51,7 @@ export function HistoricalReplay() {
   const reset = () => { setPlaying(false); setStep(0); };
 
   return (
+    <>
     <Panel id="replay-heading" title="Guarded historical replay" className="mt-6" bodyClassName="px-4 pb-5 sm:px-5">
       <p className="mt-1 text-xs text-fg-3">The server verifies the approved development artifact and original source files. Each step reveals only completed H1 candles and observations available by that UTC close.</p>
       {state === "unavailable" ? <p role="status" className="mt-4 border border-line bg-raised p-4 text-sm text-fg-2">Verified development replay unavailable. The approved local artifact or a source check could not be satisfied.</p> : (
@@ -89,5 +91,7 @@ export function HistoricalReplay() {
         </>
       )}
     </Panel>
+    <HistoricalJournal clock={current?.clock ?? null} playing={playing} />
+    </>
   );
 }

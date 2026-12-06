@@ -1,5 +1,11 @@
 # Next task
 
+Phase 10.3 source checkpoint is ready; no later task is approved. Preserve the guarded development-only replay, chronological source availability, non-blind case-study limitation, and EXPOSED reserve status. The journal remains session-local and operating-system Markdown download is unverified in headless Edge. See Git history for checkpoint outcome; no deployment is authorized.
+
+Phase 10.2 five-checkpoint educational exercise and annotated journal export are complete; no later task is approved. Prior exposure to December 2019 prevents blind or independent-validation claims. Preserve the as-of source boundaries, the exposed-reserve limitation, and the development-only artifact guard. The journal report and vault lesson add descriptive process findings only. Do not commit, push or deploy without a later request.
+
+Phase 10.1 educational journal is implemented and locally validated, pending review. No later task is approved. Journal notes remain in one browser tab session and must be exported before that session ends; only notes available by the current replay clock appear or export. The approved artifact guard and historical availability rules remain unchanged. Do not commit, push or deploy Phase 10.1 until reviewed.
+
 Phase 09.3 browser verification passed after the demonstrated server path fix. Phase 09.1–09.3 historical research reached a source-only checkpoint; no later task is approved. Preserve the ignored development artifact guard and source availability boundaries. The exposed reserve is not a pristine holdout, and ignored local datasets are required for interactive replay; without them the interface must show unavailable.
 
 Phase 09.2 interactive educational replay is implemented and locally validated, pending review. No later task is approved. The server route must retain the hash-pinned development artifact guard and source checks, and return only bounded presentation data for each as-of step. Keep ignored datasets server-side; do not access sealed or mixed raw files. No Phase 09.2 commit, push or deploy has been made.
