@@ -310,6 +310,7 @@ export default function Dashboard() {
 
       {/* What this is (analytics, not advice), the risk, and the user's own regulatory duty. */}
       <footer className="mt-3 space-y-3">
+        <a href="/research/historical" className="inline-block text-xs text-fg-3 underline-offset-2 hover:text-fg-2 hover:underline">Historical research · December 2019 educational case</a>
         <RiskDisclaimer />
         <DevTierSwitch />
       </footer>

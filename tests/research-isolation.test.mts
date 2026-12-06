@@ -1,6 +1,6 @@
 // Phase 01: the offline research environment (research/) must stay completely separate from production
 // signal generation, Premium alerts and real-money execution. These tests make that structural, not a promise:
-//   - nothing the app ships imports anything from research/;
+//   - only the historical server route may import research/, and never into a client module;
 //   - research imports only pure signal code (no server, database, alert, network or order code), transitively;
 //   - research writes only to research/reports and has no network, process or order capability;
 //   - the one constant it copies from server code (how many bars the live feed loads) is checked against the source.
@@ -33,12 +33,13 @@ const importsOf = (src: string) => [...src.matchAll(/(?:from|import)\s*\(?\s*["'
 const researchFiles = walk(join(ROOT, "research"), (f) => /\.(mts|ts|tsx|js|mjs)$/.test(f));
 
 describe("research is isolated from production", () => {
-  it("nothing the app ships imports from research/", () => {
+  it("only the historical server route imports research/", () => {
     const shipped = ["app", "lib", "components", "hooks", "relay", "supabase", "scripts"].flatMap((d) => walk(join(ROOT, d), (f) => /\.(ts|tsx|js|mjs|mts)$/.test(f)));
     for (const f of ["proxy.ts", "next.config.ts", "next.config.mjs"]) if (existsSync(join(ROOT, f))) shipped.push(join(ROOT, f));
     assert.ok(shipped.length > 50, "scanned the app");
-    const offenders = shipped.filter((f) => importsOf(read(f)).some((s) => /(^|\/)research(\/|$)/.test(s)));
-    assert.deepEqual(offenders.map((f) => relative(ROOT, f)), []);
+    const offenders = shipped.filter((f) => importsOf(read(f)).some((s) => /^(?:@\/research\/|(?:\.\.\/)+research\/|research\/)/.test(s)));
+    assert.deepEqual(offenders.map((f) => relative(ROOT, f).replace(/\\/g, "/")), ["app/api/research/historical/route.ts"]);
+    assert.doesNotMatch(read(join(ROOT, "app/api/research/historical/route.ts")), /["']use client["']/);
   });
 
   it("research imports only node:fs/url, itself, and a short allowlist of pure signal modules", () => {

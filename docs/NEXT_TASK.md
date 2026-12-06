@@ -1,5 +1,11 @@
 # Next task
 
+Phase 09.3 browser verification passed after the demonstrated server path fix. Phase 09.1–09.3 historical research reached a source-only checkpoint; no later task is approved. Preserve the ignored development artifact guard and source availability boundaries. The exposed reserve is not a pristine holdout, and ignored local datasets are required for interactive replay; without them the interface must show unavailable.
+
+Phase 09.2 interactive educational replay is implemented and locally validated, pending review. No later task is approved. The server route must retain the hash-pinned development artifact guard and source checks, and return only bounded presentation data for each as-of step. Keep ignored datasets server-side; do not access sealed or mixed raw files. No Phase 09.2 commit, push or deploy has been made.
+
+Phase 09.1 historical research interface is implemented and locally validated, pending user review. No subsequent task is approved. Keep the fixed educational page separate from live analytics; preserve source availability gates, explicit missing states and the exposed-reserve limitation. Do not use sealed or mixed raw files. No commit, push or deploy was made for Phase 09.1.
+
 Phase 08.11 consolidated checkpoint validated the completed Phase 08.4–08.10 educational context work. No next task is approved. The reserve remains exposed and no longer pristine. Future research must use verified development-only artifacts and the hash-pinned H1 prefix; never open mixed raw files. Preserve all ALFRED/Fed/CFTC availability gates and source limits. The integrated context improves descriptive coverage over Phase F.1 but does not establish causal attribution or predictive improvement. The CFTC integration still admits only five verified December 2019 reports; other weeks remain excluded until actual release histories and revisions are verified.
 
 Phase F.1 educational case study is complete.

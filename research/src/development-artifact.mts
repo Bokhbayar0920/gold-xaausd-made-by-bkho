@@ -4,9 +4,9 @@
 import { createHash } from "node:crypto";
 import { readFileSync, realpathSync } from "node:fs";
 import { resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
 
-export const APPROVED_H1_PREFIX = fileURLToPath(new URL("../data/fred/phase-08-6/H1-pre-2020-last800.json", import.meta.url));
+// Resolve at runtime so the web server can build without bundling any ignored artifact.
+export const APPROVED_H1_PREFIX = resolve(process.cwd(), "research", "data", "fred", "phase-08-6", "H1-pre-2020-last800.json");
 export const APPROVED_H1_SHA256 = "266f22a914b0b22a07ca0e74307d034f76a8b1356c9db2795fbfd71b06a921f9";
 export const PREFIX_STOP_SERVER_EPOCH = 1577836800; // 2020-01-01 00:00 server clock, far before the reserve.
 
