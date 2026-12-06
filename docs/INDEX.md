@@ -36,3 +36,9 @@ Phase 12.1: [[phase-12-1-independent-data-protocol]] - prespecified admission ch
 Phase 12.2: [[phase-12-2-source-admission]] - metadata-only Sepaul dataset admission decision and remaining upstream provenance/permission blockers.
 
 Phase 13.1: [[phase-13-1-simulation-comparison]] - frozen Phase 03 simulation metrics versus later descriptive research, with current full-period recomputation explicitly unavailable.
+
+Applied reasoning: [[applied-reasoning-experiment]] - seven non-trading hypotheses scored against four guarded December 2019 replay checkpoints with explicit non-blind and missing-evidence limits.
+
+Phase 14.1: [[phase-14-1-reasoning-process]] - reusable educational evidence and measurement checks validated on synthetic context fixtures only.
+
+Phase 15.1: [[phase-15-1-comparative-reasoning]] - matched-input comparison of prior final judgments and corrected reasoning checks; no measured gain in two reviewed cases.

@@ -1,5 +1,13 @@
 # Next task
 
+Applied reasoning and Phases 14.1–15.1 are checkpointed. No matched-input gain or regression was demonstrated. Independent-data admission remains BLOCKED; preserve the EXPOSED reserve and all source limits. No later task approved.
+
+Phase 15.1 matched-input educational comparison found no measured before/after gain or regression in two previously examined cases; both prior final judgments were already correct. Do not compare a pre-reveal human hypothesis with post-reveal code as if inputs matched. Preserve non-blind, data-admission and EXPOSED reserve limits. No later task approved here.
+
+Phase 14.1 educational reasoning checks are implemented and synthetically validated (7/7 tests; typecheck pass). This is a measurement/process improvement only, not predictive evidence. Preserve non-blind historical limitations, source admission block and EXPOSED reserve status. No later task is approved here; do not commit, push or deploy without request.
+
+The bounded applied reasoning exercise is complete: 4 correct, 2 incorrect and 1 inconclusive non-trading claims on the previously studied December 2019 guarded replay. Treat results as non-blind measurement practice, not independent validation or predictive performance. Preserve exposed-reserve and source-admission limits. No later work is approved here.
+
 Phase 13.2 comparison checkpoint is complete. Descriptive context improved; frozen simulation and outcome evidence did not change. Independent-source admission remains blocked and the exposed reserve stays excluded. No later task is approved.
 
 Phase 13.1 artifact comparison is complete. Frozen Phase 03 outcome values and simulation modules remain unchanged; current full-period recalculation is unavailable via the approved H1-only guard. Later context work is descriptive, with no demonstrated outcome improvement or regression. Preserve the EXPOSED reserve exclusion and blocked independent-source admission. No later task is approved here.
