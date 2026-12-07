@@ -9,6 +9,9 @@ import type { LifetimeStats } from "./track/setup-track";
 import type { DisplayDriver } from "./macro";
 import type { TradingMode } from "./signal/modes";
 import type { Candle, MarketSnapshot } from "./types";
+import type { DataSourceInfo } from "./data-source";
+import type { LiveDirection, LiveSetup, LiveSetupState } from "./signal/live/types";
+import type { ScanPreview, ScanResult } from "./signal/live/scanner";
 
 /** The market context plus the setups. Premium receives it as-is. */
 export interface FullSignal {
@@ -20,10 +23,10 @@ export interface FullSignal {
   /** "spot" when the futures history was shifted onto the live spot price (MT5 data is spot already: shift 0). */
   priceBasis: { kind: "spot" | "futures"; shift: number };
   /**
-   * Where the gold prices came from: "mt5", the broker's real-time data (the normal case), or
-   * "yahoo", the delayed futures backup while the MT5 bridge is unreachable (setup alerts pause).
+   * Where the gold prices came from: provider "mt5", the broker's real-time spot data (the normal case),
+   * or "yahoo", the delayed GC=F futures backup while the MT5 bridge is unreachable (setup alerts pause).
    */
-  dataSource: "mt5" | "yahoo";
+  dataSource: DataSourceInfo;
   /** Why the backup was used. */
   dataNote?: string;
   /** Reference price the signal was computed at (last H1 close, after shift). */
@@ -35,14 +38,18 @@ export interface FullSignal {
   setups: SetupState;
   /** International news drivers: the dollar, the 10-year yield and the next scheduled US release. */
   fundamentals: DisplayDriver[];
+  /** The live setup engine (lib/signal/live): one locked BUY / SELL / WAIT answer per chart, all eight charts. */
+  live?: LiveSetupState;
 }
 
 /**
  * What signed-out visitors receive: the market context and the setups, with
  * every exact level removed on the server (not just hidden in the UI).
  */
-export interface PreviewSignal extends Omit<FullSignal, "access" | "setups"> {
+export interface PreviewSignal extends Omit<FullSignal, "access" | "setups" | "live"> {
   access: "preview";
+  /** The live engine's call per chart, without levels or level-bearing reasons. */
+  live?: { spread: number; setups: Array<Pick<LiveSetup, "id" | "tf" | "setupType" | "confidence" | "mtfAlignment" | "triggeredAt"> & { direction: LiveDirection; reasoning?: string[] }> };
   /** Buy, sell or wait, the pattern and timeframe; never the entry, stop or target. */
   setups: PreviewSetupState;
 }
@@ -65,8 +72,8 @@ export interface CandlesResponse {
   ticker: string; // "XAUUSD" (MT5) or "GC=F" (Yahoo)
   name: string; // "XAUUSD · MT5" or "Gold Dec 26"
   source: "MT5" | "Yahoo Finance";
-  /** "mt5": the broker's real-time prices (spot, no shift needed). "yahoo": delayed futures, the backup. */
-  dataSource: "mt5" | "yahoo";
+  /** Provider "mt5": the broker's real-time spot prices (no shift needed). "yahoo": delayed GC=F futures, the backup. */
+  dataSource: DataSourceInfo;
   /** The candle length: "1H" for the default 7-day history, otherwise the chart's selected timeframe. */
   interval: ChartTimeframe;
   /** Latest price: the MT5 bid, or Yahoo's futures quote (~10 min delayed). */
@@ -86,6 +93,7 @@ export interface QuoteResponse {
   time: string | null;
   /** Seconds the price hasn't moved, as seen by the bridge: large while the market is closed. */
   quietSeconds: number;
+  dataSource: DataSourceInfo;
 }
 
 /** One macro series: latest value and change against the prior session's close. */
@@ -130,3 +138,12 @@ export interface TierResponse {
   tier: PlanTier;
   signedIn: boolean;
 }
+
+/**
+ * GET /api/signal/scan: the on-demand 8-chart scan (lib/signal/live/scanner.ts). Premium: the full
+ * result. Free / signed out: the state, chart, side, type, score and the no-trade reason, no prices.
+ */
+export type ScanResponse = ((ScanResult & { access: "full" }) | (ScanPreview & { access: "preview" })) & {
+  tier: PlanTier;
+  dataSource: DataSourceInfo;
+};

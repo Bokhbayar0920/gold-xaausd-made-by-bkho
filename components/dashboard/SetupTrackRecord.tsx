@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Fragment, useState } from "react";
 import { useI18n } from "@/components/i18n/LanguageProvider";
 import { Panel } from "@/components/ui/Panel";
+import { Skeleton } from "@/components/ui/Skeleton";
 import type { SetupTrackState } from "@/hooks/useSetupTrack";
 import { cn } from "@/lib/cn";
 import { fmtLevel, fmtR, fmtUtcTime } from "@/lib/format";
@@ -51,7 +52,7 @@ export function SetupTrackRecord({
 
   let body: React.ReactNode;
   if (state.status === "loading") {
-    body = <p className="text-sm text-fg-3">{v.loading}</p>;
+    body = <div role="status"><p className="text-sm text-fg-3">{v.loading}</p><Skeleton /></div>;
   } else if (state.status === "error") {
     body = <p className="text-sm text-risk">{state.error}</p>;
   } else {

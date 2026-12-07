@@ -106,7 +106,7 @@ export function InfoTip({ term, children, className }: InfoTipProps) {
             id={id}
             role="tooltip"
             style={{ left: pos?.left ?? -9999, top: pos?.top ?? -9999, width: WIDTH }}
-            className="pointer-events-none fixed z-50 rounded-md border border-line-strong bg-raised px-3 py-2 text-left text-xs leading-relaxed font-normal text-fg shadow-lg shadow-black/40"
+            className="motion-popover pointer-events-none fixed z-50 rounded-md border border-line-strong bg-raised px-3 py-2 text-left text-xs leading-relaxed font-normal text-fg shadow-lg shadow-black/40"
           >
             {children}
           </span>,

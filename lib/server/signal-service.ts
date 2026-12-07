@@ -24,6 +24,51 @@ import {
   type MarketSource,
 } from "./market-data";
 import { BridgeError, getTick, liveSpread } from "./mt5";
+import { CHART_TIMEFRAMES } from "../candles";
+import { mt5Source, yahooSource, type DataSourceInfo } from "../data-source";
+import { evaluateLiveSetups } from "../signal/live/engine";
+import { scanSetups, type ScanResult } from "../signal/live/scanner";
+import { SetupLock } from "../signal/live/lock";
+import { BIAS_TIMEFRAME } from "../signal/live/rules";
+import type { LiveSetupState } from "../signal/live/types";
+
+/**
+ * Locks of the live engine's setups (lib/signal/live/lock.ts), per server instance. The engine is
+ * deterministic on closed bars, so another instance computes the same levels; the lock only guards
+ * against drift from a shifted candle window or spread.
+ */
+const liveLock = new SetupLock();
+
+/** Candles of all eight charts for the live engine (1H: the 60-day history). A chart that fails is left out. */
+async function liveBars(source: MarketSource): Promise<Partial<Record<ChartTimeframe, Candle[]>>> {
+  const loaded = await Promise.all(
+    CHART_TIMEFRAMES.map((tf) => optional(tf === "1H" ? getGoldHourlyLong(source) : getGoldChart(tf, source).then((g) => g.candles))),
+  );
+  return Object.fromEntries(CHART_TIMEFRAMES.map((tf, i) => [tf, loaded[i]]).filter(([, bars]) => bars));
+}
+
+/** On the delayed backup no live setup is produced: every chart waits, saying why. */
+function backupLive(spread: number): LiveSetupState {
+  return {
+    spread,
+    setups: [...CHART_TIMEFRAMES].reverse().map((tf) => ({
+      id: null,
+      tf,
+      direction: "WAIT" as const,
+      setupType: null,
+      confidence: 0,
+      entry: null,
+      stopLoss: null,
+      takeProfit: null,
+      rewardToRisk: null,
+      invalidationLevel: null,
+      keyLevels: [],
+      mtfAlignment: { htf: BIAS_TIMEFRAME[tf], htfTrend: "none" as const, htfAdx: null, htfStructure: "none" as const, ltfTrend: "none" as const, aligned: false },
+      triggeredAt: null,
+      reasoning: ["live broker data unavailable: the delayed futures backup never produces setups"],
+    })),
+  };
+}
 
 /** A futures-to-spot gap larger than this is treated as bad input and ignored. */
 const MAX_SHIFT_FRACTION = 0.03;
@@ -71,13 +116,14 @@ export async function computeSignal(
   const others = TRADING_MODES.filter((m) => m !== mode);
 
   const { value, source, fallbackReason } = await withMarketSource(async (source) => {
-    const [gold, daily, macro, bars, otherBars, tick] = await Promise.all([
+    const [gold, daily, macro, bars, otherBars, tick, allBars] = await Promise.all([
       getGoldHourly(source),
       getGoldDaily(source),
       getMacroSnapshot(),
       setupBars(mode, source),
       Promise.all(others.map((m) => setupBars(m, source))),
       source === "mt5" ? getTick() : Promise.resolve(null),
+      source === "mt5" ? liveBars(source) : Promise.resolve({}),
     ]);
 
     // MT5 candles are already the broker's prices: no futures-to-spot shift, the bid is the
@@ -110,8 +156,9 @@ export async function computeSignal(
     // the dashboard shows the bridge-offline banner instead.
     if (source !== "mt5") {
       const none: SetupState = { strategy, status: "wait", setup: null, active: [], pending: [], closed: [], gates: [], spread, allModes: { active: [], pending: [], gates: [] } };
-      return { ...signal, setups: none };
+      return { ...signal, setups: none, live: backupLive(spread), dataSource: yahooSource({ asOf: gold.asOf }) };
     }
+    const live = liveLock.apply(evaluateLiveSetups({ bars: allBars, now, spread }));
     const setups = strategy === "range" ? evaluateRangeSetups(input) : evaluateSetups(input);
     // Every mode's setups, for Active trades and Pending setups (filtered by style there).
     const allModes = everyModeSetups([[mode, bars], ...others.map((m, i) => [m, otherBars[i]] as const)], { now, shift, spread, strategy });
@@ -120,9 +167,11 @@ export async function computeSignal(
       priceBasis: source === "mt5" ? { kind: "spot" as const, shift: 0 } : signal.priceBasis,
       // Every running setup, not just the one the verdict shows (a new one doesn't wait for the old one to finish).
       setups: { ...setups, active: activeSetups(input, strategy), allModes },
+      live,
+      dataSource: mt5Source({ symbol: tick?.symbol ?? gold.ticker, spread: tick?.spread ?? null, tickTime: tick?.time ?? null }),
     };
   });
-  return { ...value, dataSource: source, ...(fallbackReason ? { dataNote: fallbackReason } : {}) };
+  return { ...value, ...(fallbackReason ? { dataNote: fallbackReason } : {}) };
 }
 
 /**
@@ -188,4 +237,52 @@ export async function computeBackgroundSetups(now = new Date()): Promise<{
     return { source, reason: fallbackReason, spread: SETUP_RULES.spread, spot: null, states: {}, range: {} };
   }
   return { source, ...value };
+}
+
+/**
+ * The live engine's locked setups on the broker's real-time MT5 data, for alerts (cron and the owner's
+ * dashboard). Same lock store as /api/signal, so the levels alerted are the levels shown. On the delayed
+ * futures backup nothing is produced: alerts pause.
+ */
+export async function computeLiveSetups(now = new Date()): Promise<{
+  source: MarketSource;
+  reason?: string;
+  spread: number;
+  spot: number | null;
+  live: LiveSetupState | null;
+}> {
+  const { value, source, fallbackReason } = await withMarketSource(async (source) => {
+    if (source !== "mt5") return null;
+    const [tick, bars] = await Promise.all([getTick(), liveBars("mt5")]);
+    const spread = liveSpread(tick, SETUP_RULES.spread);
+    return { spread, spot: tick.bid, live: liveLock.apply(evaluateLiveSetups({ bars, now, spread })) };
+  });
+  if (!value) return { source, reason: fallbackReason, spread: SETUP_RULES.spread, spot: null, live: null };
+  return { source, ...value };
+}
+
+/**
+ * The on-demand scan (/api/signal/scan): all eight charts from the broker's MT5 data, through the same
+ * lock store as /api/signal and the alerts, so ENTER_NOW shows exactly the levels on the dashboard.
+ * On the delayed futures backup nothing is scanned: NO_TRADE (data).
+ */
+export async function computeScan(now = new Date()): Promise<{ scan: ScanResult; source: MarketSource; reason?: string; dataSource: DataSourceInfo }> {
+  const { value, source, fallbackReason } = await withMarketSource(async (source) => {
+    if (source !== "mt5") return null;
+    const [tick, bars] = await Promise.all([getTick(), liveBars("mt5")]);
+    const spread = liveSpread(tick, SETUP_RULES.spread);
+    const state = liveLock.apply(evaluateLiveSetups({ bars, now, spread }));
+    return { tick, scan: scanSetups({ bars, now, spread, state, spot: tick.bid }) };
+  });
+  if (!value) {
+    const spread = SETUP_RULES.spread;
+    const scan = scanSetups({ bars: {}, now, spread, state: backupLive(spread) });
+    return {
+      source,
+      reason: fallbackReason,
+      dataSource: yahooSource(),
+      scan: { ...scan, noTradeReason: "Live MT5 broker data unavailable: the delayed futures backup is never scanned for trades." },
+    };
+  }
+  return { source, scan: value.scan, dataSource: mt5Source({ symbol: value.tick.symbol, spread: value.tick.spread ?? null, tickTime: value.tick.time ?? null }) };
 }

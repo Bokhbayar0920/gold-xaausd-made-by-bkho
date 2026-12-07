@@ -1,0 +1,47 @@
+/* Presentation-only motion. CSS media queries respond immediately to preference changes. */
+:root {
+  --motion-fast: 120ms;
+  --motion-control: 180ms;
+  --motion-enter: 260ms;
+  --motion-ease: cubic-bezier(.22, 1, .36, 1);
+}
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+.motion-skeleton { position: relative; overflow: hidden; height: 10px; border-radius: 6px; background: var(--color-raised); }
+.motion-skeleton::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, #94a3b812, transparent); opacity: 0; }
+.motion-panel { isolation: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .terminal-content { animation: page-arrive var(--motion-enter) var(--motion-ease); }
+  .motion-panel { animation: panel-arrive var(--motion-control) ease-out; }
+  .research-shell .terminal-content :is(button, a), .motion-popover button, dialog button {
+    transition: color var(--motion-fast), background-color var(--motion-control), border-color var(--motion-control), box-shadow var(--motion-control), opacity var(--motion-fast);
+  }
+  .research-shell button:not(:disabled):active, .motion-popover button:not(:disabled):active, dialog button:not(:disabled):active { opacity: .76; }
+  .terminal-rail nav a { transition: background-color var(--motion-control), border-color var(--motion-control), color var(--motion-fast); }
+  .research-shell [role="radio"], .research-shell [role="tab"] { position: relative; }
+  .research-shell [role="radio"]::before, .research-shell [role="tab"]::before {
+    content: ''; position: absolute; inset: auto 22% 2px; height: 2px; border-radius: 2px; background: currentColor; opacity: 0; transform: scaleX(.45); transition: transform var(--motion-control) var(--motion-ease), opacity var(--motion-fast); pointer-events: none;
+  }
+  .research-shell [role="radio"][aria-checked="true"]::before, .research-shell [role="tab"][aria-selected="true"]::before { opacity: .5; transform: scaleX(1); }
+  .motion-popover, .motion-modal[open] { animation: overlay-arrive var(--motion-control) var(--motion-ease); }
+  .motion-modal::backdrop { animation: panel-arrive var(--motion-fast) ease-out; }
+  .motion-drawer { transition: transform var(--motion-enter) var(--motion-ease); }
+  .motion-scrim { transition: opacity var(--motion-control) ease-out; }
+  .motion-skeleton::after { animation: skeleton-sweep 1200ms ease-in-out 3; }
+  @keyframes page-arrive { from { opacity: .6; } to { opacity: 1; } }
+  @keyframes panel-arrive { from { opacity: .8; } to { opacity: 1; } }
+  @keyframes overlay-arrive { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes skeleton-sweep { 0% { opacity: 0; transform: translateX(-100%); } 20%,80% { opacity: 1; } 100% { opacity: 0; transform: translateX(100%); } }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .terminal-content .motion-panel { transition: border-color var(--motion-control), box-shadow var(--motion-control); }
+  .terminal-content .motion-panel:hover { border-color: #3b4a61; box-shadow: 0 8px 28px #0002, inset 0 1px 0 #ffffff06; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --motion-fast: 0ms; --motion-control: 0ms; --motion-enter: 0ms; }
+  .motion-panel, .motion-popover, .motion-modal, .motion-modal::backdrop, .motion-drawer, .motion-scrim,
+  .motion-popover *, .motion-modal *, .motion-skeleton::after { animation: none !important; transition: none !important; }
+  .motion-skeleton::after { opacity: 0; }
+}

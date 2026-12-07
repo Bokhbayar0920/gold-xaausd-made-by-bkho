@@ -11,7 +11,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 <!-- BEGIN:project-memory -->
 ## Project memory (shared with Claude Code and Codex)
 
-Scope: XAUUSD offline historical research and educational paper simulation. No live trading, signals or deployment.
+Scope (see `docs/MAIN_GOAL.md`):
+- Live forward signal display and alerts: the live engine (`lib/signal/live/`, `docs/STRATEGY_RULES.md`) on the dashboard and in Telegram / FCM alerts, each locked setup once. Untested for edge; never automated order execution.
+- XAUUSD offline historical research and educational paper simulation, with research integrity intact: never edit the hash-pinned files in `research/src/dataset.mts` SOURCE_FILES (e.g. `lib/server/mt5.ts`, `lib/signal/setups/*`, `lib/alerts.ts`); build beside them.
+- No deployment unless asked.
 
 Read first, in order: `docs/INDEX.md` (map), then `docs/MAIN_GOAL.md`, `docs/PROJECT_STATE.md`, `docs/NEXT_TASK.md`, `docs/AI_HANDOFF.md`.
 

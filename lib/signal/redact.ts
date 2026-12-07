@@ -27,10 +27,19 @@ const info = <T extends { levels: unknown; confidence?: Confidence }>({ levels: 
  */
 export function toPreview(signal: FullSignal): PreviewSignal {
   // dataNote (why the backup data is used: bridge errors) is for signed-in users only.
-  const { setups, dataNote: _note, ...rest } = signal;
+  const { setups, dataNote: _note, live, ...rest } = signal;
   return {
     ...rest,
     access: "preview",
+    // Live engine: the call, type, chart, score and alignment stay; levels and the level-bearing reasons go.
+    ...(live
+      ? {
+          live: {
+            spread: live.spread,
+            setups: live.setups.map(({ id, tf, direction, setupType, confidence, mtfAlignment, triggeredAt, reasoning }) => ({ id, tf, direction, setupType, confidence, mtfAlignment, triggeredAt, ...(direction === "WAIT" ? { reasoning } : {}) })),
+          },
+        }
+      : {}),
     // The call, pattern and timeframe stay; entry, stop and target go (for every running setup).
     // Pending setups keep what and when; the entry zone, stop, target and touch price go.
     // Range mode: the range's touches and width stay, its support and resistance prices go.

@@ -19,3 +19,8 @@ export async function dispatchWatchAlert(entry, source) {
   sent.push({ kind: "watch", setup: structuredClone(entry), source });
   return { status: "sent", recipients: 1 };
 }
+
+export async function dispatchLiveAlert(alert, source) {
+  sent.push({ kind: "live", setup: structuredClone(alert), source });
+  return { status: "sent", recipients: 1 };
+}

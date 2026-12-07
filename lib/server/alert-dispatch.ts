@@ -17,6 +17,7 @@
  */
 import "server-only";
 import { ALERT_TITLE, alertBody, telegramMessage } from "../alerts";
+import { liveAlertBody, liveTelegramMessage, type LiveAlert } from "../live-alerts";
 import type { Lang } from "../i18n/dictionary";
 import type { ActiveSetup } from "../signal/setups/types";
 import { allowedUserIds, pool } from "./alert-access";
@@ -81,6 +82,20 @@ export function dispatchSetupAlert(setup: ActiveSetup, source: "dashboard" | "cr
       payload: setup,
       telegram: (lang) => telegramMessage(setup, lang),
       push: { title: ALERT_TITLE, body: alertBody(setup), tag: setup.id },
+    },
+    source,
+  );
+}
+
+/** A live-engine setup (lib/signal/live): claimed once per lock id (tf:type:side:barTime) in alert_log. */
+export function dispatchLiveAlert(a: LiveAlert, source: "dashboard" | "cron"): Promise<DispatchResult> {
+  return broadcast(
+    {
+      id: a.id,
+      side: a.side,
+      payload: { engine: "live", ...a },
+      telegram: (lang) => liveTelegramMessage(a, lang),
+      push: { title: ALERT_TITLE, body: liveAlertBody(a), tag: a.id },
     },
     source,
   );

@@ -9,7 +9,8 @@
  * call" sections) is written by the server in English and isn't covered.
  */
 import type { SetupPattern } from "../signal/setups/types";
-import { fmtLevel, fmtSigned, fmtUsd } from "@/lib/format";
+import { fmtLevel, fmtSigned, fmtUsd, fmtUtcTime } from "@/lib/format";
+import type { NoTradeKind, ScanTrigger } from "@/lib/signal/live/scanner";
 import type { LateStatus } from "@/lib/position-calculator";
 import type { PlanStatus } from "@/lib/risk";
 import type { TradingMode } from "@/lib/signal/modes";
@@ -540,6 +541,92 @@ const en = {
   dataSource: {
     backup:
       "Backup data: the MT5 bridge can't be reached, so charts and signals use Yahoo's COMEX futures, about 10 minutes delayed. Setup alerts are paused until MT5 is back.",
+    spread: "Spread",
+    tickAge: (ms: number) => (ms < 1000 ? `${ms} ms ago` : `${(ms / 1000).toFixed(ms < 10_000 ? 1 : 0)} s ago`),
+    stale: "tick is old",
+    delayedNote: "Delayed futures prices, not live spot. No spread, no live setups.",
+  },
+
+  liveSetups: {
+    title: "Live setups · 8 timeframes",
+    matrix: "Timeframe matrix",
+    score: "Setup Score",
+    scoreHint: "A checklist score (points per condition met), not a win rate.",
+    locked: "Locked",
+    lockedHint: "Entry, stop and target are fixed from the trigger bar's close and do not move.",
+    entry: "Entry",
+    stopLoss: "Stop loss",
+    takeProfit: "Take profit",
+    invalidation: "Invalidation",
+    invalidationHint: "A close beyond this level ends the setup.",
+    rr: "R:R",
+    mtf: "Higher-chart bias",
+    aligned: "aligned",
+    against: "not aligned",
+    adx: "ADX",
+    structure: "Structure",
+    waiting: "Waiting",
+    why: "Why it waits",
+    none: "No locked setup on this chart.",
+    pick: (tf: string) => `Show ${tf} on the chart`,
+    types: { "trend-pullback": "Trend pullback", "compression-breakout": "Compression breakout", "liquidity-sweep": "Liquidity sweep" },
+    trend: { up: "up", down: "down", none: "none" },
+    freeLevels: "Sign in with Premium to see entry, stop and target.",
+    backup: "Live setups need real-time MT5 data.",
+    untested: "Rules are untested for edge: treat every call as a hypothesis, not advice.",
+  },
+  scan: {
+    title: "Scan Trade Setup",
+    sub: "Арилжаа шинжлэх",
+    intro: "Runs the live rules over all 8 charts once and picks the single best opportunity. Display only: never an order.",
+    button: "Scan now",
+    rescan: "Scan again",
+    scanning: "Scanning 8 charts…",
+    status: { ENTER_NOW: "ENTER NOW", UPCOMING_SETUP: "UPCOMING", NO_TRADE: "NO TRADE" } as Record<"ENTER_NOW" | "UPCOMING_SETUP" | "NO_TRADE", string>,
+    statusHint: {
+      ENTER_NOW: "A locked setup triggered on a closed bar; its levels no longer move.",
+      UPCOMING_SETUP: "No trigger yet. The plan below applies only if the exact candle close happens.",
+      NO_TRADE: "Nothing qualifies under the rules. Staying flat is the trade.",
+    } as Record<"ENTER_NOW" | "UPCOMING_SETUP" | "NO_TRADE", string>,
+    timeframe: "Timeframe",
+    direction: "Direction",
+    rule: "Book setup",
+    whenTitle: "When to enter?",
+    when: (w: ScanTrigger) => {
+      const at = fmtUtcTime(w.closeBy);
+      const p = L(w.price);
+      if (w.kind === "triggered") return `Triggered on the ${w.tf} close at ${at}. Enter near ${p}: stop and target are locked and do not move.`;
+      if (w.kind === "sweep-reclaim")
+        return `Wait for price to trade ${w.side === "above" ? "below" : "above"} ${p}, then a ${w.tf} candle to close back ${w.side} ${p} (first chance: the ${at} close).`;
+      return `Only after a ${w.tf} candle closes ${w.side} ${p} (first chance: the ${at} close). No close ${w.side} ${p}, no trade.`;
+    },
+    trigger: "Trigger close",
+    zone: "Setup zone",
+    projected: "Projected levels: they lock only when the trigger candle closes, and may differ slightly.",
+    copy: (label: string) => `Copy ${label}`,
+    copied: "Copied",
+    copyAll: "Copy for MT5",
+    copyFailed: "Couldn't copy: select the number instead.",
+    reasoning: "Why",
+    noTrade: {
+      chop: "Sideways / choppy: the higher charts are not trending (ADX < 20 or the 20/50 EMAs are mixed).",
+      spread: "The spread is too wide for the risk: liquidity is thin.",
+      news: "Inside a high-impact news window.",
+      session: "Quiet Asian session: the short charts stay flat.",
+      data: "Live MT5 broker data is unavailable: the delayed futures backup is never scanned for trades.",
+      "no-zone": "There is a trend, but price is in no setup zone yet.",
+      late: "The locked setups already ran: entering now would break the 1:2 reward-to-risk.",
+    } as Record<NoTradeKind, string>,
+    watching: "Breakout levels being watched",
+    watch: (tf: string, edge: "high" | "low", bars: number) => `${tf} ${bars}-bar ${edge}`,
+    perTf: "Every chart",
+    scannedAt: (iso: string) => `Scanned ${fmtUtcTime(iso)}`,
+    previewOnChart: "The dashed lines on the chart are the projected plan.",
+    showOnChart: "Show on chart",
+    freeLevels: "Exact entry, stop, target and trigger price are Premium.",
+    error: "The scan failed. Try again in a minute.",
+    tooMany: "Too many scans in a minute: wait a moment.",
+    untested: "Rules untested for edge. Setup Score is a checklist score, not a win rate.",
   },
 
   styles: {
@@ -1793,6 +1880,93 @@ const mn: Dict = {
   dataSource: {
     backup:
       "Нөөц өгөгдөл: MT5 гүүрт холбогдож чадахгүй байгаа тул график ба дохио Yahoo-ийн COMEX фьючерсээр, ойролцоогоор 10 минут хоцорч ажиллаж байна. MT5 сэргэх хүртэл загварын анхааруулга түр зогсоно.",
+    spread: "Спрэд",
+    tickAge: (ms: number) => (ms < 1000 ? `${ms} мс өмнө` : `${(ms / 1000).toFixed(ms < 10_000 ? 1 : 0)} с өмнө`),
+    stale: "үнэ хуучирсан",
+    delayedNote: "Хоцролттой фьючерсийн үнэ, бодит spot биш. Спрэд, шууд дохио байхгүй.",
+  },
+
+  liveSetups: {
+    title: "Шууд дохио · 8 timeframe",
+    matrix: "Timeframe-ийн матриц",
+    score: "Setup оноо",
+    scoreHint: "Нөхцөл бүрийн шалгах жагсаалтын оноо, хожих магадлал биш.",
+    locked: "Түгжээтэй",
+    lockedHint: "Орох, стоп, зорилт нь триггер лаа хаагдсан үеэс тогтсон, хөдлөхгүй.",
+    entry: "Орох үнэ",
+    stopLoss: "Стоп",
+    takeProfit: "Ашгийн зорилт",
+    invalidation: "Хүчингүй болох түвшин",
+    invalidationHint: "Энэ түвшнээс цааш хаагдвал дохио дуусна.",
+    rr: "R:R",
+    mtf: "Дээд графикийн чиглэл",
+    aligned: "нийцсэн",
+    against: "нийцээгүй",
+    adx: "ADX",
+    structure: "Бүтэц",
+    waiting: "Хүлээх",
+    why: "Яагаад хүлээж байна",
+    none: "Энэ график дээр түгжигдсэн дохио алга.",
+    pick: (tf: string) => `${tf}-г графикт харуулах`,
+    types: { "trend-pullback": "Чиглэлийн эргэлт (pullback)", "compression-breakout": "Шахалтаас задрал", "liquidity-sweep": "Ликвидитийн цуглуулалт" },
+    trend: { up: "өсөх", down: "буурах", none: "тодорхойгүй" },
+    freeLevels: "Орох, стоп, зорилтыг Premium эрхээр харна.",
+    backup: "Шууд дохио нь бодит цагийн MT5 өгөгдөл шаардана.",
+    untested: "Дүрмүүд давуу тал нь шалгагдаагүй: дохио бүрийг таамаглал гэж үз, зөвлөгөө биш.",
+  },
+  scan: {
+    title: "Арилжаа шинжлэх",
+    sub: "Scan Trade Setup",
+    intro: "Шууд дүрмүүдийг 8 график дээр нэг удаа ажиллуулж, хамгийн сайн нэг боломжийг сонгоно. Зөвхөн харуулна: захиалга хэзээ ч өгөхгүй.",
+    button: "Шинжлэх",
+    rescan: "Дахин шинжлэх",
+    scanning: "8 графикийг шинжилж байна…",
+    status: { ENTER_NOW: "ОДОО ОРОХ", UPCOMING_SETUP: "УДАХГҮЙ ОРОХ", NO_TRADE: "АРИЛЖААГҮЙ" },
+    statusHint: {
+      ENTER_NOW: "Хаагдсан лаан дээр түгжигдсэн дохио. Түвшнүүд нь дахин хөдлөхгүй.",
+      UPCOMING_SETUP: "Триггер хараахан болоогүй. Доорх төлөвлөгөө зөвхөн яг тэр лаа хаагдвал хүчинтэй.",
+      NO_TRADE: "Дүрмийн дагуу тохирох боломж алга. Арилжаа хийхгүй байх нь зөв шийдвэр.",
+    },
+    timeframe: "Timeframe",
+    direction: "Чиглэл",
+    rule: "Номын setup",
+    whenTitle: "Хэзээ орох вэ?",
+    when: (w: ScanTrigger) => {
+      const at = fmtUtcTime(w.closeBy);
+      const p = L(w.price);
+      const dir = w.side === "above" ? "дээш" : "доош";
+      if (w.kind === "triggered") return `${w.tf} лаа ${at}-д хаагдаж триггер болсон. ${p} орчимд ор: стоп, зорилт түгжээтэй, хөдлөхгүй.`;
+      if (w.kind === "sweep-reclaim")
+        return `Үнэ ${p}-ээс ${w.side === "above" ? "доош" : "дээш"} гарч, дараа нь ${w.tf} лаа буцаад ${p}-ээс ${dir} хаагдахыг хүлээ (хамгийн эрт: ${at}-ийн хаалт).`;
+      return `${w.tf} лаа ${p}-ээс ${dir} хаагдсаны дараа л ор (хамгийн эрт: ${at}-ийн хаалт). ${dir} хаагдахгүй бол арилжаа хийхгүй.`;
+    },
+    trigger: "Триггер хаалт",
+    zone: "Setup бүс",
+    projected: "Төсөөлсөн түвшин: триггер лаа хаагдахад л түгжигдэх бөгөөд бага зэрэг өөр байж болно.",
+    copy: (label: string) => `${label} хуулах`,
+    copied: "Хуулагдлаа",
+    copyAll: "MT5-д хуулах",
+    copyFailed: "Хуулж чадсангүй: тоог гараар сонгоно уу.",
+    reasoning: "Шалтгаан",
+    noTrade: {
+      chop: "Хажуу тийш / савлагаатай зах: дээд графикууд чиглэлгүй (ADX < 20 эсвэл 20/50 EMA холилдсон).",
+      spread: "Спред эрсдэлд хэт өргөн: ликвидити сул байна.",
+      news: "Өндөр нөлөөтэй мэдээний цонхонд байна.",
+      session: "Азийн нам гүм цаг: богино графикууд арилжаа хийхгүй.",
+      data: "MT5 брокерын шууд өгөгдөл алга: хоцролттой фьючерс нөөц өгөгдлөөр арилжаа хайхгүй.",
+      "no-zone": "Чиглэл байгаа ч үнэ setup бүсэд хараахан ороогүй.",
+      late: "Түгжигдсэн дохио аль хэдийн явсан: одоо орвол 1:2 харьцаа алдагдана.",
+    },
+    watching: "Ажиглаж буй задралын түвшин",
+    watch: (tf: string, edge: "high" | "low", bars: number) => `${tf} ${bars} лааны ${edge === "high" ? "дээд" : "доод"}`,
+    perTf: "График бүрээр",
+    scannedAt: (iso: string) => `Шинжилсэн: ${fmtUtcTime(iso)}`,
+    previewOnChart: "График дээрх тасархай шугамууд нь төсөөлсөн төлөвлөгөө.",
+    showOnChart: "Графикт харуулах",
+    freeLevels: "Орох, стоп, зорилт, триггер үнийг Premium эрхээр харна.",
+    error: "Шинжилгээ амжилтгүй. Нэг минутын дараа дахин оролдоно уу.",
+    tooMany: "Нэг минутад хэт олон шинжилгээ: түр хүлээнэ үү.",
+    untested: "Дүрмүүд давуу тал нь шалгагдаагүй. Setup оноо нь шалгах жагсаалтын оноо, хожих магадлал биш.",
   },
 
   styles: {

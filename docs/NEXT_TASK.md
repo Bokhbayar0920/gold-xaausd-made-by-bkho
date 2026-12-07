@@ -1,10 +1,18 @@
 # Next task
 
+Codex: validate the scan (`lib/signal/live/scanner.ts`, `/api/signal/scan`, `ScanPanel`): ENTER_NOW only from locked engine setups (R:R >= 2, not late), UPCOMING never locks or alerts and its projected R:R >= 2, NO_TRADE on chop / spread / news / session / backup data, Free payload carries no price; legacy cards gone; then a browser check of the dashboard in EN and MN. Still not authorized: deployment, simulation/backtest of live or scanner rules, track-record migration.
+
+Codex: validate the live dashboard and alert wiring: badge never labels Yahoo as live; matrix/card/chart lines follow the selected timeframe and clear on WAIT; alerts only from `lib/signal/live` with RR>=2, once per lock id (cron + owner dispatch, `alert_log` claim); Free preview has no levels. Then a browser check of the dashboard. Still not authorized: deployment, simulation/backtest of the live rules, migrating the public track record table.
+
+Codex: independently validate the live setup engine (`lib/signal/live/`, `lib/data-source.ts`, `lib/server/live-quote.ts`, quote/candles/signal wiring, `tests/live-*.test.mts`). Check no repaint (closed bars only), lock behavior, RR>=2 on rounded levels, WAIT on chop/high spread, free-tier redaction of `live`. Not authorized yet: alerts/track record from the live engine, deployment, or any simulation; an out-of-sample evaluation would need a predeclared protocol first.
+
 Unified dashboard presentation verified locally. No new feature or research phase approved. Full accessibility/device testing, runtime reduced-motion emulation, paid states and forced error scenarios remain unverified. Preserve all existing source/research safeguards; no deployment authorized.
 
 Dashboard chart presentation verified; no new research phase. Native fullscreen success on a supporting standalone browser, forced network/empty states and broader device testing remain unverified. No deployment authorized; preserve all research restrictions.
 
 Presentation redesign verified locally; no additional phase started. Preserve all existing data-admission and reserve restrictions. Device performance, full accessibility testing and runtime unavailable-artifact simulation were not completed in this visual task. No deployment authorized.
+
+Phase 18.1 fictional educational simulation is complete; no later task is approved. Its gross/net sign change, wider small-sample intervals and order-dependent drawdown are arithmetic on invented cards, not XAUUSD or predictive evidence. Preserve the blocked independent-source admission and EXPOSED reserve exclusion. No commit, push or deploy authorized here.
 
 Applied reasoning and Phases 14.1–15.1 are checkpointed. No matched-input gain or regression was demonstrated. Independent-data admission remains BLOCKED; preserve the EXPOSED reserve and all source limits. No later task approved.
 

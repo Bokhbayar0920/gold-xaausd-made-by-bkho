@@ -3,18 +3,19 @@ Gold Desk MT5 data bridge: live market data from the MetaTrader 5 terminal on th
 the Gold Desk website (charts, signals, live price). DATA ONLY: it has no way to place, change or
 close orders.
 
-    GET /api/health    no token: {"ok": true}, for uptime checks
+    GET /health       no token: terminal, detected symbol, quote freshness, server timestamp
+    GET /api/health    alias for /health, including legacy {"ok": true}
     GET /api/status    terminal and broker state, the symbol, the learned server-UTC offset
     GET /api/tick      live bid, ask and spread of MT5_SYMBOL
     GET /api/candles   ?tf=M1|M5|M15|M30|H1|H4|D1|W1&count=1..5000: the last bars, oldest first,
                        times in UTC seconds; the last one is still forming
 
 Safety
-  - Every request but /api/health needs "Authorization: Bearer <BRIDGE_TOKEN>" (compared in
+  - Every request but /health and /api/health needs "Authorization: Bearer <BRIDGE_TOKEN>" (compared in
     constant time). No CORS: web pages can't call it, only the Gold Desk server does.
   - Listens on 127.0.0.1 unless BRIDGE_HOST says otherwise, and then only with TLS
     (BRIDGE_SSL_CERTFILE / BRIDGE_SSL_KEYFILE). Reach it from the internet through a tunnel
-    (ngrok, Cloudflare Tunnel): no inbound port has to be opened.
+    (Cloudflare Tunnel): no inbound port has to be opened.
   - No docs or OpenAPI routes. MetaTrader5 calls are serialized (the package isn't thread-safe).
 
 Broker time: MT5 stamps prices in the broker's server time (often UTC+2, UTC+3 in summer). The
@@ -28,6 +29,7 @@ Run:  python mt5_bridge/main.py     (see mt5_bridge/README.md)
 from __future__ import annotations
 
 import hmac
+import math
 import os
 import sys
 import threading
@@ -68,6 +70,14 @@ SSL_KEYFILE = os.environ.get("BRIDGE_SSL_KEYFILE", "").strip() or None
 LOOPBACK = {"127.0.0.1", "::1", "localhost"}
 MT5_PATH = os.environ.get("MT5_PATH") or None  # optional: path to terminal64.exe
 MAX_BARS = 5000
+TICK_CACHE_SECONDS = 0.1
+CANDLE_CACHE_SECONDS = 1.0
+ERROR_CACHE_SECONDS = 1.0
+MT5_CONNECT_TIMEOUT_MS = 2000
+_detected_symbol: Optional[str] = None
+_quote_cache: Optional[tuple[float, dict]] = None
+# One bounded entry per MT5 timeframe; count variations share the largest fetched window.
+_candle_cache: dict[str, dict] = {}
 
 TIMEFRAMES = {
     "M1": mt5.TIMEFRAME_M1,
@@ -79,6 +89,10 @@ TIMEFRAMES = {
     "D1": mt5.TIMEFRAME_D1,
     "W1": mt5.TIMEFRAME_W1,
 }
+TIMEFRAME_ALIASES = dict(zip(
+    ("1M", "5M", "15M", "30M", "1H", "4H", "1D", "1W"), TIMEFRAMES
+))
+TF_PATTERN = "^(M1|M5|M15|M30|H1|H4|D1|W1|1m|5m|15m|30m|1h|4h|1D|1W)$"
 
 _lock = threading.RLock()
 
@@ -147,22 +161,37 @@ def fail(status: int, code: str, message: str) -> HTTPException:
 
 
 def connect() -> None:
-    """Attach to the running terminal, re-initializing if the link dropped."""
+    """Attach to the terminal (the startup script first checks that MT5 is running)."""
     if mt5.terminal_info() is not None:
         return
-    kwargs = {"path": MT5_PATH} if MT5_PATH else {}
-    if not mt5.initialize(**kwargs):
+    # Bound cold/disconnected probes instead of the SDK's default 60-second wait.
+    args = (MT5_PATH,) if MT5_PATH else ()
+    if not mt5.initialize(*args, timeout=MT5_CONNECT_TIMEOUT_MS):
         code, msg = mt5.last_error()
-        raise fail(503, "TERMINAL_UNAVAILABLE", f"Can't reach the MT5 terminal ({code}: {msg}). Is it open and logged in?")
+        raise fail(503, "TERMINAL_UNAVAILABLE", f"MetaTrader 5 is not open or not logged in ({code}: {msg}). Open terminal64.exe manually.")
 
 
 def symbol_ready():
-    """symbol_info for SYMBOL, made visible in Market Watch so it has ticks and history."""
-    info = mt5.symbol_info(SYMBOL)
+    """Prefer the configured symbol, then exact XAUUSD, then a deterministic suffix match."""
+    global _detected_symbol
+    info = mt5.symbol_info(_detected_symbol or SYMBOL)
     if info is None:
-        raise fail(404, "SYMBOL_NOT_FOUND", f"Your broker doesn't list {SYMBOL} (set MT5_SYMBOL to its exact name).")
-    if not info.visible and not mt5.symbol_select(SYMBOL, True):
-        raise fail(503, "SYMBOL_NOT_SELECTED", f"Couldn't add {SYMBOL} to Market Watch.")
+        info = mt5.symbol_info(SYMBOL) if _detected_symbol else None
+    if info is None:
+        candidates = mt5.symbols_get(group="*XAUUSD*") or ()
+        candidates = sorted(
+            (item for item in candidates if item.name.upper().startswith("XAUUSD")),
+            key=lambda item: (item.name.upper() != "XAUUSD", len(item.name), item.name),
+        )
+        info = candidates[0] if candidates else None
+    if info is None:
+        _detected_symbol = None
+        raise fail(404, "SYMBOL_NOT_FOUND", "No XAUUSD symbol found. Set MT5_SYMBOL to your broker's exact gold symbol.")
+    if not info.visible and not mt5.symbol_select(info.name, True):
+        raise fail(503, "SYMBOL_NOT_SELECTED", f"Couldn't add {info.name} to Market Watch.")
+    if _detected_symbol != info.name:
+        _candle_cache.clear()
+    _detected_symbol = info.name
     return info
 
 
@@ -170,16 +199,51 @@ def iso(ts: float) -> str:
     return datetime.fromtimestamp(ts, tz=timezone.utc).isoformat()
 
 
+def quote_snapshot() -> dict:
+    """Shared single-flight snapshot for health, tick and candles. Caller holds _lock."""
+    global _quote_cache
+    now = time.monotonic()
+    if _quote_cache is not None and now < _quote_cache[0]:
+        return _quote_cache[1]
+    snapshot = {"connected": False, "symbol": None, "info": None, "tick": None,
+                "offset": _server_offset, "error": None}
+    try:
+        connect()
+        terminal = mt5.terminal_info()
+        snapshot["connected"] = bool(terminal and terminal.connected)
+        if not snapshot["connected"]:
+            raise fail(503, "TERMINAL_DISCONNECTED", "MetaTrader 5 is not connected to its broker.")
+        info = symbol_ready()
+        snapshot.update(symbol=info.name, info=info)
+        t = mt5.symbol_info_tick(info.name)
+        if t is None or not all(math.isfinite(value) for value in (t.bid, t.ask, t.time_msc)) or t.bid <= 0 or t.ask <= 0 or t.ask < t.bid:
+            raise fail(503, "NO_PRICE", f"No live price for {info.name} yet (market closed, or still loading).")
+        snapshot.update(tick=t, offset=server_offset(t.time_msc))
+    except HTTPException as exc:
+        snapshot["error"] = exc
+    except Exception:
+        snapshot["error"] = fail(503, "TERMINAL_UNAVAILABLE", "MetaTrader 5 is unavailable; open the terminal and log in.")
+    if snapshot["error"] is not None:
+        _candle_cache.clear()
+    ttl = ERROR_CACHE_SECONDS if snapshot["error"] is not None else TICK_CACHE_SECONDS
+    _quote_cache = (time.monotonic() + ttl, snapshot)
+    return snapshot
+
+
+def checked_quote(require_price: bool = True) -> dict:
+    snapshot = quote_snapshot()
+    error = snapshot["error"]
+    if error is not None and (require_price or error.detail["code"] != "NO_PRICE"):
+        raise error
+    return snapshot
+
+
 def _sample_ticks(stop: threading.Event) -> None:
     """Background: read the tick every 15 s so the offset is learned while the market is open."""
     while not stop.wait(15):
         with _lock:
             try:
-                connect()
-                symbol_ready()
-                tick = mt5.symbol_info_tick(SYMBOL)
-                if tick is not None:
-                    server_offset(tick.time_msc)
+                quote_snapshot()
             except Exception:  # the next sample retries; never let the sampler die
                 pass
 
@@ -191,6 +255,7 @@ async def lifespan(_app: FastAPI):
     sampler.start()
     yield
     stop.set()
+    sampler.join(timeout=2)
     with _lock:
         mt5.shutdown()
 
@@ -211,44 +276,55 @@ def require_token(authorization: str = Header(default="")) -> None:
 # ---------------------------------------------------------------------------
 
 
+@app.get("/health")
 @app.get("/api/health")
 def health():
-    return {"ok": True}
+    with _lock:
+        snapshot = quote_snapshot()
+        t, info, offset = snapshot["tick"], snapshot["info"], snapshot["offset"]
+        now = time.time()
+        return {
+            "ok": True,  # Process liveness, retained for existing uptime probes.
+            "mt5Connected": snapshot["connected"],
+            "symbol": snapshot["symbol"],
+            "bid": None if t is None else round(float(t.bid), info.digits),
+            "ask": None if t is None else round(float(t.ask), info.digits),
+            "spread": None if t is None else round(float(t.ask) - float(t.bid), info.digits),
+            "lastTickAgeMs": None if t is None or offset is None else max(0, int(now * 1000 - (t.time_msc - offset * 1000))),
+            "serverTimestamp": iso(now),
+        }
 
 
 @app.get("/api/status", dependencies=[Depends(require_token)])
 def status():
     with _lock:
         try:
-            connect()
-            info = symbol_ready()
+            snapshot = checked_quote(require_price=False)
+            info = snapshot["info"]
         except HTTPException as exc:
             return {"connected": False, "message": exc.detail["message"]}
         terminal, account = mt5.terminal_info(), mt5.account_info()
-        tick = mt5.symbol_info_tick(SYMBOL)
-        offset = server_offset(tick.time_msc) if tick is not None else _server_offset
+        offset = snapshot["offset"]
         return {
             "connected": bool(terminal and terminal.connected),
             "broker": getattr(account, "server", None),
-            "symbol": SYMBOL,
+            "symbol": snapshot["symbol"],
             "digits": info.digits,
             "server_utc_offset_hours": None if offset is None else offset / 3600,
             "quiet_seconds": quiet_seconds(),
         }
 
 
+@app.get("/tick", dependencies=[Depends(require_token)])
 @app.get("/api/tick", dependencies=[Depends(require_token)])
-def tick():
+def tick(tf: str = Query(default="M1", pattern=TF_PATTERN)):
+    # A quote is independent of timeframe; accept all eight names without duplicating the cache.
     with _lock:
-        connect()
-        info = symbol_ready()
-        t = mt5.symbol_info_tick(SYMBOL)
-        if t is None or t.bid <= 0 or t.ask <= 0 or t.ask < t.bid:
-            raise fail(503, "NO_PRICE", f"No live price for {SYMBOL} yet (market closed, or still loading).")
-        offset = server_offset(t.time_msc)
+        snapshot = checked_quote()
+        info, t, offset = snapshot["info"], snapshot["tick"], snapshot["offset"]
         utc = None if offset is None else t.time_msc / 1000 - offset
         return {
-            "symbol": SYMBOL,
+            "symbol": snapshot["symbol"],
             "bid": round(float(t.bid), info.digits),
             "ask": round(float(t.ask), info.digits),
             "spread": round(float(t.ask) - float(t.bid), info.digits),
@@ -260,16 +336,15 @@ def tick():
         }
 
 
+@app.get("/candles", dependencies=[Depends(require_token)])
 @app.get("/api/candles", dependencies=[Depends(require_token)])
 def candles(
-    tf: str = Query(pattern="^(M1|M5|M15|M30|H1|H4|D1|W1)$"),
+    tf: str = Query(pattern=TF_PATTERN),
     count: int = Query(default=500, ge=1, le=MAX_BARS),
 ):
     with _lock:
-        connect()
-        info = symbol_ready()
-        t = mt5.symbol_info_tick(SYMBOL)
-        offset = server_offset(t.time_msc) if t is not None else _server_offset
+        snapshot = checked_quote(require_price=False)
+        info, offset = snapshot["info"], snapshot["offset"]
         if offset is None:
             raise fail(
                 503,
@@ -277,10 +352,25 @@ def candles(
                 "The broker's UTC offset isn't known yet (it's learned from live ticks within a minute of the "
                 "market being open). Set BROKER_UTC_OFFSET_HOURS in mt5_bridge/.env to answer before that.",
             )
-        rates = mt5.copy_rates_from_pos(SYMBOL, TIMEFRAMES[tf], 0, count)
-        if rates is None or len(rates) == 0:
-            code, msg = mt5.last_error()
-            raise fail(503, "NO_DATA", f"No {tf} history for {SYMBOL} ({code}: {msg}).")
+        canonical = TIMEFRAME_ALIASES.get(tf.upper(), tf)
+        cached = _candle_cache.get(canonical)
+        if cached and cached["symbol"] == info.name and cached["offset"] == offset and time.monotonic() < cached["expires"]:
+            if cached.get("error") is not None:
+                raise cached["error"]
+            if count <= cached["count"]:
+                return {"symbol": info.name, "tf": tf, "server_utc_offset_hours": offset / 3600,
+                        "candles": cached["bars"][-count:]}
+        fetch_count = max(count, cached["count"] if cached else 0)
+        try:
+            rates = mt5.copy_rates_from_pos(info.name, TIMEFRAMES[canonical], 0, fetch_count)
+            if rates is None or len(rates) == 0:
+                code, msg = mt5.last_error()
+                raise fail(503, "NO_DATA", f"No {tf} history for {info.name} ({code}: {msg}).")
+        except Exception as exc:
+            error = exc if isinstance(exc, HTTPException) else fail(503, "NO_DATA", f"MT5 history is unavailable for {info.name}.")
+            _candle_cache[canonical] = {"symbol": info.name, "offset": offset, "count": fetch_count,
+                                       "expires": time.monotonic() + ERROR_CACHE_SECONDS, "error": error}
+            raise error
         d = info.digits
         bars = [
             {
@@ -294,7 +384,9 @@ def candles(
             }
             for r in rates
         ]
-        return {"symbol": SYMBOL, "tf": tf, "server_utc_offset_hours": offset / 3600, "candles": bars}
+        _candle_cache[canonical] = {"symbol": info.name, "offset": offset, "count": fetch_count,
+                                   "expires": time.monotonic() + CANDLE_CACHE_SECONDS, "bars": bars}
+        return {"symbol": info.name, "tf": tf, "server_utc_offset_hours": offset / 3600, "candles": bars[-count:]}
 
 
 if __name__ == "__main__":

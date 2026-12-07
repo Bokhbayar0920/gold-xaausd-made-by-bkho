@@ -1,0 +1,7 @@
+# Windows recovery: five steps
+
+1. Open **MetaTrader 5**, log in and check its broker connection. Leave the terminal open.
+2. In the repository folder, install 64-bit Python dependencies with `python -m pip install -r mt5_bridge/requirements.txt`. Install [cloudflared for Windows](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) and ensure `cloudflared --version` works in a new PowerShell window.
+3. Copy `mt5_bridge/.env.example` to `mt5_bridge/.env` if missing. Set a random `BRIDGE_TOKEN` of at least 16 characters. Leave `MT5_SYMBOL=XAUUSD` for suffix auto-detection, or set the exact broker symbol. Never share the token.
+4. Run `powershell -NoProfile -ExecutionPolicy Bypass -File .\mt5_bridge\start_bridge.ps1`. Keep this window open. It checks MT5, starts port **8000**, and prints a free temporary `https://...trycloudflare.com` URL. Copy the new URL to your data client after each restart; send its bearer token on `/tick` and `/candles` requests.
+5. Check `Invoke-RestMethod http://127.0.0.1:8000/health`: expect `mt5Connected: true`, your gold `symbol`, bid/ask/spread and tick age. A null age means the broker UTC offset is still unknown (allow moving ticks for about a minute, or set the verified `BROKER_UTC_OFFSET_HOURS`). If startup fails, read `mt5_bridge/.logs/`, correct the reported prerequisite, then retry. Ctrl+C stops the bridge and tunnel.

@@ -27,3 +27,16 @@ export async function computeBackgroundSetups() {
   bg.multi = { ...structuredClone(noMulti), ...bg.multi };
   return bg;
 }
+
+// The live engine's view (lib/signal/live) for alerts: tests put a LiveSetupState in background.live.
+export async function computeLiveSetups() {
+  const bg = structuredClone(state.background);
+  return { source: bg.source, spread: bg.spread, spot: bg.spot, live: bg.source === "mt5" ? (bg.live ?? null) : null };
+}
+
+// The on-demand scan (lib/signal/live/scanner.ts): tests put a ScanResult in background.scan.
+export async function computeScan() {
+  const bg = structuredClone(state.background);
+  const dataSource = { provider: bg.source, instrumentType: bg.source === "mt5" ? "spot" : "futures_fallback", symbol: "XAUUSD", spread: bg.spread, tickAgeMs: 0, isDelayed: bg.source !== "mt5", updatedAt: new Date(0).toISOString() };
+  return { source: bg.source, scan: bg.scan, dataSource };
+}

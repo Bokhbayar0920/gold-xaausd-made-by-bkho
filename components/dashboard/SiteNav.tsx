@@ -263,7 +263,7 @@ export function SiteNav({
           <div
             aria-hidden
             onClick={() => close(true)}
-            className={cn("absolute inset-0 bg-black/60 transition-opacity duration-200 motion-reduce:transition-none", open ? "opacity-100" : "opacity-0")}
+            className={cn("motion-scrim absolute inset-0 bg-black/60 transition-opacity duration-200 motion-reduce:transition-none", open ? "opacity-100" : "opacity-0")}
           />
           <div
             ref={drawerRef}
@@ -272,7 +272,7 @@ export function SiteNav({
             aria-modal="true"
             aria-labelledby={titleId}
             className={cn(
-              "absolute inset-y-0 right-0 flex w-[min(20rem,85vw)] flex-col border-l border-line bg-panel shadow-2xl transition-transform duration-200 ease-out motion-reduce:transition-none",
+              "motion-drawer absolute inset-y-0 right-0 flex w-[min(20rem,85vw)] flex-col border-l border-line bg-panel shadow-2xl transition-transform duration-200 ease-out motion-reduce:transition-none",
               open ? "translate-x-0" : "translate-x-full",
             )}
             style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}

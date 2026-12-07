@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { deleteFcmToken, fcmClientConfigured, fcmSupported, getFcmToken, onForegroundMessage } from "@/lib/firebase-client";
-import { ALERT_TITLE, MIN_ALERT_RR, alertBody, isFreshTrigger } from "@/lib/alerts";
+import { ALERT_TITLE, MIN_ALERT_RR } from "@/lib/alerts";
+import { isFreshLive, liveAlertBody, type LiveAlert } from "@/lib/live-alerts";
 import type { Lang } from "@/lib/i18n/dictionary";
 import type { NotificationSettings, NotificationSettingsPatch, TelegramLinkResponse } from "@/lib/notifications-api";
-import type { ActiveSetup } from "@/lib/signal/setups/types";
 
-const SENT_KEY = "gold-desk:alerted-setups";
+const SENT_KEY = "gold-desk:alerted-live-setups";
 /** This device's FCM token, so signing out can remove it from the server. */
 const TOKEN_KEY = "gold-desk:fcm-token";
 const TELEGRAM_POLL_MS = 3_000;
@@ -97,8 +97,8 @@ const DISPATCH_RETRIES_MS = [5_000, 20_000, 60_000];
  * retried a few times here. The server sends each setup once, so a retry can't double it;
  * a refusal (4xx) isn't retried.
  */
-function broadcast(api: <T>(path: string, method: string, body?: unknown) => Promise<T>, setup: ActiveSetup, attempt = 0) {
-  api("/api/notifications/dispatch", "POST", { setup }).catch((err: { status?: number }) => {
+function broadcast(api: <T>(path: string, method: string, body?: unknown) => Promise<T>, setup: LiveAlert, attempt = 0) {
+  api("/api/notifications/dispatch", "POST", { id: setup.id }).catch((err: { status?: number }) => {
     const refused = typeof err?.status === "number" && err.status >= 400 && err.status < 500 && err.status !== 429;
     const wait = DISPATCH_RETRIES_MS[attempt];
     if (!refused && wait !== undefined) window.setTimeout(() => broadcast(api, setup, attempt + 1), wait);
@@ -126,21 +126,18 @@ function broadcast(api: <T>(path: string, method: string, body?: unknown) => Pro
  * (isFreshTrigger) doesn't ring either.
  */
 export function useSetupAlerts({
-  current,
-  running = [],
+  setups = [],
   paused = false,
   signedIn,
   signedOut,
   lang,
   getAccessToken,
 }: {
-  /** The verdict's setup (rings first). */
-  current: ActiveSetup | null;
   /**
-   * Every setup running now (the signal's `setups.active`): each new one rings too, also while the
-   * locked one is still open, rather than waiting for it to reach its stop or target.
+   * Every locked live setup now (lib/signal/live, BUY / SELL with R:R >= 2): each new lock id
+   * (tf:type:side:barTime) rings once per device.
    */
-  running?: ActiveSetup[];
+  setups?: LiveAlert[];
   /** Nothing rings (the signal is on the delayed backup data, not the broker's real-time prices). */
   paused?: boolean;
   /** The full signal (with levels) is on screen. */
@@ -363,9 +360,8 @@ export function useSetupAlerts({
     live.current = { enabled: settings?.enabled ?? false, owner: settings?.owner ?? false, api };
   }, [settings?.enabled, settings?.owner, api]);
 
-  // The verdict's setup and every other running one, each once.
-  // Strict Trend setups only: Active / Range setups never ring or broadcast.
-  const candidates = [...(current ? [current] : []), ...running.filter((s) => s.id !== current?.id)].filter((s) => s.pattern !== "range-bounce");
+  // Every locked live setup, each lock id once.
+  const candidates = setups;
   const ids = candidates.map((s) => s.id).join(",");
   const latest = useRef(candidates);
   latest.current = candidates;
@@ -384,10 +380,10 @@ export function useSetupAlerts({
 
       // Reward at least twice the risk, and new (a setup first seen long after it triggered stays quiet).
       // Both engines: Strict Trend and Active / Range setups alike.
-      if (setup.levels.rewardToRisk < MIN_ALERT_RR || !isFreshTrigger(setup, Date.now())) continue;
+      if (setup.rewardToRisk < MIN_ALERT_RR || !isFreshLive(setup, Date.now())) continue;
       const now = live.current;
       if (now.enabled && browserPermission() === "granted") {
-        showNotification(ALERT_TITLE, alertBody(setup), setup.id).catch(() => {
+        showNotification(ALERT_TITLE, liveAlertBody(setup), setup.id).catch(() => {
           // Blocked by the OS or browser: the push and Telegram still go out.
         });
       }

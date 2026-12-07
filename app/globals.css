@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./motion.css";
 
 /*
  * Design tokens.
@@ -106,10 +107,6 @@ body { margin: 0; }
   .terminal-content > main { padding-inline: 0; }
   .terminal-content button { min-height: 44px; }
   .terminal-content .bg-panel { border-radius: 12px; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .terminal-content { animation: terminal-reveal 240ms ease-out; }
-  @keyframes terminal-reveal { from { opacity: .5; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 }
 @media (prefers-reduced-motion: reduce) { .research-shell *, .research-shell *::before, .research-shell *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 

@@ -31,3 +31,7 @@
   .shell:fullscreen, .expanded { padding: 6px; }
 }
 @media (prefers-reduced-motion: reduce) { .timeframe { transition: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .shell:fullscreen .panel, .expanded .panel { animation: chart-expand var(--motion-control) ease-out; }
+  @keyframes chart-expand { from { opacity: .75; } to { opacity: 1; } }
+}

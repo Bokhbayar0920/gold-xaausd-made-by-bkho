@@ -36,6 +36,22 @@ const LEVEL_STRINGS = ["4123.45", "4111.11", "4160.66", "3.02"];
 const NOW = new Date();
 const triggeredAt = new Date(NOW.getTime() - 5 * 60_000).toISOString();
 const SETUP = { id: "1H:flag:long:1764597600", side: "long", tf: "1H", directionTf: "4H", pattern: "flag", triggeredAt, levels: LEVELS };
+/** The live engine's locked setup (lib/signal/live) with the same levels: what alerts are built from. */
+const LIVE = {
+  id: "1H:trend-pullback:long:1764597600", tf: "1H", direction: "BUY", setupType: "trend-pullback", confidence: 75,
+  entry: LEVELS.entry, stopLoss: LEVELS.stopLoss, takeProfit: LEVELS.takeProfit, rewardToRisk: 3.01, invalidationLevel: 4110,
+  keyLevels: [], mtfAlignment: { htf: "4H", htfTrend: "up", htfAdx: 28, htfStructure: "up", ltfTrend: "up", aligned: true }, triggeredAt, reasoning: ["test"],
+};
+
+/** An ENTER_NOW scan result (lib/signal/live/scanner.ts) with the same levels. */
+const SCAN = {
+  status: "ENTER_NOW", scannedAt: NOW.toISOString(), spread: 0.3, timeframe: "1H", direction: "BUY", setupType: "trend-pullback", setupScore: 75,
+  setupId: LIVE.id, triggeredAt, ...LEVELS, rewardToRisk: 3.02, invalidationLevel: 4109.87, triggerPrice: LEVELS.entry, entryZone: null,
+  whenToEnter: { tf: "1H", kind: "triggered", side: "above", price: LEVELS.entry, closeBy: triggeredAt, text: "enter near 4123.45" },
+  mtfAlignment: LIVE.mtfAlignment, reasoning: ["stop beyond 4109.87"], noTradeKind: null, noTradeReason: null,
+  watchLevels: [{ tf: "1H", edge: "high", bars: 20, price: 4188.88 }],
+  perTimeframe: [{ tf: "1H", state: "ENTER_NOW", direction: "BUY", setupType: "trend-pullback", setupScore: 75, kind: null, reason: "close 4123.15 cleared" }],
+};
 
 let ADMIN_EMAIL = "";
 const req = (path: string, init: RequestInit & { token?: string } = {}) => {
@@ -97,7 +113,7 @@ before(async () => {
       spread: 0.3,
     },
   };
-  fake.background = { source: "mt5", spread: 0.3, spot: 4000, states: { day: { status: "active", setup: SETUP, active: [SETUP], pending: [], closed: [], gates: [], spread: 0.3 } }, range: {} };
+  fake.background = { source: "mt5", spread: 0.3, spot: 4000, states: { day: { status: "active", setup: SETUP, active: [SETUP], pending: [], closed: [], gates: [], spread: 0.3 } }, range: {}, live: { spread: 0.3, setups: [LIVE] }, scan: SCAN };
 });
 
 describe("(a) tier gating and caching", () => {
@@ -129,6 +145,22 @@ describe("(a) tier gating and caching", () => {
     assert.equal(body.tier, "premium");
     assert.deepEqual(body.setups.setup.levels, LEVELS);
     assert.ok(isNoStore(res));
+  });
+
+  it("/api/signal/scan: Free and signed out get the state with no price at all; Premium the locked levels", async () => {
+    const { GET } = await route("app/api/signal/scan/route.ts");
+    for (const token of [undefined, "free-user"]) {
+      const res = await GET(req("/api/signal/scan", { token }));
+      const text = await res.text();
+      const body = JSON.parse(text);
+      assert.equal(body.access, "preview");
+      assert.equal(body.status, "ENTER_NOW");
+      for (const v of [...LEVEL_STRINGS, "4109.87", "4188.88", "4123.15"]) assert.ok(!text.includes(v), `${v} leaked`);
+      assert.ok(isNoStore(res));
+    }
+    const body = await (await GET(req("/api/signal/scan", { token: "premium-user" }))).json();
+    assert.equal(body.access, "full");
+    assert.deepEqual([body.entry, body.stopLoss, body.takeProfit], [LEVELS.entry, LEVELS.stopLoss, LEVELS.takeProfit]);
   });
 
   it("every user-specific endpoint answers no-store with Vary: Authorization, Cookie", async () => {
@@ -221,25 +253,27 @@ describe("(b) authentication and authorization", () => {
     assert.equal((await POST(req("/api/telegram/webhook", { method: "POST", body, headers: { "x-telegram-bot-api-secret-token": "w".repeat(31) + "x" } }))).status, 401);
   });
 
-  it("/api/notifications/dispatch: only the owner, and only the server's own running setup goes out", async () => {
+  it("/api/notifications/dispatch: only the owner, and only the server's own locked live setup goes out", async () => {
     const { POST } = await route("app/api/notifications/dispatch/route.ts");
-    const send = (token: string | undefined, setup: unknown) => POST(req("/api/notifications/dispatch", { method: "POST", token, body: JSON.stringify({ setup }) }));
-    assert.equal((await send(undefined, SETUP)).status, 401);
-    assert.equal((await send("premium-user", SETUP)).status, 403);
-    // A made-up setup the server's engine doesn't have: refused, nothing sent.
-    const madeUp = { ...SETUP, id: "15m:flag:short:1764590000", tf: "15m", directionTf: "1H", side: "short", levels: { entry: 4000, stopLoss: 4010, takeProfit: 3970, rewardToRisk: 3 } };
-    assert.equal((await send("owner-user", madeUp)).status, 409);
+    const send = (token: string | undefined, body: unknown) => POST(req("/api/notifications/dispatch", { method: "POST", token, body: JSON.stringify(body) }));
+    assert.equal((await send(undefined, { id: LIVE.id })).status, 401);
+    assert.equal((await send("premium-user", { id: LIVE.id })).status, 403);
+    // Not a lock id (a legacy Strict Trend id, or junk): refused before anything runs.
+    assert.equal((await send("owner-user", { id: SETUP.id })).status, 400);
+    assert.equal((await send("owner-user", { setup: { ...LIVE } })).status, 400);
+    // A well-formed id the server's engine doesn't have: refused, nothing sent.
+    assert.equal((await send("owner-user", { id: "15m:liquidity-sweep:short:1764590000" })).status, 409);
     assert.equal(dispatched.length, 0);
-    // The real id with edited levels: the SERVER's copy is what goes out.
-    const edited = { ...SETUP, levels: { entry: 4123.45, stopLoss: 4000, takeProfit: 4999, rewardToRisk: 9.9 } };
-    assert.equal((await send("owner-user", edited)).status, 200);
+    // The real id, with made-up levels in the body: ignored, the SERVER's copy is what goes out.
+    assert.equal((await send("owner-user", { id: LIVE.id, entry: 1, stopLoss: 0, takeProfit: 99 })).status, 200);
     assert.equal(dispatched.length, 1);
-    assert.deepEqual(dispatched[0].setup.levels, LEVELS);
+    const out = dispatched[0].setup as Record<string, unknown>;
+    assert.deepEqual([out.id, out.entry, out.stopLoss, out.takeProfit], [LIVE.id, LEVELS.entry, LEVELS.stopLoss, LEVELS.takeProfit]);
     // No real-time data: alerts paused.
     const saved = fake.background;
     fake.background = { source: "yahoo", spread: 0.3, spot: null, states: {}, range: {} };
     try {
-      assert.equal((await send("owner-user", SETUP)).status, 503);
+      assert.equal((await send("owner-user", { id: LIVE.id })).status, 503);
     } finally {
       fake.background = saved;
     }

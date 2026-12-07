@@ -1,5 +1,6 @@
 "use client";
 import styles from "./Dashboard.module.css";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 import { KeyRound, LoaderCircle, PlugZap } from "lucide-react";
 import { useI18n } from "@/components/i18n/LanguageProvider";
@@ -87,6 +88,7 @@ export function FeedStatusScreen({ live, history, signal, hasPrice }: FeedStatus
         />
         <h1 className="mt-4 text-base font-semibold text-fg">{title}</h1>
         <div className="mt-2">{body}</div>
+        {Icon === LoaderCircle && <Skeleton />}
       </section>
     </main>
   );

@@ -32,7 +32,7 @@ export function Panel({ id, title, meta, className, bodyClassName, collapsible =
   const showBody = !toggles || open;
 
   return (
-    <section aria-labelledby={id} className={cn("flex min-w-0 flex-col bg-panel", className)}>
+    <section aria-labelledby={id} className={cn("motion-panel flex min-w-0 flex-col bg-panel", className)}>
       <header
         className={cn(
           "flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 pt-3.5 pb-3 sm:px-5",

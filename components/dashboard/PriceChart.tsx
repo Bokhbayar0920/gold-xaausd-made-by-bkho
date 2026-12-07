@@ -30,6 +30,7 @@ import {
   withSessionBars,
   type ChartTimeframe,
 } from "@/lib/candles";
+import type { LiveSetup } from "@/lib/signal/live/types";
 import type { SetupLevels } from "@/lib/signal/setups/types";
 import type { Candle } from "@/lib/types";
 
@@ -65,6 +66,8 @@ const VISIBLE_BARS: Record<ChartTimeframe, number> = {
   "1W": 104,
 };
 
+type LineKey = "tp" | "entry" | "sl" | "inv" | "ptrig" | "ptp" | "psl";
+
 const toBar = (c: Candle) => ({ ...c, time: c.time as UTCTimestamp });
 
 interface PriceChartProps {
@@ -75,6 +78,20 @@ interface PriceChartProps {
   levels: ChartLevels | Pick<SetupLevels, "entry" | "stopLoss" | "takeProfit"> | null;
   /** Where the lines come from, named under the chart when it's the calculator. */
   levelsSource?: "calculator" | "setup" | null;
+  /**
+   * The live engine's answers (lib/signal/live), full tier only. When given, the chart draws the SELECTED
+   * timeframe's locked Entry / SL / TP / Invalidation and nothing when it waits (the calculator's plan
+   * still takes precedence).
+   */
+  liveSetups?: LiveSetup[];
+  /** Controlled timeframe (the live matrix selects it); omitted: the chart keeps its own. */
+  timeframe?: ChartTimeframe;
+  onTimeframeChange?: (tf: ChartTimeframe) => void;
+  /**
+   * An UPCOMING_SETUP from the on-demand scan (full tier): drawn as faint dashed "projected" lines on its
+   * own timeframe only, and only while that chart has no locked setup and the calculator has no plan.
+   */
+  previewPlan?: { tf: ChartTimeframe; triggerPrice: number; stopLoss: number; takeProfit: number } | null;
   /** Shown in the header next to the timeframe selector (the alerts bell). */
   headerExtra?: React.ReactNode;
   /** Why no levels are drawn (signed out, or Wait), shown under the readout. */
@@ -95,7 +112,11 @@ interface PriceChartProps {
 }
 
 export function PriceChart({
-  levels: setup,
+  levels: plannedLevels,
+  liveSetups,
+  timeframe: controlledTf,
+  onTimeframeChange,
+  previewPlan = null,
   levelsSource = null,
   headerExtra,
   levelsNote,
@@ -110,7 +131,12 @@ export function PriceChart({
 }: PriceChartProps) {
   const { t: dict } = useI18n();
   const t = dict.chart;
-  const [timeframe, setTimeframe] = useState<ChartTimeframe>("1H");
+  const [ownTf, setOwnTf] = useState<ChartTimeframe>("1H");
+  const timeframe = controlledTf ?? ownTf;
+  const setTimeframe = (tf: ChartTimeframe) => {
+    setOwnTf(tf);
+    onTimeframeChange?.(tf);
+  };
   const [hovered, setHovered] = useState<Candle | null>(null);
   const [lastBar, setLastBar] = useState<Candle | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
@@ -183,14 +209,24 @@ export function PriceChart({
 
   // The levels as plain numbers. The signal refreshes every few minutes with a new object, and
   // the calculator reports a new one on every edit; the lines only change when a value does.
+  // The selected chart's locked live setup (BUY / SELL only; WAIT draws nothing).
+  const liveSel = liveSetups?.find((l) => l.tf === timeframe && l.direction !== "WAIT" && l.entry !== null) ?? null;
+  const setup: ChartLevels | Pick<SetupLevels, "entry" | "stopLoss" | "takeProfit"> | null =
+    levelsSource === "calculator" ? plannedLevels : liveSetups ? liveSel : plannedLevels;
+  const invalidation = setup === liveSel ? (liveSel?.invalidationLevel ?? null) : null;
   const entry = setup?.entry ?? null;
   const target = setup?.takeProfit ?? null;
   const stop = setup?.stopLoss ?? null;
-  const drawn = [target, entry, stop].filter((v): v is number => v !== null);
+  // The scan's projected plan: its own chart only, never over a locked setup or the calculator's plan.
+  const preview = previewPlan && previewPlan.tf === timeframe && !liveSel && levelsSource !== "calculator" ? previewPlan : null;
+  const pTrig = preview?.triggerPrice ?? null;
+  const pStop = preview?.stopLoss ?? null;
+  const pTarget = preview?.takeProfit ?? null;
+  const drawn = [target, entry, stop, invalidation, pTrig, pStop, pTarget].filter((v): v is number => v !== null);
   /** Latest levels for the autoscale callback, which is set once at chart creation. */
   const levelsRef = useRef<readonly number[]>(drawn);
   /** One price line per level, moved in place (a live entry moves every tick). */
-  const overlaysRef = useRef<Partial<Record<"tp" | "entry" | "sl", IPriceLine>>>({});
+  const overlaysRef = useRef<Partial<Record<LineKey, IPriceLine>>>({});
 
   // Create the chart and crosshair legend once.
   useEffect(() => {
@@ -268,20 +304,25 @@ export function PriceChart({
   useEffect(() => {
     const series = seriesRef.current;
     if (!series) return;
-    levelsRef.current = [target, entry, stop].filter((v): v is number => v !== null);
+    levelsRef.current = [target, entry, stop, invalidation, pTrig, pStop, pTarget].filter((v): v is number => v !== null);
     const lines = overlaysRef.current;
-    const place = (key: "tp" | "entry" | "sl", price: number | null, color: string, title: string, lineWidth: 1 | 2) => {
+    const place = (key: LineKey, price: number | null, color: string, title: string, lineWidth: 1 | 2, style: LineStyle = LineStyle.Dashed) => {
       const existing = lines[key];
       if (price === null) {
         if (existing) series.removePriceLine(existing);
         delete lines[key];
       } else if (existing) existing.applyOptions({ price });
-      else lines[key] = series.createPriceLine({ price, color, title, lineStyle: LineStyle.Dashed, lineWidth, axisLabelVisible: true });
+      else lines[key] = series.createPriceLine({ price, color, title, lineStyle: style, lineWidth, axisLabelVisible: true });
     };
     place("tp", target, C.bull, "TP", 1);
     place("entry", entry, C.entry, "Entry", 2);
     place("sl", stop, C.bear, "SL", 1);
-  }, [entry, target, stop]);
+    place("inv", invalidation, "#ffb020", "Invalidation", 1, LineStyle.Dotted);
+    // Projected (not locked): faint, sparse dashes, titled as such.
+    place("ptrig", pTrig, "rgba(120, 170, 255, 0.75)", "Trigger (proj.)", 1, LineStyle.SparseDotted);
+    place("ptp", pTarget, "rgba(43, 227, 138, 0.55)", "TP (proj.)", 1, LineStyle.LargeDashed);
+    place("psl", pStop, "rgba(255, 92, 92, 0.55)", "SL (proj.)", 1, LineStyle.LargeDashed);
+  }, [entry, target, stop, invalidation, pTrig, pStop, pTarget]);
 
   // Load history when it arrives or the timeframe changes, plus the bars built from live trades since.
   useEffect(() => {
@@ -421,6 +462,12 @@ export function PriceChart({
           <span aria-hidden className="w-4 border-t border-dashed border-bear" />
           {t.legend.stop}
         </li>
+        {liveSetups && (
+          <li className="flex items-center gap-2">
+            <span aria-hidden className="w-4 border-t border-dotted border-risk" />
+            {dict.liveSetups.invalidation}
+          </li>
+        )}
         <li className="flex items-center gap-2">
           <span aria-hidden className="h-3 w-1.5 rounded-[1px] border border-bull" />
           {t.legend.up}
@@ -429,6 +476,12 @@ export function PriceChart({
           <span aria-hidden className="h-3 w-1.5 rounded-[1px] bg-bear" />
           {t.legend.down}
         </li>
+        {preview && (
+          <li className="flex items-center gap-2 text-fg-3">
+            <span aria-hidden className="w-4 border-t border-dashed border-fg-3" />
+            {dict.scan.previewOnChart}
+          </li>
+        )}
         {levelsSource === "calculator" && drawn.length > 0 && (
           <li className="flex items-center gap-2 text-info">
             <Calculator aria-hidden className="size-3.5" />

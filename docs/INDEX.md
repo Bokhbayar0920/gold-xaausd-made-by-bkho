@@ -7,6 +7,7 @@ Start here. Scope: XAUUSD offline historical research and educational paper simu
 - [[PROJECT_STATE]] - current checkpoint
 - [[NEXT_TASK]] - what to do next
 - [[AI_HANDOFF]] - Claude Code / Codex handoff
+- [[STRATEGY_RULES]] - live setup engine rules, sources and evidence status
 
 ## Research reports (read only when relevant)
 - [[phase-01-report]] - production signal engine review
@@ -42,3 +43,5 @@ Applied reasoning: [[applied-reasoning-experiment]] - seven non-trading hypothes
 Phase 14.1: [[phase-14-1-reasoning-process]] - reusable educational evidence and measurement checks validated on synthetic context fixtures only.
 
 Phase 15.1: [[phase-15-1-comparative-reasoning]] - matched-input comparison of prior final judgments and corrected reasoning checks; no measured gain in two reviewed cases.
+
+Phase 18.1: [[phase-18-1-fictional-simulation]] - one fixed, fictional, money-free arithmetic exercise on costs, sequence, sample size and uncertainty.

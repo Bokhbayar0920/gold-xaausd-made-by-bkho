@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The broker's live gold price from /api/quote (the MT5 data bridge), read every 2 seconds while
+ * The broker's live gold price from /api/quote (the MT5 data bridge), read every second while
  * the page is visible. Shaped like the streaming feed (hooks/useLivePrice.ts), so the dashboard
  * shows either: this one while it answers, the streaming feed as the backup.
  *
@@ -16,7 +16,9 @@ import { useEffect, useRef, useState } from "react";
 import type { QuoteResponse } from "@/lib/market-api";
 import type { LivePriceFeed } from "./useLivePrice";
 
-const POLL_MS = 2_000;
+// Once a second: the server keeps a 100 ms copy of the bridge tick (lib/server/live-quote.ts), so faster
+// browser polling would only add load (and the quote rate limit is 150 a minute per client).
+const POLL_MS = 1_000;
 const STALE_MS = 10_000;
 const DOWN_AFTER_FAILURES = 3;
 const BUFFER_MS = 30 * 60_000;

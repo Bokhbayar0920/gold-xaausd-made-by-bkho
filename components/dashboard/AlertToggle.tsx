@@ -170,7 +170,7 @@ export function AlertToggle({ alerts, className }: { alerts: SetupAlerts; classN
             role="dialog"
             aria-label={a.title}
             style={{ left: pos?.left ?? -9999, top: pos?.top ?? -9999, width: WIDTH }}
-            className="fixed z-50 max-h-[calc(100dvh-16px)] overflow-y-auto rounded-md border border-line-strong bg-panel text-left text-xs text-fg shadow-lg shadow-black/40"
+            className="motion-popover fixed z-50 max-h-[calc(100dvh-16px)] overflow-y-auto rounded-md border border-line-strong bg-panel text-left text-xs text-fg shadow-lg shadow-black/40"
           >
             <div className="flex items-center justify-between border-b border-line px-3 py-2">
               <span className="font-medium">{a.title}</span>

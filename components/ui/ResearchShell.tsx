@@ -33,7 +33,7 @@ export function ResearchShell({ children }: { children: React.ReactNode }) {
         </div>
         <ParticleSphere paused={paused} />
       </header>
-      <div id="app-content" tabIndex={-1} className="terminal-content">{children}</div>
+      <div key={path} id="app-content" tabIndex={-1} className="terminal-content">{children}</div>
     </div>
   </div>;
 }

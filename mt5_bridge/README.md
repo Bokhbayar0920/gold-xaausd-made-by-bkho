@@ -1,65 +1,44 @@
 # MT5 data bridge
 
-Real-time gold prices for Gold Desk, straight from your broker's MetaTrader 5: candles (M1 to W1),
-bid, ask and spread. The website's charts, setups (entry, stop and target priced with the live
-spread) and alerts run on this data. **Data only:** the bridge has no way to place, change or close
-orders.
+Data-only bridge to a local Windows MetaTrader 5 terminal. It cannot place, change or close orders. Signal strategy logic lives outside this folder and is unchanged.
 
-While the bridge can't be reached (PC off, tunnel down), the site keeps working on a backup:
-Yahoo Finance's COMEX futures, about 10 minutes delayed, clearly labelled, with setup alerts
-paused until the bridge is back.
+Start with the [five-step Windows recovery checklist](RECOVERY.md).
 
-## What it serves
+## Endpoints on port 8000
 
-| Route | Token | Answer |
+| Route (legacy alias) | Bearer token | Result |
 |---|---|---|
-| `GET /api/health` | no | `{"ok": true}`, for uptime checks |
-| `GET /api/status` | yes | terminal connected, broker server, symbol, learned UTC offset |
-| `GET /api/tick` | yes | `bid`, `ask`, `spread`, `time` (UTC), `quiet_seconds` |
-| `GET /api/candles?tf=M1&count=500` | yes | the last bars, oldest first, UTC seconds (the last one is still forming); `tf` is M1, M5, M15, M30, H1, H4, D1 or W1; `count` 1 to 5000 |
+| `/health` (`/api/health`) | No | `ok` (process liveness), `mt5Connected`, detected `symbol`, `bid`, `ask`, `spread`, `lastTickAgeMs`, `serverTimestamp` (UTC ISO 8601) |
+| `/api/status` | Yes | Connection, broker, symbol, precision and broker UTC offset |
+| `/tick?tf=1m` (`/api/tick`) | Yes | Bid, ask, price-unit spread and UTC quote time. Optional `tf` defaults to M1; quotes are shared across timeframes. |
+| `/candles?tf=1m&count=500` (`/api/candles`) | Yes | Oldest-first OHLC, UTC seconds, requested `tf`; final bar still forming. Count: 1?5000. |
 
-The token goes in `Authorization: Bearer <BRIDGE_TOKEN>`.
+Send `Authorization: Bearer <BRIDGE_TOKEN>` on protected routes. Both route spellings accept `1m, 5m, 15m, 30m, 1h, 4h, 1D, 1W` and legacy `M1, M5, M15, M30, H1, H4, D1, W1`. Invalid timeframe/count returns 422; missing or wrong token returns 401.
 
-## Set it up (Windows, next to MetaTrader 5)
+Symbol selection prefers `MT5_SYMBOL` (default XAUUSD), then exact XAUUSD, then a deterministic XAUUSD suffix match such as XAUUSDm or XAUUSD.a. If several contracts exist, set the exact broker name. Selection is retained while available and made visible in Market Watch.
 
-The bridge must run on the same machine as the MT5 terminal: the `MetaTrader5` Python package only
-talks to a local terminal. A small Windows VPS keeps it up around the clock; your own PC works
-while it's on.
+Health returns HTTP 200 even when MT5 is unavailable: inspect `mt5Connected`, not just `ok`. Unavailable quotes and unknown symbol are null. Tick age is null until both a quote and broker UTC offset are known; an old cached broker tick keeps its original age. Public health contains quote data but no account details. Data routes return structured 503 errors when disconnected; tick requests also require a valid quote. Candles and status can still answer without a quote if connected and the required metadata/offset is known.
 
-1. Install [Python 3.11+](https://www.python.org/downloads/) (tick "Add to PATH"), then in this
-   folder's parent:
-   ```powershell
-   pip install -r mt5_bridge/requirements.txt
-   ```
-2. Open MetaTrader 5 and log in. Find your broker's gold symbol in Market Watch (e.g. `XAUUSD`).
-3. Copy `mt5_bridge/.env.example` to `mt5_bridge/.env` and fill in:
-   - `BRIDGE_TOKEN`: a long random secret (`python -c "import secrets; print(secrets.token_urlsafe(32))"`);
-   - `MT5_SYMBOL`: the symbol from step 2.
-4. A tunnel, so Vercel can reach it without opening a port: create a free
-   [ngrok](https://ngrok.com) account, install ngrok, run `ngrok config add-authtoken <your token>`,
-   and claim your free static domain (Dashboard → Domains). Put it in `.env` as `NGROK_URL`.
-5. Double-click `mt5_bridge/start-bridge.bat`. Two windows open: the bridge and the tunnel.
-6. In Vercel → Project → Settings → Environment Variables (Production), set and redeploy:
-   - `MT5_BRIDGE_URL`: the `NGROK_URL` address;
-   - `MT5_BRIDGE_TOKEN`: the same value as `BRIDGE_TOKEN`;
-   - `MT5_SYMBOL`: the same symbol.
+## Polling and time handling
 
-## Check it
+The shared quote snapshot lasts **100 ms**; candles last **one second**, with at most eight cached windows of up to 5000 bars each. Count variations reuse the largest fetched window, and aliases share entries. MT5 calls and cache misses are serialized so simultaneous polls do not duplicate a fetch. Terminal/quote/history errors are cached for one second to limit retries while disconnected or loading; cold MT5 connection attempts have a two-second timeout. Polling every 100 ms is supported locally; candle freshness is still one second. This is a refresh policy, not a measured latency guarantee.
 
-- `https://<your ngrok address>/api/health` in a browser shows `{"ok":true}`.
-- On the dashboard, the ticker says **Live from your broker (MT5)** with Bid, Ask and Spread, and
-  the chart says **Real-time broker prices**. If it shows the orange **Backup data** note instead,
-  the site can't reach the bridge: check both windows are open and the Vercel variables match.
-- Right after the first start, candles wait up to a minute while the bridge learns the broker's
-  clock offset from live ticks (it's remembered after that). Over a weekend, set
-  `BROKER_UTC_OFFSET_HOURS` instead.
+Existing broker-time conversion is retained: learn an offset only from advancing ticks with agreeing observations at least 30 seconds apart, or set a verified `BROKER_UTC_OFFSET_HOURS`. Candles return `OFFSET_UNKNOWN` until known. The current offset applies to all returned bars; history crossing a broker daylight-saving change can be an hour off. No timestamp-provenance claim is added here.
 
-## Notes
+## Cloudflare launcher
 
-- **Requests:** the site reads the price every ~2 s per open dashboard (shared between visitors
-  through a 1-second cache) and candles every 5 s to 1 min. ngrok's free plan has monthly request
-  limits; on a busy site use a paid tunnel or Cloudflare Tunnel.
-- **Times:** MT5 stamps bars in the broker's server time. The bridge converts them to UTC with the
-  current offset; bars from before the last daylight-saving switch (weeks back) are an hour off.
-- **Rotate the token** if it leaks: new `BRIDGE_TOKEN` in `.env`, same value in Vercel
-  (`MT5_BRIDGE_TOKEN`), restart the bridge, redeploy.
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\mt5_bridge\start_bridge.ps1
+# Optional explicit executables:
+# .\mt5_bridge\start_bridge.ps1 -PythonExe 'C:\Python312\python.exe' -CloudflaredExe 'C:\Tools\cloudflared.exe'
+```
+
+Uses this folder's `.venv\Scripts\python.exe` when present, otherwise Python on PATH. Install dependencies into the same interpreter. The launcher checks the MT5 process (and `MT5_PATH` when configured), dependencies and port ownership, starts Python hidden on `127.0.0.1:8000`, waits for `/health`, then starts `cloudflared tunnel --url http://127.0.0.1:8000 --no-autoupdate` hidden. It prints the URL from `.logs/cloudflared.*.err.log`. Keep the PowerShell session open; Ctrl+C stops its own children. If either child exits, both are stopped and the error identifies its log. It never kills existing listeners or launches MT5 manually.
+
+Cloudflare [Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) are free temporary development tunnels with no account/domain requirement. The public `trycloudflare.com` URL changes each run. They are not a 24/7 availability guarantee; keep any data client's URL in sync. Obtain the executable from [Cloudflare's Windows downloads](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/). A conflicting local cloudflared configuration may prevent Quick Tunnel startup; inspect its error log.
+
+`start-bridge.bat`, `start_bridge_247.bat` and `watchdog.ps1` are compatibility entry points to this session launcher, with no old automatic restart/scheduled-task setup. `status.ps1` reads local health and recent logs. `run_hidden.vbs` remains a portable hidden shortcut; use the visible PowerShell command for recovery and tunnel URL discovery. No scheduled tasks or machine settings are installed or changed.
+
+## Local validation
+
+Install test-only dependencies into your bridge environment with `python -m pip install -r mt5_bridge/requirements-dev.txt`, then run `python -m unittest discover -s mt5_bridge/tests -v`. Run launcher command-double tests with `powershell -NoProfile -ExecutionPolicy Bypass -File mt5_bridge/tests/test_launcher.ps1`. Tests substitute MT5 and startup commands entirely, use synthetic quotes/bars and require no terminal, history download or tunnel.

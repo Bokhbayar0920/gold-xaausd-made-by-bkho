@@ -1,65 +1,58 @@
 /**
- * POST /api/notifications/dispatch  { setup }
+ * POST /api/notifications/dispatch  { id }
  * Authorization: Bearer <access token> of the site owner (lib/server/owner.ts).
  *
- * The owner's open dashboard reports each new Strict Trend setup it sees, so alerts go out without
- * waiting for the next background run (/api/cron/setup-alerts).
+ * The owner's open dashboard reports each new locked live setup (lib/signal/live) it sees, by lock id
+ * (tf:type:side:barTime), so alerts go out without waiting for the next background run
+ * (/api/cron/setup-alerts).
  *
- * The request is only a hint. The setup it names is broadcast only if the server's own engine run
- * (computeBackgroundSetups: the broker's MT5 data, the unchanged Strict Trend engine) has it
- * running right now, and it's the SERVER's copy that goes out (levels, pattern, time), with the
- * same rules as the background job (reward at least twice the risk, triggered within the alert
- * window). So even a stolen owner session can't push a made-up or edited signal to Premium users.
- * Whichever of the two senders comes first sends; the other sees "duplicate".
+ * The request is only a hint. The id is broadcast only if the server's own live engine run
+ * (computeLiveSetups: the broker's MT5 data) reports that setup right now, and it's the SERVER's copy
+ * that goes out (levels, type, time), under the same rules as the background job (reward at least
+ * twice the risk, triggered within the alert window). A stolen owner session can't push a made-up or
+ * edited signal. Whichever sender comes first sends; the other sees "duplicate".
  */
-import { MIN_ALERT_RR, isFreshTrigger, parseAlertSetup } from "@/lib/alerts";
-import { dispatchSetupAlert } from "@/lib/server/alert-dispatch";
+import { MIN_ALERT_RR } from "@/lib/alerts";
+import { LIVE_ID_PATTERN, isFreshLive, toLiveAlert } from "@/lib/live-alerts";
+import { dispatchLiveAlert } from "@/lib/server/alert-dispatch";
 import { readJson } from "@/lib/server/http";
 import { fail, noStore } from "@/lib/server/notify-route";
 import { isOwner } from "@/lib/server/owner";
-import { computeBackgroundSetups } from "@/lib/server/signal-service";
+import { computeLiveSetups } from "@/lib/server/signal-service";
 import { verifyRequestUser } from "@/lib/server/supabase-admin";
-import type { ActiveSetup } from "@/lib/signal/setups/types";
 
 /** Each user's recent sends: a stuck client can't flood everyone's phones. */
 const recent = new Map<string, number[]>();
-
-/** The server's own copy of the running Strict Trend setup with this id (same source as the background job). */
-async function serverSetup(id: string, now: Date): Promise<{ setup: ActiveSetup | null; live: boolean }> {
-  const { source, states } = await computeBackgroundSetups(now);
-  if (source !== "mt5") return { setup: null, live: false };
-  const own = Object.values(states).flatMap((st) => st?.active ?? []).find((s) => s.id === id) ?? null;
-  return { setup: own, live: true };
-}
 
 export async function POST(request: Request) {
   const user = await verifyRequestUser(request);
   if (!user) return fail("SIGN_IN", "Sign in first.", 401);
   if (!(await isOwner(user))) return fail("NOT_ALLOWED", "Only the account owner's dashboard sends alerts.", 403);
-  const body = await readJson<{ setup?: unknown }>(request);
-  const claimed = parseAlertSetup(body?.setup);
-  if (!claimed) return fail("BAD_REQUEST", "That isn't a valid setup.", 400);
+  const body = await readJson<{ id?: unknown }>(request);
+  const id = body?.id;
+  if (typeof id !== "string" || !LIVE_ID_PATTERN.test(id)) return fail("BAD_REQUEST", "That isn't a valid setup id.", 400);
 
   const now = Date.now();
   const mine = (recent.get(user.id) ?? []).filter((t) => now - t < 60_000);
   if (mine.length >= 6) return fail("TOO_MANY", "Too many alerts in the last minute.", 429);
   recent.set(user.id, [...mine, now]);
 
-  let verified: Awaited<ReturnType<typeof serverSetup>>;
+  let state: Awaited<ReturnType<typeof computeLiveSetups>>;
   try {
-    verified = await serverSetup(claimed.id, new Date(now));
+    state = await computeLiveSetups(new Date(now));
   } catch (err) {
     console.error("[notifications/dispatch] verification failed:", err instanceof Error ? err.message : err);
     return fail("UNVERIFIED", "The setup couldn't be checked right now.", 503);
   }
-  if (!verified.live) return fail("PAUSED", "Setup alerts are paused: no real-time MT5 data.", 503);
-  const { setup } = verified;
-  if (!setup) return fail("UNKNOWN_SETUP", "The server's engine has no such running setup.", 409);
-  if (setup.levels.rewardToRisk < MIN_ALERT_RR || !isFreshTrigger(setup, now)) {
+  if (state.source !== "mt5" || !state.live) return fail("PAUSED", "Setup alerts are paused: no real-time MT5 data.", 503);
+  const own = state.live.setups.find((s) => s.id === id);
+  if (!own) return fail("UNKNOWN_SETUP", "The server's engine has no such locked setup.", 409);
+  const alert = toLiveAlert(own);
+  if (!alert || alert.rewardToRisk < MIN_ALERT_RR - 0.01 || !isFreshLive(alert, now)) {
     return fail("NOT_ALERTABLE", "That setup is outside the alert rules (reward under 2x the risk, or too old).", 409);
   }
 
-  const result = await dispatchSetupAlert(setup, "dashboard");
+  const result = await dispatchLiveAlert(alert, "dashboard");
   if (result.status === "failed") return fail("SEND_FAILED", "No alert could be delivered. Check the server log.", 502);
   return Response.json(result, { headers: noStore });
 }
