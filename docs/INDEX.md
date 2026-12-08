@@ -45,3 +45,8 @@ Phase 14.1: [[phase-14-1-reasoning-process]] - reusable educational evidence and
 Phase 15.1: [[phase-15-1-comparative-reasoning]] - matched-input comparison of prior final judgments and corrected reasoning checks; no measured gain in two reviewed cases.
 
 Phase 18.1: [[phase-18-1-fictional-simulation]] - one fixed, fictional, money-free arithmetic exercise on costs, sequence, sample size and uncertainty.
+
+Live rules evaluation: [[live-rules-evaluation]] - predeclared offline evaluation of the live engine (development period only): no edge, wider stops did not cut stop-outs, detectors indistinguishable from random entries.
+Book strategies evaluation: [[book-strategies-evaluation]] - the nine PDFs' trade recipes tested one by one under a predeclared protocol: none passed; one unconfirmed lead (perfect order with its own exit).
+Forward test protocol: `evaluation/forward/FORWARD_PROTOCOL.md` - predeclared forward ledger for the book strategies (primary L3B), freeze 2026-12-09, verdict only at n >= 50 per track; status in `evaluation/reports/forward-status.json`.
+Cross-market evaluation: [[cross-market-evaluation]] - the perfect-order lead on EURUSD/GBPUSD/USDJPY/XAGUSD: both hypotheses failed; the gold lead is most likely luck.
