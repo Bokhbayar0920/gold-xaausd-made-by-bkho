@@ -9,7 +9,7 @@ import { scanSetups, toScanPreview, type ScanResult } from "../lib/signal/live/s
 import { bullishPullback, chop, flip, H } from "./fixtures/live-fixtures.mts";
 
 function scan(h1: Candle[], nowSec: number, spread = 0.3, spot?: number) {
-  const bars = { "1H": h1, "4H": aggregateCandles(h1, 4) };
+  const bars = { "1H": h1, "4H": aggregateCandles(h1, 4), "1D": aggregateCandles(h1, 24) };
   const now = new Date(nowSec * 1000);
   const state = new SetupLock().apply(evaluateLiveSetups({ bars, now, spread }));
   return { state, r: scanSetups({ bars, now, spread, state, spot }) };
@@ -127,6 +127,19 @@ describe("scanner: NO_TRADE", () => {
     const { r } = scan(h1, now, 6);
     assert.equal(r.status, "NO_TRADE");
     assert.equal(r.perTimeframe.find((x) => x.tf === "1H")?.kind, "spread");
+  });
+
+  it("a setup that was just stopped out cools off for 4 hours: no new projection on that chart", () => {
+    const f = bullishPullback();
+    const locked = scan(f.h1, f.now).state.setups.find((s) => s.tf === "1H")!;
+    const stopped = f.h1.map((c) => ({ ...c }));
+    stopped[stopped.length - 1].low = locked.stopLoss! - 0.5; // the forming bar trades through the locked stop
+    const { r } = scan(stopped, f.now);
+    const row = r.perTimeframe.find((x) => x.tf === "1H")!;
+    assert.equal(row.state, "NO_TRADE");
+    assert.equal(row.kind, "cooldown", row.reason);
+    assert.match(row.reason, /cooling off 4h/);
+    assert.notEqual(r.status, "ENTER_NOW");
   });
 
   it("no candles at all: NO_TRADE, data unavailable", () => {

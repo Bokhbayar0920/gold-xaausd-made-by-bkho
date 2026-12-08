@@ -22,6 +22,8 @@ import type { Candle } from "../../types";
 import { mirror } from "../setups/ta";
 import {
   biasAt,
+  coolingSides,
+  dayRangeFn,
   lastClosed,
   ltfTrend,
   maxHigh,
@@ -40,7 +42,7 @@ import { BIAS_TIMEFRAME, LIVE_RULES as R } from "./rules";
 import type { LiveSetup, LiveSetupState, LiveSetupType, MtfAlignment } from "./types";
 
 export type ScanStatus = "ENTER_NOW" | "UPCOMING_SETUP" | "NO_TRADE";
-export type NoTradeKind = "chop" | "spread" | "news" | "session" | "data" | "no-zone" | "late";
+export type NoTradeKind = "chop" | "spread" | "news" | "session" | "data" | "no-zone" | "late" | "cooldown";
 
 /** The exact condition to enter: a candle close beyond a price (or a sweep and close back). */
 export interface ScanTrigger {
@@ -246,7 +248,7 @@ interface Upcoming {
 
 type ChartScan = { up: Upcoming } | { kind: NoTradeKind; reason: string };
 
-function scanChart(tf: ChartTimeframe, bars: Candle[] | undefined, htfBars: Candle[] | undefined, nowSec: number, spread: number): ChartScan {
+function scanChart(tf: ChartTimeframe, bars: Candle[] | undefined, htfBars: Candle[] | undefined, dayBars: Candle[] | undefined, nowSec: number, spread: number): ChartScan {
   const htf = BIAS_TIMEFRAME[tf];
   const period = TIMEFRAME_SECONDS[tf];
   const hPeriod = TIMEFRAME_SECONDS[htf];
@@ -257,6 +259,8 @@ function scanChart(tf: ChartTimeframe, bars: Candle[] | undefined, htfBars: Cand
   }
   const i = closed - 1;
   const closeBy = bars[i].time + 2 * period; // the next bar's close
+  const dayAtr = dayRangeFn(tf === "1D" ? bars : dayBars)(closeBy);
+  if (dayAtr === null) return { kind: "data", reason: `need ${R.minDayBars} closed 1D candles to size the stop buffer (20% of the average day range)` };
   const ltf = { long: series(bars), short: series(mirror(bars)) };
   const hs = { long: series(htfBars), short: series(mirror(htfBars)) };
   const atr = ltf.long.atr[i];
@@ -275,11 +279,17 @@ function scanChart(tf: ChartTimeframe, bars: Candle[] | undefined, htfBars: Cand
   if (block) return { kind: block.startsWith("high-impact") ? "news" : "session", reason: `${block} at the next ${tf} close` };
   if (spread > R.maxSpreadAtr * atr) return { kind: "spread", reason: `spread ${f2(spread)} above 0.5 ATR (${f2(atr)})` };
 
+  // After a stopped-out setup the engine stays out of that side for 4 hours (Donnelly ch. 12); so does the scan.
+  const cooling = coolingSides(tf, bars, htfBars, dayBars, nowSec, spread);
   let best: Upcoming | null = null;
   let lastNo = "";
   for (const side of ["long", "short"] as Side[]) {
     const bias = biases[side];
     if (!bias.up) continue;
+    if (cooling[side]) {
+      lastNo = `cooling off ${R.cooldownHours}h after a stopped-out ${side === "long" ? "BUY" : "SELL"}`;
+      continue;
+    }
     const s = ltf[side];
     for (const zone of [sweepZone(s, i), pullbackZone(s, i), compressionZone(s, i)]) {
       if (!zone) continue;
@@ -287,7 +297,7 @@ function scanChart(tf: ChartTimeframe, bars: Candle[] | undefined, htfBars: Cand
         lastNo = `${zone.raw.type} trigger more than ${NEAR_ATR} ATR away`;
         continue;
       }
-      const p = price(zone.raw, zone.trigger, atr, spread);
+      const p = price(zone.raw, zone.trigger, atr, spread, dayAtr);
       if ("no" in p) {
         lastNo = `${zone.raw.type} zone skipped: ${p.no}`;
         continue;
@@ -320,6 +330,7 @@ function scanChart(tf: ChartTimeframe, bars: Candle[] | undefined, htfBars: Cand
   }
   if (best) return { up: best };
   const dir = biases.long.up ? "up" : "down";
+  if (lastNo.startsWith("cooling off")) return { kind: "cooldown", reason: `${htf} trend ${dir}, but ${lastNo} on ${tf}` };
   return { kind: "no-zone", reason: `${htf} trend ${dir}, but price is in no setup zone on ${tf}${lastNo ? ` (${lastNo})` : ""}` };
 }
 
@@ -412,7 +423,7 @@ export function scanSetups({ bars, now, spread, state, spot }: ScanInput): ScanR
   const upcoming: Upcoming[] = [];
   for (const tf of TFS) {
     if (rows.has(tf)) continue;
-    const c = scanChart(tf, bars[tf], bars[BIAS_TIMEFRAME[tf]], nowSec, spread);
+    const c = scanChart(tf, bars[tf], bars[BIAS_TIMEFRAME[tf]], bars["1D"], nowSec, spread);
     if ("up" in c) {
       upcoming.push(c.up);
       rows.set(tf, { tf, state: "UPCOMING_SETUP", direction: c.up.side === "long" ? "BUY" : "SELL", setupType: c.up.zone.raw.type, setupScore: c.up.score, kind: null, reason: words(c.up.zone.raw.why, c.up.side) });
@@ -500,7 +511,7 @@ export function scanSetups({ bars, now, spread, state, spot }: ScanInput): ScanR
   // Charts with no candles only decide when no chart has any.
   const anyData = perTimeframe.some((r) => r.kind !== "data");
   for (const r of perTimeframe) if (r.kind && (r.kind !== "data" || !anyData)) counts.set(r.kind, [...(counts.get(r.kind) ?? []), r.tf]);
-  const order: NoTradeKind[] = ["data", "news", "spread", "chop", "session", "late", "no-zone"];
+  const order: NoTradeKind[] = ["data", "news", "spread", "chop", "session", "late", "cooldown", "no-zone"];
   const [kind, tfs] = [...counts.entries()].sort((a, b) => b[1].length - a[1].length || order.indexOf(a[0]) - order.indexOf(b[0]))[0] ?? ["data", TFS];
   const lead = {
     chop: "Sideways / choppy: the higher charts are not trending (ADX < 20 or EMAs mixed), so no trade is made up",
@@ -510,6 +521,7 @@ export function scanSetups({ bars, now, spread, state, spot }: ScanInput): ScanR
     data: "Live broker candles unavailable",
     "no-zone": "Trend present, but price is in no setup zone yet",
     late: "The locked setups already ran: entering now would leave R:R under 2",
+    cooldown: "Cooling off for 4 hours after a stopped-out setup (no immediate re-entry)",
   }[kind];
   const brk = watch.filter((w) => w.tf === watch[0]?.tf);
   return {

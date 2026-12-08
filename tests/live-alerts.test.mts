@@ -13,7 +13,7 @@ import type { FullSignal } from "../lib/market-api.ts";
 import { bullishPullback } from "./fixtures/live-fixtures.mts";
 
 const f = bullishPullback();
-const buy: LiveSetup = evaluateChart("1H", f.h1, f.h4, f.now, 0.3);
+const buy: LiveSetup = evaluateChart("1H", f.h1, f.h4, f.now, 0.3, f.d1);
 const NOW_MS = f.now * 1000;
 const state = (...setups: LiveSetup[]): LiveSetupState => ({ spread: 0.3, setups });
 const wait = (tf: LiveSetup["tf"]): LiveSetup => ({ ...buy, tf, direction: "WAIT", id: null, setupType: null, entry: null, stopLoss: null, takeProfit: null, rewardToRisk: null, invalidationLevel: null, triggeredAt: null, reasoning: ["ADX 14 below 20: no trend"] });

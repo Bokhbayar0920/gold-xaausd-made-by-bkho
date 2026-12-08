@@ -24,8 +24,21 @@ export const LIVE_RULES = {
   /** Liquidity sweep: the level is the lowest low of bars [i-25, i-4]; the sweep is in the last 3 bars. */
   sweepLookback: 25,
   sweepRecentBars: 3,
-  /** Stop beyond the structure by this much ATR (plus the spread). */
+  /** Stop beyond the structure by at least this much ATR of the execution chart (plus the spread). */
   bufferAtr: 0.1,
+  /**
+   * ... and by at least this share of the average DAY range. Donnelly ch. 12 ("Where to Put Your Stop
+   * Loss"): take the technical level, add about 20% of a day's range, because the obvious level is where
+   * everyone's stops sit (ch. 6: "give it some room"; Lien pp. 106-107 and 115-116: stops cluster just beyond
+   * levels and round numbers and get run). This number is the book's opinion, not tested on XAUUSD. On the small charts (1m-15m) it
+   * makes the stop wider than `maxRiskAtr`, so they stay flat: Donnelly: "too much noise in the market to
+   * trade profitably using super-tight stops".
+   */
+  dayRangeBuffer: 0.2,
+  /** Daily candles needed (closed) before the day range is trusted: ATR(14) needs 15. */
+  minDayBars: 15,
+  /** Donnelly ch. 12: after a stop-out, no same-side re-entry on that chart for a 4-hour cooling-off period. */
+  cooldownHours: 4,
   /** Stops tighter than this many ATR are noise-level and skipped; wider than `maxRiskAtr` too far. */
   minRiskAtr: 0.5,
   maxRiskAtr: 4,

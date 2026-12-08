@@ -12,17 +12,20 @@
  *        compression-breakout  the last 10 bars spanned at most 2.5 ATR, then a close beyond that box;
  *        liquidity-sweep       a bar ran the stops below the recent 25-bar low and price closed back
  *                              above it (the false-breakout shape, in the trend's direction).
- *   3. Levels: entry = trigger close + spread; stop = structure - (spread + 0.1 ATR); target = the
- *      larger of 2R and the structure's measured objective. Reward must be >= 2x risk (spread in), the
+ *   3. Levels: entry = trigger close + spread; stop = structure - (spread + the larger of 0.1 ATR and
+ *      20% of the average day range, Donnelly ch. 12); target = the larger of 2R and the structure's
+ *      measured objective. Reward must be >= 2x risk (spread in), the
  *      stop 0.5-4 ATR, and the spread at most 20% of the risk and 0.5 ATR.
  *   4. Lock: once triggered, a setup's levels never change. It ends when price touches the stop or
- *      target, or a bar closes beyond the invalidation level. One setup per chart at a time.
+ *      target, or a bar closes beyond the invalidation level. One setup per chart at a time. After a
+ *      stop-out the same side waits 4 hours (Donnelly ch. 12).
  * Shorts are longs on the mirrored series (ta.ts mirror), so both sides follow identical rules.
  */
 import { TIMEFRAME_SECONDS, type ChartTimeframe } from "../../candles";
 import type { Candle } from "../../types";
 import { releaseWindowAt } from "../calendar";
 import { dmi, ema, mirror } from "../setups/ta";
+import { buildExplain, type RawGeo } from "./explain";
 import { BIAS_TIMEFRAME, LIVE_RULES as R } from "./rules";
 import type { KeyLevel, LiveSetup, LiveSetupState, LiveSetupType, MtfAlignment, Trend } from "./types";
 
@@ -52,6 +55,12 @@ export const minLow = (b: Candle[], from: number, to: number) => {
   let m = Infinity;
   for (let k = Math.max(0, from); k <= to; k++) m = Math.min(m, b[k].low);
   return m;
+};
+/** Index of the lowest low in [from, to] (the first one on a tie). Only for the chart overlay's geometry. */
+const argMinLow = (b: Candle[], from: number, to: number) => {
+  let at = Math.max(0, from);
+  for (let k = at; k <= to; k++) if (b[k].low < b[at].low) at = k;
+  return at;
 };
 
 /** Swing structure from 2-bar pivots in [from, to]: the last two highs and lows (Murphy ch. 4). */
@@ -87,12 +96,16 @@ export interface Bias {
   structure: Trend;
 }
 
-export function biasAt(h: Series, period: number, closeSec: number): Bias {
-  const j = lastClosed(h.b, period, closeSec);
+/** The bias chart's answer at its closed bar `j` (the index form of `biasAt`, for a whole-history replay). */
+export function biasAtIndex(h: Series, j: number): Bias {
   if (j < R.slowEma) return { up: false, adx: null, structure: "none" };
   const adx = Number.isFinite(h.adx[j]) ? h.adx[j] : null;
   const st = structure(h.b, j - 60, j);
   return { up: adx !== null && adx >= R.minHtfAdx && emaTrendUp(h, j) && st !== "down", adx, structure: st };
+}
+
+export function biasAt(h: Series, period: number, closeSec: number): Bias {
+  return biasAtIndex(h, lastClosed(h.b, period, closeSec));
 }
 
 export interface Raw {
@@ -103,6 +116,8 @@ export interface Raw {
   objective: number | null;
   levels: KeyLevel[];
   why: string;
+  /** What the chart overlay draws (bar indexes, side-space prices). Informational: never read by the rules. */
+  geo?: RawGeo;
 }
 
 const fmt = (v: number) => Math.abs(v).toFixed(2);
@@ -138,6 +153,11 @@ function trendPullback(s: Series, i: number): Raw | null {
       { label: "20 EMA", price: ema20[i] },
     ],
     why: `${Math.round(depth * 100)}% pullback from ${fmt(top)} to ${fmt(low)} tested the 20 EMA; close ${fmt(b[i].close)} cleared the prior bar's {high}`,
+    geo: {
+      shapes: [{ role: "pullback-leg", points: [{ i: argMinLow(b, h - 20, h), price: base }, { i: h, price: top }, { i: argMinLow(b, h + 1, i - 1), price: low }] }],
+      marks: [{ kind: "impulse-high", i: h, price: top }, { kind: "pullback-low", i: argMinLow(b, h + 1, i - 1), price: low }],
+      pullbackPct: Math.round(depth * 100),
+    },
   };
 }
 
@@ -159,6 +179,14 @@ function compressionBreakout(s: Series, i: number): Raw | null {
       { label: "box {low}", price: lo },
     ],
     why: `${R.boxBars}-bar box ${fmt(lo)}-${fmt(hi)} (${((hi - lo) / before).toFixed(1)} ATR) broke with a close at ${fmt(b[i].close)}`,
+    geo: {
+      shapes: [
+        { role: "box-high", points: [{ i: from, price: hi }, { i, price: hi }] },
+        { role: "box-low", points: [{ i: from, price: lo }, { i, price: lo }] },
+      ],
+      marks: [],
+      boxAtr: Math.round(((hi - lo) / before) * 10) / 10,
+    },
   };
 }
 
@@ -182,10 +210,14 @@ function liquiditySweep(s: Series, i: number): Raw | null {
       { label: "range {high}", price: rangeHigh },
     ],
     why: `stops {under} ${fmt(level)} were run to ${fmt(sweepLow)}; close back {above} it at ${fmt(b[i].close)}`,
+    geo: {
+      shapes: [{ role: "swept-level", points: [{ i: Math.max(0, i - R.sweepLookback), price: level }, { i, price: level }] }],
+      marks: [{ kind: "sweep", i: argMinLow(b, i - R.sweepRecentBars + 1, i), price: sweepLow }],
+    },
   };
 }
 
-const DETECTORS = [liquiditySweep, trendPullback, compressionBreakout];
+export const DETECTORS = [liquiditySweep, trendPullback, compressionBreakout];
 
 export interface Priced {
   fill: number;
@@ -194,12 +226,30 @@ export interface Priced {
   rr: number;
 }
 
-export function price(raw: Raw, close: number, atr: number, spread: number): { ok: Priced } | { no: string } {
+/**
+ * Average day range (ATR 14 of the 1D chart) as known at `closeSec`, from the last CLOSED daily bar, so
+ * a locked setup's levels never move when a later day closes. null: fewer than R.minDayBars closed days.
+ */
+export function dayRangeFn(dayBars: Candle[] | undefined): (closeSec: number) => number | null {
+  const period = TIMEFRAME_SECONDS["1D"];
+  const atr = dayBars && dayBars.length > R.minDayBars ? dmi(dayBars).atr : [];
+  return (closeSec) => {
+    if (!dayBars) return null;
+    const j = lastClosed(dayBars, period, closeSec);
+    return j >= R.minDayBars && Number.isFinite(atr[j]) && atr[j] > 0 ? atr[j] : null;
+  };
+}
+
+/**
+ * Prices a trigger. The stop sits beyond the structure by the larger of 0.1 ATR (execution chart) and
+ * 20% of the average day range (Donnelly ch. 12), plus the spread. `dayAtr` is that day range.
+ */
+export function price(raw: Raw, close: number, atr: number, spread: number, dayAtr: number): { ok: Priced } | { no: string } {
   const fill = close + spread;
-  const stop = raw.anchor - (spread + R.bufferAtr * atr);
+  const stop = raw.anchor - (spread + Math.max(R.bufferAtr * atr, R.dayRangeBuffer * dayAtr));
   const risk = fill - stop;
   if (!(risk >= R.minRiskAtr * atr)) return { no: "stop tighter than 0.5 ATR" };
-  if (risk > R.maxRiskAtr * atr) return { no: "stop wider than 4 ATR" };
+  if (risk > R.maxRiskAtr * atr) return { no: "stop wider than 4 ATR once the day-range buffer is added (chart too small for a safe stop)" };
   if (spread > R.maxSpreadRiskShare * risk) return { no: `spread ${spread.toFixed(2)} over 20% of the risk` };
   const target = Math.max(fill + R.minRewardToRisk * risk, raw.objective ?? -Infinity);
   const rr = (target - fill) / risk;
@@ -235,8 +285,115 @@ const waitAnswer = (tf: ChartTimeframe, mtf: MtfAlignment, reasoning: string[]):
   reasoning,
 });
 
-/** One execution chart. `bars` and `htfBars` are oldest first; the last bar may still be forming. */
-export function evaluateChart(tf: ChartTimeframe, bars: Candle[], htfBars: Candle[], nowSec: number, spread: number): LiveSetup {
+/** Everything the history walk needs for one execution chart (long and mirrored short series). */
+interface Walk {
+  tf: ChartTimeframe;
+  bars: Candle[];
+  ltf: { long: Series; short: Series };
+  hs: { long: Series; short: Series };
+  dayAt: (closeSec: number) => number | null;
+  /** Bars [0, closed) are closed. */
+  closed: number;
+  spread: number;
+}
+
+interface Found {
+  live: { side: Side; i: number; raw: Raw; p: Priced } | null;
+  lastBlock: string;
+  /** Per side: the last bar index still inside the cooling-off period after a stopped-out setup (-1: none). */
+  coolUntil: Record<Side, number>;
+}
+
+/**
+ * Walks the recent closed bars and returns the latest trigger that is still running (one setup at a time
+ * per chart). A setup that ends at its stop (or a close beyond its structure) starts a cooling-off period
+ * for that side (Donnelly ch. 12); one that ends at its target does not. Pure and stateless: it replays
+ * the same window every time, so the answer never depends on when it is asked.
+ */
+function walk(w: Walk): Found {
+  const { tf, bars, ltf, hs, dayAt, closed, spread } = w;
+  const period = TIMEFRAME_SECONDS[tf];
+  const hPeriod = TIMEFRAME_SECONDS[BIAS_TIMEFRAME[tf]];
+  const atr = ltf.long.atr;
+  const cool = cooldownBars(tf);
+  const coolUntil: Record<Side, number> = { long: -1, short: -1 };
+  let live: Found["live"] = null;
+  let lastBlock = "";
+  for (let i = Math.max(R.minBars, closed - R.lookbackBars); i < closed; i++) {
+    const closeSec = bars[i].time + period;
+    const block = timeBlocked(tf, closeSec);
+    if (block) {
+      lastBlock = block;
+      continue;
+    }
+    if (spread > R.maxSpreadAtr * atr[i]) {
+      lastBlock = `spread ${spread.toFixed(2)} above 0.5 ATR (${atr[i].toFixed(2)})`;
+      continue;
+    }
+    const dayAtr = dayAt(closeSec);
+    if (dayAtr === null) {
+      lastBlock = "no closed daily history yet";
+      continue;
+    }
+    for (const side of ["long", "short"] as Side[]) {
+      if (i <= coolUntil[side]) {
+        lastBlock = `cooling off ${R.cooldownHours}h after a stopped-out ${side === "long" ? "BUY" : "SELL"}`;
+        continue;
+      }
+      const s = ltf[side];
+      if (!biasAt(hs[side], hPeriod, closeSec).up) continue;
+      for (const detect of DETECTORS) {
+        const raw = detect(s, i);
+        if (!raw) continue;
+        const priced = price(raw, s.b[i].close, atr[i], spread, dayAtr);
+        if ("no" in priced) {
+          lastBlock = `${raw.type} skipped: ${priced.no}`;
+          continue;
+        }
+        live = { side, i, raw, p: priced.ok };
+        break;
+      }
+      if (live) break;
+    }
+    if (live) {
+      // Follow it on every later bar (the forming one included): stop/target touch or a close beyond the structure ends it.
+      const s = ltf[live.side];
+      for (let k = live.i + 1; k < bars.length; k++) {
+        const isClosed = k < closed;
+        const stopped = s.b[k].low <= live.p.stop || (isClosed && s.b[k].close < live.raw.anchor);
+        if (stopped || s.b[k].high >= live.p.target) {
+          // A bar that touches both stop and target counts as stopped (the conservative reading).
+          if (stopped) coolUntil[live.side] = k + cool;
+          i = k; // resume scanning after it ended
+          live = null;
+          break;
+        }
+      }
+      if (live) break;
+    }
+  }
+  return { live, lastBlock, coolUntil };
+}
+
+/** Which sides are still cooling off after a stopped-out setup at the last closed bar (for the scanner). */
+export function coolingSides(tf: ChartTimeframe, bars: Candle[], htfBars: Candle[], dayBars: Candle[] | undefined, nowSec: number, spread: number): Record<Side, boolean> {
+  const none = { long: false, short: false };
+  const period = TIMEFRAME_SECONDS[tf];
+  const closed = lastClosed(bars, period, nowSec) + 1;
+  if (closed < R.minBars || lastClosed(htfBars, TIMEFRAME_SECONDS[BIAS_TIMEFRAME[tf]], nowSec) + 1 < R.minBars) return none;
+  const dayAt = dayRangeFn(tf === "1D" ? bars : dayBars);
+  if (dayAt(nowSec) === null) return none;
+  const ltf = { long: series(bars), short: series(mirror(bars)) };
+  const hs = { long: series(htfBars), short: series(mirror(htfBars)) };
+  const { coolUntil } = walk({ tf, bars, ltf, hs, dayAt, closed, spread });
+  return { long: coolUntil.long >= closed - 1, short: coolUntil.short >= closed - 1 };
+}
+
+/** Bars to stay out after a stop-out: the cooling-off period (Donnelly ch. 12), at least one bar. */
+export const cooldownBars = (tf: ChartTimeframe) => Math.max(1, Math.ceil((R.cooldownHours * 3600) / TIMEFRAME_SECONDS[tf]));
+
+/** One execution chart. `bars`, `htfBars` and `dayBars` are oldest first; the last bar may still be forming. */
+export function evaluateChart(tf: ChartTimeframe, bars: Candle[], htfBars: Candle[], nowSec: number, spread: number, dayBars?: Candle[]): LiveSetup {
   const htf = BIAS_TIMEFRAME[tf];
   const period = TIMEFRAME_SECONDS[tf];
   const hPeriod = TIMEFRAME_SECONDS[htf];
@@ -244,6 +401,10 @@ export function evaluateChart(tf: ChartTimeframe, bars: Candle[], htfBars: Candl
   const blank: MtfAlignment = { htf, htfTrend: "none", htfAdx: null, htfStructure: "none", ltfTrend: "none", aligned: false };
   if (closed < R.minBars || lastClosed(htfBars, hPeriod, nowSec) + 1 < R.minBars) {
     return waitAnswer(tf, blank, [`not enough closed ${tf}/${htf} history (need ${R.minBars} bars each)`]);
+  }
+  const dayAt = dayRangeFn(tf === "1D" ? bars : dayBars);
+  if (dayAt(nowSec) === null) {
+    return waitAnswer(tf, blank, [`need ${R.minDayBars} closed 1D candles to size the stop buffer (20% of the average day range); staying flat`]);
   }
   const ltf = { long: series(bars), short: series(mirror(bars)) };
   const hs = { long: series(htfBars), short: series(mirror(htfBars)) };
@@ -265,50 +426,7 @@ export function evaluateChart(tf: ChartTimeframe, bars: Candle[], htfBars: Candl
     };
   };
 
-  // Scan the recent closed bars for the latest trigger; one setup at a time per chart.
-  let live: { side: Side; i: number; raw: Raw; p: Priced } | null = null;
-  let lastBlock = "";
-  for (let i = Math.max(R.minBars, closed - R.lookbackBars); i < closed; i++) {
-    const closeSec = bars[i].time + period;
-    const block = timeBlocked(tf, closeSec);
-    if (block) {
-      lastBlock = block;
-      continue;
-    }
-    if (spread > R.maxSpreadAtr * atr[i]) {
-      lastBlock = `spread ${spread.toFixed(2)} above 0.5 ATR (${atr[i].toFixed(2)})`;
-      continue;
-    }
-    for (const side of ["long", "short"] as Side[]) {
-      const s = ltf[side];
-      if (!biasAt(hs[side], hPeriod, closeSec).up) continue;
-      for (const detect of DETECTORS) {
-        const raw = detect(s, i);
-        if (!raw) continue;
-        const priced = price(raw, s.b[i].close, atr[i], spread);
-        if ("no" in priced) {
-          lastBlock = `${raw.type} skipped: ${priced.no}`;
-          continue;
-        }
-        live = { side, i, raw, p: priced.ok };
-        break;
-      }
-      if (live) break;
-    }
-    if (live) {
-      // Follow it on every later bar (the forming one included): stop/target touch or a close beyond the structure ends it.
-      const s = ltf[live.side];
-      for (let k = live.i + 1; k < bars.length; k++) {
-        const isClosed = k < closed;
-        if (s.b[k].low <= live.p.stop || s.b[k].high >= live.p.target || (isClosed && s.b[k].close < live.raw.anchor)) {
-          i = k; // resume scanning after it ended
-          live = null;
-          break;
-        }
-      }
-      if (live) break;
-    }
-  }
+  const { live, lastBlock } = walk({ tf, bars, ltf, hs, dayAt, closed, spread });
 
   if (!live) {
     const mtf = mtfAt(nowSec, null);
@@ -355,6 +473,23 @@ export function evaluateChart(tf: ChartTimeframe, bars: Candle[], htfBars: Candl
       words(raw.why, side),
       `stop beyond ${real(raw.anchor)}; target ${(Math.floor(p.rr * 100) / 100).toFixed(2)}R`,
     ],
+    explain: buildExplain({
+      side,
+      bars,
+      period,
+      i,
+      closed,
+      geo: raw.geo,
+      ema20: ltf[side].ema20,
+      ema50: ltf[side].ema50,
+      atr,
+      adx: ltf.long.adx,
+      htfBars,
+      hPeriod,
+      htfAdx: hs.long.adx,
+      stopBuffer: raw.anchor - p.stop,
+      risk: p.fill - p.stop,
+    }),
   };
 }
 
@@ -380,7 +515,7 @@ export function evaluateLiveSetups({ bars, now, timeframes, spread = R.defaultSp
         `${tf} or ${BIAS_TIMEFRAME[tf]} candles unavailable`,
       ]);
     }
-    return evaluateChart(tf, b, h, nowSec, spread);
+    return evaluateChart(tf, b, h, nowSec, spread, bars["1D"]);
   });
   return { spread, setups };
 }
