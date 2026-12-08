@@ -1,0 +1,40 @@
+{
+ "meta": {
+  "notice": "FORWARD PAPER TRACKING on demo-feed bars. Not verified trading performance, not a live signal, never an order.",
+  "freezeUtc": "2026-12-09T00:00:00Z",
+  "createdUtc": "2026-12-08T13:43:06.878Z",
+  "spread": 0.3,
+  "pinned": {
+   "evaluation/forward/rules.mts": "9dcbe98ce0c96c09eb6de5bc1694288a4f172607f8648f91bf7e82c7d03b9423",
+   "evaluation/forward/FORWARD_PROTOCOL.md": "0eda7981b857dba8cd93fedfeccab5755fcae6af95cba4f66528b81f1eadf155",
+   "evaluation/book-strategies/strategies.mts": "5841cf613f8f31f8a4bd1e08e2a4174a3a4d404a3598075e54ca33e5ca4b2c56",
+   "lib/signal/calendar.ts": "bb7b56e8b05afbe8998cfaff5da4f9fd60f9f1e857c0563063c2a035d6dbbc2f",
+   "lib/signal/setups/ta.ts": "dd269602380ce0eb8f394368f92d97b3036bed00b77106255f06a5a7052e16a3",
+   "research/src/time.mts": "2738c42866a75fde5340ee26b40038d54bbe532a5b2c258a69cdf216afe1e896"
+  },
+  "pinnedLive": {
+   "evaluation/forward/live.mts": "edadfd557cfcc556a5b775107b893f6968d3b9ba8a978cb4adb175a7b1aa5443",
+   "lib/signal/live/engine.ts": "2c052677ffe51fab2375c4f9ac7a42d75aaba7e17bf8571d7bf9e017433cfc4f",
+   "lib/signal/live/rules.ts": "3b0118ecd166cbe9fe31b29f3e3fc2b27177b3e2bcaba5964f9113ff3071c5ed"
+  }
+ },
+ "trades": {},
+ "mismatches": [],
+ "runs": [
+  {
+   "atUtc": "2026-12-08T13:43:06.878Z",
+   "lastBarUtc": {
+    "1H": "2026-12-08T13:00:00.000Z",
+    "4H": "2026-12-08T10:00:00.000Z",
+    "1D": "2026-12-07T22:00:00.000Z"
+   },
+   "barsAfterFreeze": {
+    "1H": 0,
+    "4H": 0,
+    "1D": 0
+   },
+   "open": 0,
+   "closed": 0
+  }
+ ]
+}

@@ -42,3 +42,7 @@ research/data/
 # Obsidian vault settings (docs/ is the shared knowledge base)
 .obsidian/
 docs/.obsidian/
+
+# Forward test: raw MT5 bars (reproducible via evaluation/forward/fetch.py); the ledger itself is committed
+evaluation/forward/data/
+evaluation/cross-market/data/

@@ -1,0 +1,806 @@
+{
+  "_meta": {
+    "notice": "OFFLINE SIMULATION on demo-feed history (MetaQuotes-Demo XAUUSD bid). Not verified trading performance, not a live signal.",
+    "protocolSha256": "d7bfd7bfae20fb8c33d0ad4d90ca31a5599f4b24e129f61087149e2da22a563e",
+    "cutEpoch": 1715472000,
+    "segments": {
+      "S1": "2010-2016",
+      "S2": "2017-2020",
+      "S3": "2021-01-01..2024-05-12 (the sealed-reserve cut; the reserve itself is never read)"
+    },
+    "spread": 0.3,
+    "alphaPerStrategy": 0.008333333333333333
+  },
+  "strategies": {
+    "L1": {
+      "id": "L1",
+      "label": "inside-bar breakout",
+      "source": "Lien ch. 9, pp. 125-126",
+      "dev": {
+        "n": 782,
+        "meanR": -0.05315793722138431,
+        "totalR": -41.56950690712253,
+        "winRate": 0.3171355498721228,
+        "stopShare": 0.6828644501278772,
+        "targetShare": 0.3171355498721228,
+        "invalidationShare": 0,
+        "profitFactor": 0.9226713822621925,
+        "maxDrawdownR": 75.37258132040358,
+        "lower95": -0.14513429514814016
+      },
+      "lowerBonf": -0.18462934347031076,
+      "null": {
+        "p": 0.22355289421157684,
+        "nullMean": -0.09202645425560546
+      },
+      "perChart": {
+        "1H": {
+          "n": 560,
+          "meanR": -0.06812650998567947,
+          "totalR": -38.150845591980506,
+          "winRate": 0.3125,
+          "stopShare": 0.6875,
+          "targetShare": 0.3125,
+          "invalidationShare": 0,
+          "profitFactor": 0.901711290790065,
+          "maxDrawdownR": 57.95392000526156,
+          "lower95": -0.16551070893180705
+        },
+        "4H": {
+          "n": 201,
+          "meanR": -0.031933638383791235,
+          "totalR": -6.418661315142039,
+          "winRate": 0.32338308457711445,
+          "stopShare": 0.6766169154228856,
+          "targetShare": 0.32338308457711445,
+          "invalidationShare": 0,
+          "profitFactor": 0.9529488029477564,
+          "maxDrawdownR": 27.41866131514204,
+          "lower95": -0.22851927007969494
+        },
+        "1D": {
+          "n": 21,
+          "meanR": 0.14285714285714285,
+          "totalR": 3,
+          "winRate": 0.38095238095238093,
+          "stopShare": 0.6190476190476191,
+          "targetShare": 0.38095238095238093,
+          "invalidationShare": 0,
+          "profitFactor": 1.2307692307692308,
+          "maxDrawdownR": 4,
+          "lower95": -0.42857142857142855
+        }
+      },
+      "perSeg": {
+        "S1": {
+          "n": 518,
+          "meanR": -0.07437971038761312,
+          "totalR": -38.5286899807836,
+          "winRate": 0.3108108108108108,
+          "stopShare": 0.6891891891891891,
+          "targetShare": 0.3108108108108108,
+          "invalidationShare": 0,
+          "profitFactor": 0.8931328045409168,
+          "maxDrawdownR": 57.832190311055285,
+          "lower95": -0.18409081532905092
+        },
+        "S2": {
+          "n": 264,
+          "meanR": -0.011518245933102076,
+          "totalR": -3.040816926338948,
+          "winRate": 0.32954545454545453,
+          "stopShare": 0.6704545454545454,
+          "targetShare": 0.32954545454545453,
+          "invalidationShare": 0,
+          "profitFactor": 0.98282420416302,
+          "maxDrawdownR": 36.04081692633895,
+          "lower95": -0.1796875
+        }
+      },
+      "perSide": {
+        "long": {
+          "n": 385,
+          "meanR": -0.038976284507671224,
+          "totalR": -15.00586953545342,
+          "winRate": 0.3220779220779221,
+          "stopShare": 0.6779220779220779,
+          "targetShare": 0.3220779220779221,
+          "invalidationShare": 0,
+          "profitFactor": 0.9429447351804039,
+          "maxDrawdownR": 50.96505260911447,
+          "lower95": -0.1608910891089109
+        },
+        "short": {
+          "n": 397,
+          "meanR": -0.06691092536944364,
+          "totalR": -26.563637371669124,
+          "winRate": 0.3123425692695214,
+          "stopShare": 0.6876574307304786,
+          "targetShare": 0.3123425692695214,
+          "invalidationShare": 0,
+          "profitFactor": 0.9032514369857699,
+          "maxDrawdownR": 43,
+          "lower95": -0.19437914718699678
+        }
+      },
+      "spread060": {
+        "n": 630,
+        "meanR": -0.047988690325504756,
+        "totalR": -30.232874905067995,
+        "winRate": 0.319047619047619,
+        "stopShare": 0.680952380952381,
+        "targetShare": 0.319047619047619,
+        "invalidationShare": 0,
+        "profitFactor": 0.9300541984185999,
+        "maxDrawdownR": 53.04466612731632,
+        "lower95": -0.14910512998014402
+      },
+      "gate": "FAIL"
+    },
+    "L2": {
+      "id": "L2",
+      "label": "failed-breakout (20/2/3)",
+      "source": "Lien ch. 9, pp. 132-133",
+      "dev": {
+        "n": 778,
+        "meanR": -0.1109803793390583,
+        "totalR": -86.34273512578736,
+        "winRate": 0.2982005141388175,
+        "stopShare": 0.7017994858611826,
+        "targetShare": 0.2982005141388175,
+        "invalidationShare": 0,
+        "profitFactor": 0.8431109750071422,
+        "maxDrawdownR": 100.34273512578736,
+        "lower95": -0.1996280075717883
+      },
+      "lowerBonf": -0.23918328591344123,
+      "null": {
+        "p": 0.9580838323353293,
+        "nullMean": -0.02803396053403736
+      },
+      "perChart": {
+        "1H": {
+          "n": 558,
+          "meanR": -0.07060216641924141,
+          "totalR": -39.39600886193671,
+          "winRate": 0.3118279569892473,
+          "stopShare": 0.6881720430107527,
+          "targetShare": 0.3118279569892473,
+          "invalidationShare": 0,
+          "profitFactor": 0.898305589214325,
+          "maxDrawdownR": 51.39600886193671,
+          "lower95": -0.17358650373090567
+        },
+        "4H": {
+          "n": 185,
+          "meanR": -0.24295527710189543,
+          "totalR": -44.94672626385066,
+          "winRate": 0.25405405405405407,
+          "stopShare": 0.745945945945946,
+          "targetShare": 0.25405405405405407,
+          "invalidationShare": 0,
+          "profitFactor": 0.6765182781025025,
+          "maxDrawdownR": 47.94672626385066,
+          "lower95": -0.39924373444952477
+        },
+        "1D": {
+          "n": 35,
+          "meanR": -0.05714285714285714,
+          "totalR": -2,
+          "winRate": 0.3142857142857143,
+          "stopShare": 0.6857142857142857,
+          "targetShare": 0.3142857142857143,
+          "invalidationShare": 0,
+          "profitFactor": 0.9166666666666666,
+          "maxDrawdownR": 6,
+          "lower95": -0.4166666666666667
+        }
+      },
+      "perSeg": {
+        "S1": {
+          "n": 478,
+          "meanR": -0.10852838289663443,
+          "totalR": -51.87656702459125,
+          "winRate": 0.29916317991631797,
+          "stopShare": 0.700836820083682,
+          "targetShare": 0.29916317991631797,
+          "invalidationShare": 0,
+          "profitFactor": 0.8464629628463829,
+          "maxDrawdownR": 59.87656702459125,
+          "lower95": -0.22045719447314246
+        },
+        "S2": {
+          "n": 300,
+          "meanR": -0.11488722700398704,
+          "totalR": -34.46616810119611,
+          "winRate": 0.2966666666666667,
+          "stopShare": 0.7033333333333334,
+          "targetShare": 0.2966666666666667,
+          "invalidationShare": 0,
+          "profitFactor": 0.8377804409557567,
+          "maxDrawdownR": 51.46616810119611,
+          "lower95": -0.26373626373626374
+        }
+      },
+      "perSide": {
+        "long": {
+          "n": 438,
+          "meanR": -0.06685738319319759,
+          "totalR": -29.283533838620542,
+          "winRate": 0.3127853881278539,
+          "stopShare": 0.6872146118721462,
+          "targetShare": 0.3127853881278539,
+          "invalidationShare": 0,
+          "profitFactor": 0.9034450256234401,
+          "maxDrawdownR": 44.81736573742443,
+          "lower95": -0.19230769230769232
+        },
+        "short": {
+          "n": 340,
+          "meanR": -0.167821180256373,
+          "totalR": -57.059201287166815,
+          "winRate": 0.27941176470588236,
+          "stopShare": 0.7205882352941176,
+          "targetShare": 0.27941176470588236,
+          "invalidationShare": 0,
+          "profitFactor": 0.7690464431606228,
+          "maxDrawdownR": 64.45137059170415,
+          "lower95": -0.28943152480708073
+        }
+      },
+      "spread060": {
+        "n": 766,
+        "meanR": -0.17123478000069103,
+        "totalR": -131.16584148052934,
+        "winRate": 0.2780678851174935,
+        "stopShare": 0.7219321148825065,
+        "targetShare": 0.2780678851174935,
+        "invalidationShare": 0,
+        "profitFactor": 0.7645838425198703,
+        "maxDrawdownR": 146.16584148052934,
+        "lower95": -0.2587948372610003
+      },
+      "gate": "FAIL"
+    },
+    "L3": {
+      "id": "L3",
+      "label": "perfect order",
+      "source": "Lien ch. 9, pp. 138-140",
+      "dev": {
+        "n": 368,
+        "meanR": -0.046254522833753996,
+        "totalR": -17.02166440282147,
+        "winRate": 0.3179347826086957,
+        "stopShare": 0.6820652173913043,
+        "targetShare": 0.3179347826086957,
+        "invalidationShare": 0,
+        "profitFactor": 0.9321904567746538,
+        "maxDrawdownR": 41,
+        "lower95": -0.17304235354885913
+      },
+      "lowerBonf": -0.2322365646241822,
+      "null": {
+        "p": 0.47904191616766467,
+        "nullMean": -0.050897841255091225
+      },
+      "perChart": {
+        "1H": {
+          "n": 279,
+          "meanR": -0.021568666640018146,
+          "totalR": -6.017657992565063,
+          "winRate": 0.32616487455197135,
+          "stopShare": 0.6738351254480287,
+          "targetShare": 0.32616487455197135,
+          "invalidationShare": 0,
+          "profitFactor": 0.9679941870523511,
+          "maxDrawdownR": 35,
+          "lower95": -0.16441184280403617
+        },
+        "4H": {
+          "n": 77,
+          "meanR": -0.14290917415917412,
+          "totalR": -11.004006410256407,
+          "winRate": 0.2857142857142857,
+          "stopShare": 0.7142857142857143,
+          "targetShare": 0.2857142857142857,
+          "invalidationShare": 0,
+          "profitFactor": 0.7999417291863938,
+          "maxDrawdownR": 15.004006410256407,
+          "lower95": -0.4000500801282051
+        },
+        "1D": {
+          "n": 12,
+          "meanR": 0,
+          "totalR": 0,
+          "winRate": 0.3333333333333333,
+          "stopShare": 0.6666666666666666,
+          "targetShare": 0.3333333333333333,
+          "invalidationShare": 0,
+          "profitFactor": 1,
+          "maxDrawdownR": 4,
+          "lower95": -0.75
+        }
+      },
+      "perSeg": {
+        "S1": {
+          "n": 244,
+          "meanR": -0.06564613931379124,
+          "totalR": -16.017657992565063,
+          "winRate": 0.3114754098360656,
+          "stopShare": 0.6885245901639344,
+          "targetShare": 0.3114754098360656,
+          "invalidationShare": 0,
+          "profitFactor": 0.9046668178574786,
+          "maxDrawdownR": 41,
+          "lower95": -0.20873093697860262
+        },
+        "S2": {
+          "n": 124,
+          "meanR": -0.008096825889164569,
+          "totalR": -1.0040064102564066,
+          "winRate": 0.33064516129032256,
+          "stopShare": 0.6693548387096774,
+          "targetShare": 0.33064516129032256,
+          "invalidationShare": 0,
+          "profitFactor": 0.9879041210939385,
+          "maxDrawdownR": 29.00400641025641,
+          "lower95": -0.2619365588115588
+        }
+      },
+      "perSide": {
+        "long": {
+          "n": 206,
+          "meanR": -0.0679806136420214,
+          "totalR": -14.004006410256409,
+          "winRate": 0.3106796116504854,
+          "stopShare": 0.6893203883495146,
+          "targetShare": 0.3106796116504854,
+          "invalidationShare": 0,
+          "profitFactor": 0.9013830189424504,
+          "maxDrawdownR": 41,
+          "lower95": -0.24273789519541947
+        },
+        "short": {
+          "n": 162,
+          "meanR": -0.018627518472623835,
+          "totalR": -3.017657992565061,
+          "winRate": 0.3271604938271605,
+          "stopShare": 0.6728395061728395,
+          "targetShare": 0.3271604938271605,
+          "invalidationShare": 0,
+          "profitFactor": 0.9723195485196456,
+          "maxDrawdownR": 18.017657992565063,
+          "lower95": -0.20279720279720279
+        }
+      },
+      "spread060": {
+        "n": 327,
+        "meanR": -0.0459360592861634,
+        "totalR": -15.021091386575431,
+        "winRate": 0.3180428134556575,
+        "stopShare": 0.6819571865443425,
+        "targetShare": 0.3180428134556575,
+        "invalidationShare": 0,
+        "profitFactor": 0.9326472160404843,
+        "maxDrawdownR": 36,
+        "lower95": -0.18343031238827545
+      },
+      "gate": "FAIL"
+    },
+    "L4": {
+      "id": "L4",
+      "label": "momentum 20-100",
+      "source": "Lien ch. 9, pp. 150-152",
+      "dev": {
+        "n": 1080,
+        "meanR": -0.06221236356369789,
+        "totalR": -67.18935264879372,
+        "winRate": 0.3148148148148148,
+        "stopShare": 0.6851851851851852,
+        "targetShare": 0.3148148148148148,
+        "invalidationShare": 0,
+        "profitFactor": 0.910077208125883,
+        "maxDrawdownR": 76.38131300395584,
+        "lower95": -0.14005469219435598
+      },
+      "lowerBonf": -0.17522171650260196,
+      "null": {
+        "p": 0.3972055888223553,
+        "nullMean": -0.07277709841088341
+      },
+      "perChart": {
+        "1H": {
+          "n": 839,
+          "meanR": -0.07501822271260818,
+          "totalR": -62.940288855878265,
+          "winRate": 0.3110846245530393,
+          "stopShare": 0.6889153754469607,
+          "targetShare": 0.3110846245530393,
+          "invalidationShare": 0,
+          "profitFactor": 0.8923987797472676,
+          "maxDrawdownR": 68.94028885587826,
+          "lower95": -0.16144421332563047
+        },
+        "4H": {
+          "n": 205,
+          "meanR": 0.05244359125407098,
+          "totalR": 10.75093620708455,
+          "winRate": 0.35121951219512193,
+          "stopShare": 0.6487804878048781,
+          "targetShare": 0.35121951219512193,
+          "invalidationShare": 0,
+          "profitFactor": 1.0806830149575593,
+          "maxDrawdownR": 14,
+          "lower95": -0.11452740784687414
+        },
+        "1D": {
+          "n": 36,
+          "meanR": -0.4166666666666667,
+          "totalR": -15,
+          "winRate": 0.19444444444444445,
+          "stopShare": 0.8055555555555556,
+          "targetShare": 0.19444444444444445,
+          "invalidationShare": 0,
+          "profitFactor": 0.4827586206896552,
+          "maxDrawdownR": 16,
+          "lower95": -0.7272727272727273
+        }
+      },
+      "perSeg": {
+        "S1": {
+          "n": 670,
+          "meanR": -0.020845230330830147,
+          "totalR": -13.9663043216562,
+          "winRate": 0.32985074626865674,
+          "stopShare": 0.6701492537313433,
+          "targetShare": 0.32985074626865674,
+          "invalidationShare": 0,
+          "profitFactor": 0.9693698762621638,
+          "maxDrawdownR": 43.068661971831006,
+          "lower95": -0.11782223587509534
+        },
+        "S2": {
+          "n": 410,
+          "meanR": -0.1298123129930183,
+          "totalR": -53.223048327137505,
+          "winRate": 0.29024390243902437,
+          "stopShare": 0.7097560975609756,
+          "targetShare": 0.29024390243902437,
+          "invalidationShare": 0,
+          "profitFactor": 0.8172430079526163,
+          "maxDrawdownR": 63.223048327137505,
+          "lower95": -0.2514176800453655
+        }
+      },
+      "perSide": {
+        "long": {
+          "n": 547,
+          "meanR": 0.03060934796157619,
+          "totalR": 16.743313334982176,
+          "winRate": 0.3473491773308958,
+          "stopShare": 0.6526508226691042,
+          "targetShare": 0.3473491773308958,
+          "invalidationShare": 0,
+          "profitFactor": 1.0460922371139234,
+          "maxDrawdownR": 24,
+          "lower95": -0.08265733268548695
+        },
+        "short": {
+          "n": 533,
+          "meanR": -0.15747216882509546,
+          "totalR": -83.93266598377588,
+          "winRate": 0.28142589118198874,
+          "stopShare": 0.7185741088180112,
+          "targetShare": 0.28142589118198874,
+          "invalidationShare": 0,
+          "profitFactor": 0.781387015432225,
+          "maxDrawdownR": 86.93266598377588,
+          "lower95": -0.2547278880044328
+        }
+      },
+      "spread060": {
+        "n": 874,
+        "meanR": -0.11161909844294343,
+        "totalR": -97.55509203913256,
+        "winRate": 0.2986270022883295,
+        "stopShare": 0.7013729977116705,
+        "targetShare": 0.2986270022883295,
+        "invalidationShare": 0,
+        "profitFactor": 0.8425400851471483,
+        "maxDrawdownR": 114.15260403598697,
+        "lower95": -0.1976456493930198
+      },
+      "gate": "FAIL"
+    },
+    "D1": {
+      "id": "D1",
+      "label": "slingshot reversal",
+      "source": "Donnelly ch. 7 #1",
+      "dev": {
+        "n": 2030,
+        "meanR": -0.011566999140037861,
+        "totalR": -23.48100825427686,
+        "winRate": 0.3305418719211823,
+        "stopShare": 0.6694581280788178,
+        "targetShare": 0.3305418719211823,
+        "invalidationShare": 0,
+        "profitFactor": 0.9828038558483531,
+        "maxDrawdownR": 80.22911419579299,
+        "lower95": -0.06783125324821973
+      },
+      "lowerBonf": -0.09304397037126369,
+      "null": {
+        "p": 0.14171656686626746,
+        "nullMean": -0.04712045100621936
+      },
+      "perChart": {
+        "1H": {
+          "n": 1408,
+          "meanR": -0.02108648180573031,
+          "totalR": -29.689766382468278,
+          "winRate": 0.3274147727272727,
+          "stopShare": 0.6725852272727273,
+          "targetShare": 0.3274147727272727,
+          "invalidationShare": 0,
+          "profitFactor": 0.9688031042980277,
+          "maxDrawdownR": 66.53934616488485,
+          "lower95": -0.08648843620890977
+        },
+        "4H": {
+          "n": 511,
+          "meanR": 0.006879257598395823,
+          "totalR": 3.5153006327802654,
+          "winRate": 0.33659491193737767,
+          "stopShare": 0.6634050880626223,
+          "targetShare": 0.33659491193737767,
+          "invalidationShare": 0,
+          "profitFactor": 1.0103244011825299,
+          "maxDrawdownR": 32.18971844042222,
+          "lower95": -0.08976791383987828
+        },
+        "1D": {
+          "n": 111,
+          "meanR": 0.024265382841541915,
+          "totalR": 2.6934574954111525,
+          "winRate": 0.34234234234234234,
+          "stopShare": 0.6576576576576577,
+          "targetShare": 0.34234234234234234,
+          "invalidationShare": 0,
+          "profitFactor": 1.0367423889244611,
+          "maxDrawdownR": 13.306542504588847,
+          "lower95": -0.19824102777894603
+        }
+      },
+      "perSeg": {
+        "S1": {
+          "n": 1317,
+          "meanR": -0.00001483280161641896,
+          "totalR": -0.01953479972882377,
+          "winRate": 0.3340926347760061,
+          "stopShare": 0.665907365223994,
+          "targetShare": 0.3340926347760061,
+          "invalidationShare": 0,
+          "profitFactor": 0.999977801856713,
+          "maxDrawdownR": 46.01521092346323,
+          "lower95": -0.0743679922592125
+        },
+        "S2": {
+          "n": 713,
+          "meanR": -0.03290529236261997,
+          "totalR": -23.461473454548038,
+          "winRate": 0.32398316970546986,
+          "stopShare": 0.6760168302945302,
+          "targetShare": 0.32398316970546986,
+          "invalidationShare": 0,
+          "profitFactor": 0.9516718117967303,
+          "maxDrawdownR": 59.21390327232975,
+          "lower95": -0.1145970102523346
+        }
+      },
+      "perSide": {
+        "long": {
+          "n": 1377,
+          "meanR": -0.028962475484124624,
+          "totalR": -39.88132874163961,
+          "winRate": 0.32389251997095136,
+          "stopShare": 0.6761074800290486,
+          "targetShare": 0.32389251997095136,
+          "invalidationShare": 0,
+          "profitFactor": 0.9572034254667457,
+          "maxDrawdownR": 136.36361330671753,
+          "lower95": -0.10264342313009578
+        },
+        "short": {
+          "n": 653,
+          "meanR": 0.025115345309897,
+          "totalR": 16.40032048736274,
+          "winRate": 0.3445635528330781,
+          "stopShare": 0.655436447166922,
+          "targetShare": 0.3445635528330781,
+          "invalidationShare": 0,
+          "profitFactor": 1.0378236453167968,
+          "maxDrawdownR": 35.35024037512632,
+          "lower95": -0.07801482544625613
+        }
+      },
+      "spread060": {
+        "n": 1920,
+        "meanR": -0.03756808434073032,
+        "totalR": -72.13072193420221,
+        "winRate": 0.321875,
+        "stopShare": 0.678125,
+        "targetShare": 0.321875,
+        "invalidationShare": 0,
+        "profitFactor": 0.9448596988628554,
+        "maxDrawdownR": 127.01759185988996,
+        "lower95": -0.0949367336511844
+      },
+      "gate": "FAIL"
+    },
+    "M1": {
+      "id": "M1",
+      "label": "double bottom",
+      "source": "Murphy ch. 5; Donnelly ch. 7 #6",
+      "dev": {
+        "n": 557,
+        "meanR": 0.07881740379153668,
+        "totalR": 43.90129391188593,
+        "winRate": 0.3608617594254937,
+        "stopShare": 0.6391382405745063,
+        "targetShare": 0.3608617594254937,
+        "invalidationShare": 0,
+        "profitFactor": 1.1225955111412314,
+        "maxDrawdownR": 23,
+        "lower95": -0.01114721567263566
+      },
+      "lowerBonf": -0.0506635328743933,
+      "null": {
+        "p": 0.059880239520958084,
+        "nullMean": -0.013455860941890295
+      },
+      "perChart": {
+        "1H": {
+          "n": 409,
+          "meanR": 0.11799413609794206,
+          "totalR": 48.2596016640583,
+          "winRate": 0.3740831295843521,
+          "stopShare": 0.6259168704156479,
+          "targetShare": 0.3740831295843521,
+          "invalidationShare": 0,
+          "profitFactor": 1.1872411231442122,
+          "maxDrawdownR": 14,
+          "lower95": 0.014504108128727449
+        },
+        "4H": {
+          "n": 124,
+          "meanR": -0.01095409477558369,
+          "totalR": -1.3583077521723776,
+          "winRate": 0.33064516129032256,
+          "stopShare": 0.6693548387096774,
+          "targetShare": 0.33064516129032256,
+          "invalidationShare": 0,
+          "profitFactor": 0.9837051904147253,
+          "maxDrawdownR": 22,
+          "lower95": -0.20895769380430942
+        },
+        "1D": {
+          "n": 24,
+          "meanR": -0.125,
+          "totalR": -3,
+          "winRate": 0.2916666666666667,
+          "stopShare": 0.7083333333333334,
+          "targetShare": 0.2916666666666667,
+          "invalidationShare": 0,
+          "profitFactor": 0.8235294117647058,
+          "maxDrawdownR": 10,
+          "lower95": -0.625
+        }
+      },
+      "perSeg": {
+        "S1": {
+          "n": 353,
+          "meanR": 0.07377993103366068,
+          "totalR": 26.04431565488222,
+          "winRate": 0.3597733711048159,
+          "stopShare": 0.6402266288951841,
+          "targetShare": 0.3597733711048159,
+          "invalidationShare": 0,
+          "profitFactor": 1.1142516613687596,
+          "maxDrawdownR": 23,
+          "lower95": -0.038561278580315876
+        },
+        "S2": {
+          "n": 204,
+          "meanR": 0.08753420714217501,
+          "totalR": 17.856978257003703,
+          "winRate": 0.3627450980392157,
+          "stopShare": 0.6372549019607843,
+          "targetShare": 0.3627450980392157,
+          "invalidationShare": 0,
+          "profitFactor": 1.1372104168002746,
+          "maxDrawdownR": 12,
+          "lower95": -0.06292899348303853
+        }
+      },
+      "perSide": {
+        "long": {
+          "n": 278,
+          "meanR": 0.18583958274215154,
+          "totalR": 51.663404002318124,
+          "winRate": 0.39568345323741005,
+          "stopShare": 0.60431654676259,
+          "targetShare": 0.39568345323741005,
+          "invalidationShare": 0,
+          "profitFactor": 1.3069053624146563,
+          "maxDrawdownR": 12,
+          "lower95": 0.04081527956591091
+        },
+        "short": {
+          "n": 279,
+          "meanR": -0.027821183119828667,
+          "totalR": -7.7621100904321985,
+          "winRate": 0.32616487455197135,
+          "stopShare": 0.6738351254480287,
+          "targetShare": 0.32616487455197135,
+          "invalidationShare": 0,
+          "profitFactor": 0.9590955745236331,
+          "maxDrawdownR": 25.926581196564676,
+          "lower95": -0.15556944931472474
+        }
+      },
+      "spread060": {
+        "n": 546,
+        "meanR": 0.051178328050676326,
+        "totalR": 27.943367115669275,
+        "winRate": 0.3516483516483517,
+        "stopShare": 0.6483516483516484,
+        "targetShare": 0.3516483516483517,
+        "invalidationShare": 0,
+        "profitFactor": 1.0784801195509452,
+        "maxDrawdownR": 26,
+        "lower95": -0.04082676061690418
+      },
+      "gate": "FAIL"
+    }
+  },
+  "gatePassers": 0,
+  "perfectOrderBookExit": {
+    "dev": {
+      "n": 390,
+      "meanR": 0.3952034868531538,
+      "totalR": 154.12935987273,
+      "winRate": 0.3153846153846154,
+      "stopShare": 0.4717948717948718,
+      "targetShare": 0,
+      "invalidationShare": 0.5282051282051282,
+      "profitFactor": 1.7170818753634651,
+      "maxDrawdownR": 37.05034966986477,
+      "lower95": 0.11409480779151161
+    },
+    "lowerBonf": 0.006331248692255595,
+    "long": {
+      "n": 214,
+      "meanR": 0.34703442935155104,
+      "totalR": 74.26536788123192,
+      "winRate": 0.2897196261682243,
+      "stopShare": 0.4953271028037383,
+      "targetShare": 0,
+      "invalidationShare": 0.5046728971962616,
+      "profitFactor": 1.6034603457198437,
+      "maxDrawdownR": 34.34482754916819,
+      "lower95": -0.06928517002523853
+    },
+    "short": {
+      "n": 176,
+      "meanR": 0.45377268176987506,
+      "totalR": 79.86399199149801,
+      "winRate": 0.3465909090909091,
+      "stopShare": 0.4431818181818182,
+      "targetShare": 0,
+      "invalidationShare": 0.5568181818181818,
+      "profitFactor": 1.8692789817641382,
+      "maxDrawdownR": 14.8495102759946,
+      "lower95": 0.09185398526653182
+    }
+  }
+}
