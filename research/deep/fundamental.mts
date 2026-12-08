@@ -32,7 +32,7 @@ export interface FundamentalFacts {
 const day = (sec: number) => iso(sec).slice(0, 10);
 
 export function fundamentalAt(data: Datum[], asOfEpoch: number, cutEpoch: number, termsCleared: boolean): ModuleResult<FundamentalFacts> {
-  const missing = ["consensus and surprise values: not in the data", "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)", "inflation expectations (breakevens): not in the data", "inflation RATES: not derived (first-release levels come from different vintages)"];
+  const missing = ["consensus and surprise values: not in the data", "full FOMC statement sequence and event times: not in the data", "inflation expectations (breakevens): not in the data", "inflation RATES: not derived (first-release levels come from different vintages)"];
   if (!termsCleared) {
     return {
       module: "fundamental",

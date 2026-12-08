@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { sha256 } from "../research/src/meta.mts";
+import { normText, sha256 } from "../research/src/meta.mts";
 import { ALFRED_IDS, CFTC_ID, FILE_TFS, PAIR_TFS, assembleAt, type DeepInputs, type Section, type Snapshot } from "../research/deep/assemble.mts";
 import { detectConflicts, type ConflictInput } from "../research/deep/conflicts.mts";
 import { indexAsOf, prepare, type Prepared } from "../research/deep/context.mts";
@@ -145,22 +145,22 @@ describe("C3 determinism and recorded input hashes", () => {
   });
 });
 
-describe("C4 every timestamp is at or before the as-of time, which is at or before the cut", () => {
-  const isoStrings = (v: unknown, out: string[] = [], key = ""): string[] => {
-    if (typeof v === "string" && /^[0-9]{4}-[0-9]{2}-[0-9]{2}T/.test(v) && key !== "cutUtc") out.push(v);
-    else if (Array.isArray(v)) v.forEach((x) => isoStrings(x, out, key));
-    else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) isoStrings(x, out, k);
+describe("C4 no date or timestamp anywhere in a snapshot is after the as-of time, which is at or before the cut", () => {
+  // Every string of the snapshot is scanned: facts, missing reasons, caveats, the rendering. Exempt: the declared cut (field and in the
+  // rendering) and registry source ids (identifiers such as cftc-cmx-gold-verified-2019-12, not statements about the as-of time).
+  const datesIn = (v: unknown, out: string[] = [], key = ""): string[] => {
+    if (typeof v === "string") for (const m of v.matchAll(/[0-9]{4}-[0-9]{2}(-[0-9]{2})?(T[0-9:.]+Z)?/g)) out.push(m[0]);
+    else if (Array.isArray(v)) v.forEach((x) => datesIn(x, out, key));
+    else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) if (k !== "cutUtc" && k !== "sources") datesIn(x, out, k);
     return out;
   };
-  it("synthetic: no timestamp in the snapshot is after the as-of time", () => {
-    for (const asOf of MID) {
+  const epochOf = (d: string) => Date.parse(d.length === 7 ? `${d}-01T00:00:00Z` : d.length === 10 ? `${d}T00:00:00Z` : d) / 1000;
+  const late = (snap: Snapshot, rendered: string[], asOf: number) =>
+    datesIn({ snap, rendered: rendered.map((l) => l.split(snap.cutUtc).join("<cut>")) }).filter((d) => epochOf(d) > asOf);
+  it("synthetic: nothing in the snapshot or its rendering names a later date", () => {
+    for (const asOf of [...MID, at("2019-03-04T01:00:00Z")]) {
       const snap = assembleAt(synthInputs(), asOf);
-      const stamps = isoStrings(snap).filter((t) => !/^2019-0[3-9]/.test(t) || true);
-      for (const t of stamps) {
-        if (t === snap.cutUtc) continue;
-        // series-start dates in "missing" reasons are about the data, not facts used; facts and integrity must obey the as-of time
-        assert.ok(Date.parse(t) <= asOf * 1000 || /^2019-03-04/.test(t), `${t} after ${new Date(asOf * 1000).toISOString()}`);
-      }
+      assert.deepEqual(late(snap, renderSnapshot(snap), asOf), [], new Date(asOf * 1000).toISOString());
       assert.ok(snap.integrity.asOfAtOrBeforeCut && snap.integrity.everyBarClosedByAsOf && snap.integrity.sentimentAvailableByAsOf);
     }
   });
@@ -169,13 +169,10 @@ describe("C4 every timestamp is at or before the as-of time, which is at or befo
     assert.doesNotThrow(() => assembleAt(synthInputs(), CUT));
     assert.throws(() => assembleAt(synthInputs(), Number.NaN), /finite/);
   });
-  it("real anchors: facts are at or before the as-of time (skipped without data)", { skip }, () => {
-    const committed = JSON.parse(readFileSync(REPORT, "utf8")) as { anchors: Array<{ asOfUtc: string; snapshot: Snapshot }> };
-    for (const a of committed.anchors) {
-      const asOf = Date.parse(a.asOfUtc);
-      const facts = [...sections(a.snapshot)].flatMap(([, s]) => isoStrings(s.facts));
-      for (const t of facts) assert.ok(Date.parse(t) <= asOf, `${a.asOfUtc}: ${t}`);
-    }
+  it("real anchors: nothing in a committed snapshot or its rendering names a later date (skipped without data)", { skip }, () => {
+    const committed = JSON.parse(readFileSync(REPORT, "utf8")) as { anchors: Array<{ asOfUtc: string; snapshot: Snapshot; rendered: string[] }> };
+    assert.equal(committed.anchors.length, ANCHORS_UTC.length);
+    for (const a of committed.anchors) assert.deepEqual(late(a.snapshot, a.rendered, Date.parse(a.asOfUtc) / 1000), [], a.asOfUtc);
   });
 });
 
@@ -266,7 +263,8 @@ describe("C7 missing, unknown and withheld are explicit", () => {
     const real = loadInputs().inputs;
     const a = assembleAt(real, at("2019-12-05T00:00:00Z"));
     assert.equal(a.technical.M15.status, "missing");
-    assert.match(a.technical.M15.missing[0], /starts 2022-08-31/);
+    assert.match(a.technical.M15.missing[0], /no closed 15m bar at the as-of time/);
+    assert.ok(!/2022/.test(a.technical.M15.missing[0]), "the reason must not name the start date of later data");
     assert.equal(a.sentiment.status, "missing");
     assert.equal(assembleAt(real, at("2019-12-31T19:00:00Z")).sentiment.status, "partial");
   });
@@ -345,7 +343,7 @@ describe("C9 prior evidence is verbatim and pinned", () => {
       for (const p of f.resultFiles) {
         const url = new URL(`../${p}`, import.meta.url);
         assert.ok(existsSync(url), p);
-        assert.equal(f.resultFileSha256[p], sha256(readFileSync(url)), p);
+        assert.equal(f.resultFileSha256[p], sha256(normText(readFileSync(url, "utf8"))), p);
       }
     }
   });
