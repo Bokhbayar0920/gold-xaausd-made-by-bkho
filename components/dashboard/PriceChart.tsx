@@ -9,10 +9,13 @@ import {
   CrosshairMode,
   LineStyle,
   createChart,
+  createSeriesMarkers,
   type AutoscaleInfo,
   type IChartApi,
   type IPriceLine,
   type ISeriesApi,
+  type ISeriesMarkersPluginApi,
+  type Time,
   type UTCTimestamp,
 } from "lightweight-charts";
 import { useI18n } from "@/components/i18n/LanguageProvider";
@@ -30,7 +33,8 @@ import {
   withSessionBars,
   type ChartTimeframe,
 } from "@/lib/candles";
-import type { LiveSetup } from "@/lib/signal/live/types";
+import type { LiveSetup, SetupExplain } from "@/lib/signal/live/types";
+import { A, drawAnalysis } from "./analysis-overlay";
 import type { SetupLevels } from "@/lib/signal/setups/types";
 import type { Candle } from "@/lib/types";
 
@@ -139,6 +143,7 @@ export function PriceChart({
   };
   const [hovered, setHovered] = useState<Candle | null>(null);
   const [lastBar, setLastBar] = useState<Candle | null>(null);
+  const [showAnalysis, setShowAnalysis] = useState(true);
   const [fullscreen, setFullscreen] = useState(false);
   const [canFullscreen, setCanFullscreen] = useState(false);
   const [fullscreenFailed, setFullscreenFailed] = useState(false);
@@ -187,6 +192,7 @@ export function PriceChart({
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
+  const markersRef = useRef<ISeriesMarkersPluginApi<Time> | null>(null);
   /** The bar currently forming on screen, at the selected timeframe. */
   const lastRef = useRef<Candle | null>(null);
   /** One-minute bars built from live trades since the page opened, rolled up into whichever timeframe is shown. */
@@ -214,9 +220,19 @@ export function PriceChart({
   const setup: ChartLevels | Pick<SetupLevels, "entry" | "stopLoss" | "takeProfit"> | null =
     levelsSource === "calculator" ? plannedLevels : liveSetups ? liveSel : plannedLevels;
   const invalidation = setup === liveSel ? (liveSel?.invalidationLevel ?? null) : null;
+  // What the engine measured for the locked setup shown (Premium; absent while waiting or under the calculator's plan).
+  const hasExplain = setup === liveSel && Boolean(liveSel?.explain);
+  const explain = hasExplain && showAnalysis ? (liveSel?.explain ?? null) : null;
+  const explainKey = explain ? `${liveSel?.id}:${explain.ema20.at(-1)?.time ?? ""}:${explain.htfAdx.at(-1)?.value ?? ""}` : "";
+  const explainRef = useRef<{ ex: SetupExplain | null; dir: LiveSetup["direction"]; htf: string }>({ ex: null, dir: "WAIT", htf: "" });
+  useEffect(() => {
+    explainRef.current = { ex: explain, dir: liveSel?.direction ?? "WAIT", htf: liveSel?.mtfAlignment.htf ?? "" };
+  });
   const entry = setup?.entry ?? null;
   const target = setup?.takeProfit ?? null;
   const stop = setup?.stopLoss ?? null;
+  // Stop loss and invalidation often sit within a few dollars: show only one axis label then, so they don't overlap.
+  const invNearStop = invalidation !== null && stop !== null && Math.abs(invalidation - stop) < 0.0015 * Math.abs(entry ?? stop);
   // The scan's projected plan: its own chart only, never over a locked setup or the calculator's plan.
   const preview = previewPlan && previewPlan.tf === timeframe && !liveSel && levelsSource !== "calculator" ? previewPlan : null;
   const pTrig = preview?.triggerPrice ?? null;
@@ -292,10 +308,12 @@ export function PriceChart({
 
     chartRef.current = chart;
     seriesRef.current = series;
+    markersRef.current = createSeriesMarkers(series, []);
     return () => {
       chart.remove();
       chartRef.current = null;
       seriesRef.current = null;
+      markersRef.current = null;
       overlaysRef.current = {};
     };
   }, []);
@@ -306,23 +324,40 @@ export function PriceChart({
     if (!series) return;
     levelsRef.current = [target, entry, stop, invalidation, pTrig, pStop, pTarget].filter((v): v is number => v !== null);
     const lines = overlaysRef.current;
-    const place = (key: LineKey, price: number | null, color: string, title: string, lineWidth: 1 | 2, style: LineStyle = LineStyle.Dashed) => {
+    const place = (key: LineKey, price: number | null, color: string, title: string, lineWidth: 1 | 2, style: LineStyle = LineStyle.Dashed, axisLabel = true) => {
       const existing = lines[key];
       if (price === null) {
         if (existing) series.removePriceLine(existing);
         delete lines[key];
-      } else if (existing) existing.applyOptions({ price });
-      else lines[key] = series.createPriceLine({ price, color, title, lineStyle: style, lineWidth, axisLabelVisible: true });
+      } else if (existing) existing.applyOptions({ price, axisLabelVisible: axisLabel });
+      else lines[key] = series.createPriceLine({ price, color, title, lineStyle: style, lineWidth, axisLabelVisible: axisLabel });
     };
     place("tp", target, C.bull, "TP", 1);
     place("entry", entry, C.entry, "Entry", 2);
     place("sl", stop, C.bear, "SL", 1);
-    place("inv", invalidation, "#ffb020", "Invalidation", 1, LineStyle.Dotted);
+    place("inv", invalidation, "#ffb020", "Invalidation", 1, LineStyle.Dotted, !invNearStop);
     // Projected (not locked): faint, sparse dashes, titled as such.
     place("ptrig", pTrig, "rgba(120, 170, 255, 0.75)", "Trigger (proj.)", 1, LineStyle.SparseDotted);
     place("ptp", pTarget, "rgba(43, 227, 138, 0.55)", "TP (proj.)", 1, LineStyle.LargeDashed);
     place("psl", pStop, "rgba(255, 92, 92, 0.55)", "SL (proj.)", 1, LineStyle.LargeDashed);
-  }, [entry, target, stop, invalidation, pTrig, pStop, pTarget]);
+  }, [entry, target, stop, invalidation, invNearStop, pTrig, pStop, pTarget]);
+
+  // The engine's measurements for the locked setup, drawn by analysis-overlay.ts; redrawn when the setup or its
+  // latest closed bar changes, not on every tick.
+  useEffect(() => {
+    const chart = chartRef.current;
+    const candle = seriesRef.current;
+    const plugin = markersRef.current;
+    const { ex, dir, htf } = explainRef.current;
+    if (!chart || !candle || !plugin) return;
+    plugin.setMarkers([]);
+    if (!ex || history.length === 0) return;
+    const stop = drawAnalysis({ chart, markers: plugin, history, period, ex, dir, htf, labels: dict.analysis, colors: { bull: C.bull, bear: C.bear } });
+    return () => {
+      // Skip when the chart itself is being torn down.
+      if (chartRef.current) stop();
+    };
+  }, [explainKey, history, period, dict.analysis]);
 
   // Load history when it arrives or the timeframe changes, plus the bars built from live trades since.
   useEffect(() => {
@@ -385,6 +420,19 @@ export function PriceChart({
       meta={
         <div className={styles.toolbar}>
           {headerExtra}
+          {hasExplain && (
+            <div className={styles.timeframes}>
+              <button
+                type="button"
+                aria-pressed={showAnalysis}
+                title={dict.analysis.showHint}
+                onClick={() => setShowAnalysis((v) => !v)}
+                className={cn("num text-xs", styles.timeframe, showAnalysis ? styles.selected : "text-fg-3 hover:text-fg-2")}
+              >
+                {dict.analysis.show}
+              </button>
+            </div>
+          )}
           <div role="radiogroup" aria-label={t.timeframe} className={styles.timeframes}>
             {CHART_TIMEFRAMES.map((key) => {
               const selected = timeframe === key;
@@ -476,6 +524,15 @@ export function PriceChart({
           <span aria-hidden className="h-3 w-1.5 rounded-[1px] bg-bear" />
           {t.legend.down}
         </li>
+        {explain && (
+          <>
+            <li className="flex items-center gap-2"><span aria-hidden className="w-4 border-t" style={{ borderColor: A.ema20 }} />{dict.analysis.legend.ema20}</li>
+            <li className="flex items-center gap-2"><span aria-hidden className="w-4 border-t" style={{ borderColor: A.ema50 }} />{dict.analysis.legend.ema50}</li>
+            {explain.shapes.some((x) => x.role === "pullback-leg") && <li className="flex items-center gap-2"><span aria-hidden className="w-4 border-t-2" style={{ borderColor: A.leg }} />{dict.analysis.legend.leg}</li>}
+            {explain.shapes.some((x) => x.role === "box-high") && <li className="flex items-center gap-2"><span aria-hidden className="w-4 border-t border-dashed" style={{ borderColor: A.box }} />{dict.analysis.legend.box}</li>}
+            {explain.shapes.some((x) => x.role === "swept-level") && <li className="flex items-center gap-2"><span aria-hidden className="w-4 border-t border-dotted" style={{ borderColor: A.swept }} />{dict.analysis.legend.swept}</li>}
+          </>
+        )}
         {preview && (
           <li className="flex items-center gap-2 text-fg-3">
             <span aria-hidden className="w-4 border-t border-dashed border-fg-3" />

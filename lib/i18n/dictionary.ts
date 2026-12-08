@@ -573,7 +573,44 @@ const en = {
     trend: { up: "up", down: "down", none: "none" },
     freeLevels: "Sign in with Premium to see entry, stop and target.",
     backup: "Live setups need real-time MT5 data.",
-    untested: "Rules are untested for edge: treat every call as a hypothesis, not advice.",
+    untested: "No demonstrated edge: offline tests were about break-even and roughly 2 in 3 setups hit the stop. A hypothesis, not advice; keep risk per trade small.",
+  },
+  analysis: {
+    title: "Why this decision",
+    show: "Analysis",
+    showHint: "Draw the measurements the engine used on the chart",
+    intro: "Everything drawn is a measurement the engine used. Each step is a rule condition that was met; together they trigger the call. They do not forecast the outcome.",
+    steps: {
+      bias: "Higher-chart bias",
+      trigger: "Trigger",
+      trend: "This chart's trend",
+      risk: "Stop and target",
+      guards: "Guards",
+    },
+    bias: (htf: string, dir: "BUY" | "SELL", adx: number | null, structure: string) =>
+      `${htf} trend is ${dir === "BUY" ? "up" : "down"}: the 20 EMA is ${dir === "BUY" ? "above" : "below"} the 50 EMA and the close is ${dir === "BUY" ? "above" : "below"} the 50 EMA. ADX ${adx === null ? "n/a" : adx.toFixed(0)} is at least 20, so it is trending, not choppy. Swing structure: ${structure}.`,
+    structure: { up: "higher highs and higher lows (HH + HL)", down: "lower highs and lower lows (LH + LL)", mixed: "mixed, not against the trade" },
+    pullback: (dir: "BUY" | "SELL", pct: number) =>
+      `The last ${dir === "BUY" ? "up" : "down"} impulse was pulled back ${pct}% (30-70% allowed) and the pullback tested the 20 EMA. The trigger bar then closed ${dir === "BUY" ? "above" : "below"} the prior bar's ${dir === "BUY" ? "high" : "low"} and the 20 EMA.`,
+    box: (dir: "BUY" | "SELL", bars: number, atr: number) =>
+      `The last ${bars} bars stayed inside a box ${atr.toFixed(1)} ATR tall (at most 2.5). The trigger bar closed ${dir === "BUY" ? "above" : "below"} the box.`,
+    sweep: (dir: "BUY" | "SELL", level: number, extreme: number) =>
+      `Stops ${dir === "BUY" ? "under" : "over"} ${level.toFixed(2)} were run to ${extreme.toFixed(2)}, then price closed back ${dir === "BUY" ? "above" : "below"} it: a false breakout in the trend's direction.`,
+    trend: (tf: string, agrees: boolean) =>
+      agrees ? `The ${tf} chart's own EMAs point the same way. This adds to the Setup Score; it is not required.` : `The ${tf} chart's own EMAs do not point the same way. The call stands on the higher-chart bias and the trigger.`,
+    risk: (buffer: number, risk: number, atrX: number, rr: number) =>
+      `The stop sits ${buffer.toFixed(2)} beyond the structure (spread plus a buffer). Risk is ${risk.toFixed(2)}, ${atrX.toFixed(1)} ATR (allowed 0.5-4). The target gives ${rr.toFixed(2)}R (at least 2R is required).`,
+    guards: "No high-impact news window, spread within 20% of the risk and 0.5 ATR, and (on 15m and below) not the quiet Asian session. Failing any of these makes the engine wait.",
+    notUsed: "Not inputs of this engine, so not drawn as reasons: RSI, MACD, Fibonacci, volume, order flow, sentiment, other markets.",
+    marks: { trigger: "Trigger", impulse: "Impulse" },
+    legend: {
+      ema20: "20 EMA",
+      ema50: "50 EMA",
+      adx: (htf: string) => `${htf} ADX (gate: 20)`,
+      leg: "Impulse and pullback",
+      box: "Compression box",
+      swept: "Swept level",
+    },
   },
   scan: {
     title: "Scan Trade Setup",
@@ -616,6 +653,7 @@ const en = {
       data: "Live MT5 broker data is unavailable: the delayed futures backup is never scanned for trades.",
       "no-zone": "There is a trend, but price is in no setup zone yet.",
       late: "The locked setups already ran: entering now would break the 1:2 reward-to-risk.",
+      cooldown: "Cooling off for 4 hours after a stopped-out setup: no immediate re-entry.",
     } as Record<NoTradeKind, string>,
     watching: "Breakout levels being watched",
     watch: (tf: string, edge: "high" | "low", bars: number) => `${tf} ${bars}-bar ${edge}`,
@@ -626,7 +664,7 @@ const en = {
     freeLevels: "Exact entry, stop, target and trigger price are Premium.",
     error: "The scan failed. Try again in a minute.",
     tooMany: "Too many scans in a minute: wait a moment.",
-    untested: "Rules untested for edge. Setup Score is a checklist score, not a win rate.",
+    untested: "No demonstrated edge (offline tests: about break-even, roughly 2 in 3 setups hit the stop). Setup Score is a checklist score, not a win rate.",
   },
 
   styles: {
@@ -1912,7 +1950,44 @@ const mn: Dict = {
     trend: { up: "өсөх", down: "буурах", none: "тодорхойгүй" },
     freeLevels: "Орох, стоп, зорилтыг Premium эрхээр харна.",
     backup: "Шууд дохио нь бодит цагийн MT5 өгөгдөл шаардана.",
-    untested: "Дүрмүүд давуу тал нь шалгагдаагүй: дохио бүрийг таамаглал гэж үз, зөвлөгөө биш.",
+    untested: "Давуу тал нотлогдоогүй: офлайн туршилт ойролцоогоор тэнцүү байсан, setup-ийн гуравны хоёр орчим нь stop-д хүрсэн. Таамаглал, зөвлөгөө биш; нэг арилжааны эрсдэлийг бага байлга.",
+  },
+  analysis: {
+    title: "Яагаад ийм шийдвэр гэж",
+    show: "Шинжилгээ",
+    showHint: "Engine-ийн хэмжсэн зүйлсийг график дээр зурах",
+    intro: "Зурагдсан бүхэн нь engine-ийн ашигласан хэмжилт. Доорх алхам бүр биелсэн дүрмийн нөхцөл бөгөөд хамтдаа дохиог өгдөг. Үр дүнг таамаглахгүй.",
+    steps: {
+      bias: "Дээд графикийн чиглэл",
+      trigger: "Орох дохио",
+      trend: "Энэ графикийн чиг",
+      risk: "Stop ба зорилт",
+      guards: "Хамгаалалт",
+    },
+    bias: (htf: string, dir: "BUY" | "SELL", adx: number | null, structure: string) =>
+      `${htf} график ${dir === "BUY" ? "өсөх" : "буурах"} чиглэлтэй: 20 EMA нь 50 EMA-аас ${dir === "BUY" ? "дээр" : "доор"}, хаалт 50 EMA-аас ${dir === "BUY" ? "дээр" : "доор"} байна. ADX ${adx === null ? "n/a" : adx.toFixed(0)} нь 20-оос багагүй тул зах зээл тренд хийж байна, хажуугийн савлагаа биш. Swing бүтэц: ${structure}.`,
+    structure: { up: "өндөр оргил, өндөр ёроол (HH + HL)", down: "намхан оргил, намхан ёроол (LH + LL)", mixed: "холимог, арилжааны эсрэг биш" },
+    pullback: (dir: "BUY" | "SELL", pct: number) =>
+      `Сүүлийн ${dir === "BUY" ? "дээш" : "доош"} импульсийн ${pct}% буцсан (30-70% зөвшөөрнө) бөгөөд буцалт 20 EMA-г хүрсэн. Дараа нь дохионы лаа өмнөх лаанын ${dir === "BUY" ? "оргил" : "ёроол"} болон 20 EMA-аас ${dir === "BUY" ? "дээш" : "доош"} хаагдсан.`,
+    box: (dir: "BUY" | "SELL", bars: number, atr: number) =>
+      `Сүүлийн ${bars} лаа ${atr.toFixed(1)} ATR өндөртэй хайрцагт (дээд тал нь 2.5) байсан. Дохионы лаа хайрцгаас ${dir === "BUY" ? "дээш" : "доош"} хаагдсан.`,
+    sweep: (dir: "BUY" | "SELL", level: number, extreme: number) =>
+      `${level.toFixed(2)}-ын ${dir === "BUY" ? "доорх" : "дээрх"} stop-ууд ${extreme.toFixed(2)} хүртэл цэвэрлэгдсэн, дараа нь үнэ түүнээс ${dir === "BUY" ? "дээш" : "доош"} буцаж хаагдсан: трендийн чиглэлийн хуурамч эвдрэл.`,
+    trend: (tf: string, agrees: boolean) =>
+      agrees ? `${tf} графикийн өөрийн EMA-ууд ижил чиглэлтэй. Энэ нь Setup Score-д нэмэгдэнэ, заавал биш.` : `${tf} графикийн өөрийн EMA-ууд ижил чиглэлгүй. Дохио нь дээд графикийн чиглэл ба орох нөхцөл дээр тогтсон.`,
+    risk: (buffer: number, risk: number, atrX: number, rr: number) =>
+      `Stop нь бүтцээс ${buffer.toFixed(2)} цаана (spread ба нөөц). Эрсдэл ${risk.toFixed(2)}, өөрөөр хэлбэл ${atrX.toFixed(1)} ATR (0.5-4 зөвшөөрнө). Зорилт ${rr.toFixed(2)}R өгнө (дор хаяж 2R шаардлагатай).`,
+    guards: "Өндөр нөлөөтэй мэдээний цонх биш, spread нь эрсдэлийн 20% ба 0.5 ATR-ийн дотор, (15m ба түүнээс доош) Азийн нам гүм цаг биш. Үүний аль нэг нь алдагдвал engine хүлээнэ.",
+    notUsed: "Энэ engine-д орц болдоггүй тул шалтгаан болгон зураагүй: RSI, MACD, Fibonacci, volume, order flow, sentiment, бусад зах зээл.",
+    marks: { trigger: "Дохио", impulse: "Импульс" },
+    legend: {
+      ema20: "20 EMA",
+      ema50: "50 EMA",
+      adx: (htf: string) => `${htf} ADX (босго: 20)`,
+      leg: "Импульс ба буцалт",
+      box: "Шахалтын хайрцаг",
+      swept: "Цэвэрлэгдсэн түвшин",
+    },
   },
   scan: {
     title: "Арилжаа шинжлэх",
@@ -1956,6 +2031,7 @@ const mn: Dict = {
       data: "MT5 брокерын шууд өгөгдөл алга: хоцролттой фьючерс нөөц өгөгдлөөр арилжаа хайхгүй.",
       "no-zone": "Чиглэл байгаа ч үнэ setup бүсэд хараахан ороогүй.",
       late: "Түгжигдсэн дохио аль хэдийн явсан: одоо орвол 1:2 харьцаа алдагдана.",
+      cooldown: "Stop-д хүрсэн setup-ын дараа 4 цагийн амралт: шууд дахин орохгүй.",
     },
     watching: "Ажиглаж буй задралын түвшин",
     watch: (tf: string, edge: "high" | "low", bars: number) => `${tf} ${bars} лааны ${edge === "high" ? "дээд" : "доод"}`,
@@ -1966,7 +2042,7 @@ const mn: Dict = {
     freeLevels: "Орох, стоп, зорилт, триггер үнийг Premium эрхээр харна.",
     error: "Шинжилгээ амжилтгүй. Нэг минутын дараа дахин оролдоно уу.",
     tooMany: "Нэг минутад хэт олон шинжилгээ: түр хүлээнэ үү.",
-    untested: "Дүрмүүд давуу тал нь шалгагдаагүй. Setup оноо нь шалгах жагсаалтын оноо, хожих магадлал биш.",
+    untested: "Давуу тал нотлогдоогүй (офлайн туршилт: ойролцоогоор тэнцүү, setup-ийн гуравны хоёр орчим нь stop-д хүрсэн). Setup оноо нь шалгах жагсаалтын оноо, хожих магадлал биш.",
   },
 
   styles: {

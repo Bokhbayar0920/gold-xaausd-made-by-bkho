@@ -13,10 +13,11 @@ import { cn } from "@/lib/cn";
 import { CHART_TIMEFRAMES, type ChartTimeframe } from "@/lib/candles";
 import { fmtLevel, fmtUtcTime } from "@/lib/format";
 import type { LiveSetup } from "@/lib/signal/live/types";
+import { SetupWhy } from "./SetupWhy";
 
 /** A full answer, or the signed-out / Free preview (no levels). */
 export type LiveRow = Pick<LiveSetup, "tf" | "direction" | "confidence" | "setupType" | "mtfAlignment" | "id" | "triggeredAt"> &
-  Partial<Pick<LiveSetup, "entry" | "stopLoss" | "takeProfit" | "rewardToRisk" | "invalidationLevel" | "reasoning">>;
+  Partial<Pick<LiveSetup, "entry" | "stopLoss" | "takeProfit" | "rewardToRisk" | "invalidationLevel" | "reasoning" | "explain">>;
 
 interface Props {
   setups: LiveRow[];
@@ -41,8 +42,9 @@ export function LiveSetupsPanel({ setups, selected, onSelect, levelsHidden, back
   const trade = cur && cur.direction !== "WAIT";
 
   return (
-    <Panel id="live-setups" title={l.title} className={className} meta={<span className="text-xs text-fg-3">{l.untested}</span>}>
+    <Panel id="live-setups" title={l.title} className={className}>
       <div className="space-y-4 px-4 pb-4 sm:px-5">
+        <p role="note" className="text-xs leading-relaxed text-fg-3">{l.untested}</p>
         {backup && <p role="status" className="text-xs text-risk">{l.backup}</p>}
 
         <div role="group" aria-label={l.matrix} className="grid grid-cols-4 gap-px bg-line sm:grid-cols-8">
@@ -123,7 +125,9 @@ export function LiveSetupsPanel({ setups, selected, onSelect, levelsHidden, back
               {trade && <span className={cur.mtfAlignment.aligned ? " text-bull" : " text-risk"}> · {cur.mtfAlignment.aligned ? l.aligned : l.against}</span>}
             </p>
 
-            {cur.reasoning && cur.reasoning.length > 0 ? (
+            {trade && cur.explain ? (
+              <SetupWhy row={cur} />
+            ) : cur.reasoning && cur.reasoning.length > 0 ? (
               <div>
                 {!trade && <p className="text-xs font-semibold text-fg-2">{l.why}</p>}
                 <ul className="list-disc space-y-0.5 pl-4 text-xs text-fg-2">

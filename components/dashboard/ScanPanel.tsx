@@ -122,9 +122,9 @@ export function ScanPanel({ getAccessToken, onSelectTf, onPreview, className }: 
         </span>
       }
       className={className}
-      meta={<span className="text-xs text-fg-3">{l.untested}</span>}
     >
       <div className="space-y-4 px-4 pb-4 sm:px-5">
+        <p role="note" className="text-xs leading-relaxed text-fg-3">{l.untested}</p>
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
