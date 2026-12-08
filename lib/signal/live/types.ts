@@ -1,7 +1,7 @@
 /**
  * Shapes of the live setup engine (lib/signal/live/engine.ts). Shared by the server and the dashboard.
  * The older Strict Trend / Range engines (lib/signal/setups) keep their own types: they are frozen by
- * hash for the offline research (research/src/dataset.mts) and are not changed by this engine.
+ * hash for the offline research (see its dataset module) and are not changed by this engine.
  */
 import type { ChartTimeframe } from "../../candles";
 

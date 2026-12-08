@@ -3,7 +3,7 @@
 // reports and ledgers are always checked.
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import type { ChartTimeframe } from "../lib/candles.ts";
@@ -303,9 +303,28 @@ describe("research cannot publish signals, alert, or trade", () => {
     }
   });
 
-  it("the production side never reads research output: no shipped file mentions research/reports or research/data", () => {
+  // The one shipped file that may reach research/src: the historical replay route (same file research-isolation.test.mts allows).
+  // It may name exactly one research module, by exactly one import. Every other shipped file stays banned from research/src,
+  // and every shipped file, the route included, stays banned from research/reports and research/data, in code and comments alike.
+  const HISTORICAL_ROUTE = "app/api/research/historical/route.ts";
+  const HISTORICAL_IMPORT = "@/research/src/historical-replay-view.mts";
+
+  it("the production side never reads research output: no shipped file mentions research/reports, research/data or research/src (one route excepted)", () => {
     const shipped = ["app", "lib", "components", "hooks", "relay", "supabase"].flatMap((d) => files(join(ROOT, d), /\.(ts|tsx|mjs|js|sql)$/));
     assert.ok(shipped.length > 50);
-    for (const f of shipped) assert.doesNotMatch(readFileSync(f, "utf8"), /research\/(reports|data|src)/, relative(ROOT, f));
+    for (const f of shipped) {
+      const rel = relative(ROOT, f).split(sep).join("/");
+      const text = readFileSync(f, "utf8");
+      assert.doesNotMatch(text, /research\/(reports|data)/, rel);
+      if (rel === HISTORICAL_ROUTE) continue;
+      assert.doesNotMatch(text, /research\/src/, rel);
+    }
+  });
+
+  it("the historical replay route reaches research through exactly one import, of one module", () => {
+    const text = readFileSync(join(ROOT, HISTORICAL_ROUTE), "utf8");
+    assert.deepEqual([...text.matchAll(/@\/research\/src[^"'\s]*/g)].map((m) => m[0]), [HISTORICAL_IMPORT]);
+    assert.equal([...text.matchAll(/research\//g)].length, 1, "the route names research/ exactly once");
+    assert.deepEqual([...text.matchAll(/(?:from|import)\s*\(?\s*["']([^"']*research[^"']*)["']/g)].map((m) => m[1]), [HISTORICAL_IMPORT]);
   });
 });

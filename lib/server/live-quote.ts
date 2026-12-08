@@ -3,7 +3,7 @@
  * keeps a 100 ms in-memory copy with in-flight sharing. However many requests arrive, one server
  * instance asks the bridge at most ten times a second. A failed fast read falls back to lib/server/mt5.ts
  * getTick() (its retries, 1 s cache and 15 s down-time), and the fast path rests for 15 s.
- * lib/server/mt5.ts is left as is: the offline research freezes it by hash (research/src/dataset.mts).
+ * lib/server/mt5.ts is left as is: the offline research freezes it by hash (see the dataset module of the research code).
  */
 import "server-only";
 import { BridgeError, MT5_SYMBOL, getTick, mt5Configured, type BridgeTick } from "./mt5";
