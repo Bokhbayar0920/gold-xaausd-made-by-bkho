@@ -122,7 +122,8 @@ export function assembleAt(inp: DeepInputs, asOfEpoch: number): Snapshot {
     tfLabels.push(f);
     const i = indexAsOf(p.s, asOfEpoch);
     if (i < 0) {
-      const why = `no closed ${p.s.tf} bar at the as-of time (the series starts ${iso(p.s.candles[0].time)})`;
+      // no start date here: it would name a date after the as-of time
+      const why = `no closed ${p.s.tf} bar at the as-of time`;
       technical[f] = absent(why, src);
       regime[f] = absent(why, src);
       volume[f] = absent(why, src);

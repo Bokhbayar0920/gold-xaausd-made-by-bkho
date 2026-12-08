@@ -1,7 +1,7 @@
 // Deep Research Engine, layer L5 (P4): the report writer. Builds the anchors, the descriptive census and the evidence registers declared in
 // docs/research/deep-research-engine-architecture.md section 14. Pure given the inputs; writes nothing (run-p4.mts calls meta.writeReport).
 import { existsSync, readFileSync } from "node:fs";
-import { sha256 } from "../src/meta.mts";
+import { normText, sha256 } from "../src/meta.mts";
 import { FILE_TFS, PAIR_TFS, assembleAt, type DeepInputs, type Snapshot } from "./assemble.mts";
 import { FUNDAMENTAL_CONVENTIONS } from "./fundamental.mts";
 import type { LoadedInputs } from "./inputs.mts";
@@ -95,7 +95,7 @@ export function buildCensus(inp: DeepInputs, onlyYear?: number): { rule: string;
 const censusRule = "every weekday at 12:00 UTC from the first day with a closed H1 bar through 2024-05-10 (the last weekday before the cut); counts of section statuses and fired conflict rules only";
 
 export function priorEvidenceReport() {
-  const hashOf = (rel: string): string | null => (existsSync(new URL(rel, REPO)) ? sha256(readFileSync(new URL(rel, REPO))) : null);
+  const hashOf = (rel: string): string | null => (existsSync(new URL(rel, REPO)) ? sha256(normText(readFileSync(new URL(rel, REPO), "utf8"))) : null);
   return {
     note: "Verdicts and pointers only. Each quote is verbatim from the cited repository file (tests/deep-p4.test.mts checks it) and each result file is pinned by its SHA-256. No performance figure is copied.",
     families: PRIOR_FAMILIES.map((f) => ({ ...f, resultFileSha256: Object.fromEntries(f.resultFiles.map((p) => [p, hashOf(p)])) })),

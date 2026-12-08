@@ -672,7 +672,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -686,7 +686,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -894,7 +894,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -908,7 +908,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -1131,7 +1131,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -1145,7 +1145,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -1277,7 +1277,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -1291,7 +1291,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -1586,7 +1586,7 @@
           "missing": [
             "ALFRED-derived series withheld: FRED terms not cleared by the user (docs/research/deep-data-sources-study.md section 5)",
             "consensus and surprise values: not in the data",
-            "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "full FOMC statement sequence and event times: not in the data",
             "inflation expectations (breakevens): not in the data",
             "inflation RATES: not derived (first-release levels come from different vintages)"
           ],
@@ -1832,28 +1832,28 @@
         "missing": [
           {
             "module": "technical",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "technical",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
           },
           {
             "module": "regime",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "regime",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
@@ -1880,14 +1880,14 @@
           },
           {
             "module": "volume",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "volume",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
@@ -1904,14 +1904,14 @@
           },
           {
             "module": "microstructure",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "microstructure",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
@@ -1979,7 +1979,7 @@
           },
           {
             "module": "fundamental",
-            "text": "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "text": "full FOMC statement sequence and event times: not in the data",
             "scopes": [
               "all"
             ]
@@ -2048,8 +2048,8 @@
       "rendered": [
         "XAUUSD descriptive snapshot as of 2010-12-31T19:00:00.000Z (cut 2024-05-12T00:00:00.000Z); no signal, score or direction",
         "integrity: as-of at or before the cut: true; every bar closed by as-of: true; latest bar close 2010-12-31T18:00:00.000Z; reserve read: false; revised vintages used: false",
-        "M15: missing (no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z))",
-        "M30: missing (no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z))",
+        "M15: missing (no closed 15m bar at the as-of time)",
+        "M30: missing (no closed 30m bar at the as-of time)",
         "H1: close 1418.19; ADX 27.3 (strong, +DI above -DI); RSI 69.5; structure HH/HL; ATR% 0.187; volatility percentile 14; session london+newYork; spread not recorded; tick count 1322 [ok/partial]",
         "H4: close 1418.19; ADX 26.6 (strong, +DI above -DI); RSI 71.6; structure HH/HL; ATR% 0.340; volatility percentile 4; session not given for bars over 1 h; spread not recorded; tick count 5174 [ok/partial]",
         "D1: close 1404.37; ADX 10.6 (range-or-weak, n/a); RSI 58.5; structure LH/HL; ATR% 1.230; volatility percentile 9; session not given for bars over 1 h; spread not recorded; tick count 30332 [ok/partial]",
@@ -2084,7 +2084,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -2098,7 +2098,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -2306,7 +2306,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -2320,7 +2320,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -2538,7 +2538,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -2552,7 +2552,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -2684,7 +2684,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -2698,7 +2698,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -2989,7 +2989,7 @@
           "missing": [
             "ALFRED-derived series withheld: FRED terms not cleared by the user (docs/research/deep-data-sources-study.md section 5)",
             "consensus and surprise values: not in the data",
-            "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "full FOMC statement sequence and event times: not in the data",
             "inflation expectations (breakevens): not in the data",
             "inflation RATES: not derived (first-release levels come from different vintages)"
           ],
@@ -3255,28 +3255,28 @@
         "missing": [
           {
             "module": "technical",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "technical",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
           },
           {
             "module": "regime",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "regime",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
@@ -3293,14 +3293,14 @@
           },
           {
             "module": "volume",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "volume",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
@@ -3317,14 +3317,14 @@
           },
           {
             "module": "microstructure",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "microstructure",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
@@ -3382,7 +3382,7 @@
           },
           {
             "module": "fundamental",
-            "text": "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "text": "full FOMC statement sequence and event times: not in the data",
             "scopes": [
               "all"
             ]
@@ -3451,8 +3451,8 @@
       "rendered": [
         "XAUUSD descriptive snapshot as of 2011-12-31T19:00:00.000Z (cut 2024-05-12T00:00:00.000Z); no signal, score or direction",
         "integrity: as-of at or before the cut: true; every bar closed by as-of: true; latest bar close 2011-12-30T22:00:00.000Z; reserve read: false; revised vintages used: false",
-        "M15: missing (no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z))",
-        "M30: missing (no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z))",
+        "M15: missing (no closed 15m bar at the as-of time)",
+        "M30: missing (no closed 30m bar at the as-of time)",
         "H1: close 1563.95; ADX 22.1 (developing, +DI above -DI); RSI 52.2; structure HH/HL; ATR% 0.397; volatility percentile 66; session newYork; spread 0.50; tick count 394 [ok/partial]",
         "H4: close 1563.95; ADX 32.5 (strong, -DI above +DI); RSI 45.6; structure LH/LL; ATR% 0.812; volatility percentile 44; session not given for bars over 1 h; spread 0.50; tick count 4891 [ok/partial]",
         "D1: close 1563.95; ADX 31.5 (strong, -DI above +DI); RSI 34.0; structure LH/LL; ATR% 2.166; volatility percentile 86; session not given for bars over 1 h; spread 0.50; tick count 44912 [ok/partial]",
@@ -3487,7 +3487,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -3501,7 +3501,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -3709,7 +3709,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -3723,7 +3723,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -3941,7 +3941,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -3955,7 +3955,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -4087,7 +4087,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -4101,7 +4101,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -4392,7 +4392,7 @@
           "missing": [
             "ALFRED-derived series withheld: FRED terms not cleared by the user (docs/research/deep-data-sources-study.md section 5)",
             "consensus and surprise values: not in the data",
-            "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "full FOMC statement sequence and event times: not in the data",
             "inflation expectations (breakevens): not in the data",
             "inflation RATES: not derived (first-release levels come from different vintages)"
           ],
@@ -4656,28 +4656,28 @@
         "missing": [
           {
             "module": "technical",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "technical",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
           },
           {
             "module": "regime",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "regime",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
@@ -4694,14 +4694,14 @@
           },
           {
             "module": "volume",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "volume",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
@@ -4718,14 +4718,14 @@
           },
           {
             "module": "microstructure",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "microstructure",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
@@ -4783,7 +4783,7 @@
           },
           {
             "module": "fundamental",
-            "text": "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "text": "full FOMC statement sequence and event times: not in the data",
             "scopes": [
               "all"
             ]
@@ -4852,8 +4852,8 @@
       "rendered": [
         "XAUUSD descriptive snapshot as of 2012-12-31T19:00:00.000Z (cut 2024-05-12T00:00:00.000Z); no signal, score or direction",
         "integrity: as-of at or before the cut: true; every bar closed by as-of: true; latest bar close 2012-12-31T18:00:00.000Z; reserve read: false; revised vintages used: false",
-        "M15: missing (no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z))",
-        "M30: missing (no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z))",
+        "M15: missing (no closed 15m bar at the as-of time)",
+        "M30: missing (no closed 30m bar at the as-of time)",
         "H1: close 1676.12; ADX 23.8 (developing, +DI above -DI); RSI 72.8; structure LH/HL; ATR% 0.251; volatility percentile 82; session newYork; spread 0.54; tick count 8224 [ok/partial]",
         "H4: close 1676.12; ADX 18.1 (range-or-weak, n/a); RSI 63.3; structure LH/HL; ATR% 0.432; volatility percentile 63; session not given for bars over 1 h; spread 0.52; tick count 21196 [ok/partial]",
         "D1: close 1655.16; ADX 33.6 (strong, -DI above +DI); RSI 33.3; structure LH/LL; ATR% 1.091; volatility percentile 8; session not given for bars over 1 h; spread 0.41; tick count 79163 [ok/partial]",
@@ -4888,7 +4888,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -4902,7 +4902,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -5110,7 +5110,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -5124,7 +5124,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -5343,7 +5343,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -5357,7 +5357,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -5489,7 +5489,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -5503,7 +5503,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -5794,7 +5794,7 @@
           "missing": [
             "ALFRED-derived series withheld: FRED terms not cleared by the user (docs/research/deep-data-sources-study.md section 5)",
             "consensus and surprise values: not in the data",
-            "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "full FOMC statement sequence and event times: not in the data",
             "inflation expectations (breakevens): not in the data",
             "inflation RATES: not derived (first-release levels come from different vintages)"
           ],
@@ -6040,28 +6040,28 @@
         "missing": [
           {
             "module": "technical",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "technical",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
           },
           {
             "module": "regime",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "regime",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
@@ -6078,14 +6078,14 @@
           },
           {
             "module": "volume",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "volume",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
@@ -6102,14 +6102,14 @@
           },
           {
             "module": "microstructure",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "microstructure",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
@@ -6167,7 +6167,7 @@
           },
           {
             "module": "fundamental",
-            "text": "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "text": "full FOMC statement sequence and event times: not in the data",
             "scopes": [
               "all"
             ]
@@ -6236,8 +6236,8 @@
       "rendered": [
         "XAUUSD descriptive snapshot as of 2013-12-31T19:00:00.000Z (cut 2024-05-12T00:00:00.000Z); no signal, score or direction",
         "integrity: as-of at or before the cut: true; every bar closed by as-of: true; latest bar close 2013-12-31T18:00:00.000Z; reserve read: false; revised vintages used: false",
-        "M15: missing (no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z))",
-        "M30: missing (no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z))",
+        "M15: missing (no closed 15m bar at the as-of time)",
+        "M30: missing (no closed 30m bar at the as-of time)",
         "H1: close 1206.79; ADX 26.3 (strong, -DI above +DI); RSI 57.0; structure HH/LL; ATR% 0.453; volatility percentile 94; session london+newYork; spread 0.30; tick count 3462 [ok/partial]",
         "H4: close 1206.79; ADX 24.7 (developing, -DI above +DI); RSI 51.5; structure LH/HL; ATR% 0.724; volatility percentile 71; session not given for bars over 1 h; spread 0.30; tick count 17298 [ok/partial]",
         "D1: close 1196.29; ADX 28.0 (strong, -DI above +DI); RSI 38.0; structure HH/LL; ATR% 1.691; volatility percentile 60; session not given for bars over 1 h; spread 0.33; tick count 63728 [ok/partial]",
@@ -6272,7 +6272,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -6286,7 +6286,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -6494,7 +6494,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -6508,7 +6508,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -6727,7 +6727,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -6741,7 +6741,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -6873,7 +6873,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -6887,7 +6887,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -7178,7 +7178,7 @@
           "missing": [
             "ALFRED-derived series withheld: FRED terms not cleared by the user (docs/research/deep-data-sources-study.md section 5)",
             "consensus and surprise values: not in the data",
-            "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "full FOMC statement sequence and event times: not in the data",
             "inflation expectations (breakevens): not in the data",
             "inflation RATES: not derived (first-release levels come from different vintages)"
           ],
@@ -7424,28 +7424,28 @@
         "missing": [
           {
             "module": "technical",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "technical",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
           },
           {
             "module": "regime",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "regime",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
@@ -7462,14 +7462,14 @@
           },
           {
             "module": "volume",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "volume",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
@@ -7486,14 +7486,14 @@
           },
           {
             "module": "microstructure",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "microstructure",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
@@ -7551,7 +7551,7 @@
           },
           {
             "module": "fundamental",
-            "text": "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "text": "full FOMC statement sequence and event times: not in the data",
             "scopes": [
               "all"
             ]
@@ -7620,8 +7620,8 @@
       "rendered": [
         "XAUUSD descriptive snapshot as of 2014-12-31T19:00:00.000Z (cut 2024-05-12T00:00:00.000Z); no signal, score or direction",
         "integrity: as-of at or before the cut: true; every bar closed by as-of: true; latest bar close 2014-12-31T18:00:00.000Z; reserve read: false; revised vintages used: false",
-        "M15: missing (no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z))",
-        "M30: missing (no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z))",
+        "M15: missing (no closed 15m bar at the as-of time)",
+        "M30: missing (no closed 30m bar at the as-of time)",
         "H1: close 1188.37; ADX 19.0 (range-or-weak, n/a); RSI 36.9; structure LH/HL; ATR% 0.329; volatility percentile 54; session london+newYork; spread 0.39; tick count 6049 [ok/partial]",
         "H4: close 1188.37; ADX 20.2 (developing, -DI above +DI); RSI 45.3; structure HH/HL; ATR% 0.624; volatility percentile 62; session not given for bars over 1 h; spread 0.26; tick count 19354 [ok/partial]",
         "D1: close 1200.19; ADX 12.5 (range-or-weak, n/a); RSI 51.8; structure HH/LL; ATR% 1.819; volatility percentile 69; session not given for bars over 1 h; spread 0.25; tick count 113497 [ok/partial]",
@@ -7656,7 +7656,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -7670,7 +7670,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -7878,7 +7878,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -7892,7 +7892,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -8112,7 +8112,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -8126,7 +8126,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -8258,7 +8258,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -8272,7 +8272,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -8564,7 +8564,7 @@
           "missing": [
             "ALFRED-derived series withheld: FRED terms not cleared by the user (docs/research/deep-data-sources-study.md section 5)",
             "consensus and surprise values: not in the data",
-            "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "full FOMC statement sequence and event times: not in the data",
             "inflation expectations (breakevens): not in the data",
             "inflation RATES: not derived (first-release levels come from different vintages)"
           ],
@@ -8810,28 +8810,28 @@
         "missing": [
           {
             "module": "technical",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "technical",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
           },
           {
             "module": "regime",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "regime",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
@@ -8855,14 +8855,14 @@
           },
           {
             "module": "volume",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "volume",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
@@ -8879,14 +8879,14 @@
           },
           {
             "module": "microstructure",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "microstructure",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
@@ -8951,7 +8951,7 @@
           },
           {
             "module": "fundamental",
-            "text": "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "text": "full FOMC statement sequence and event times: not in the data",
             "scopes": [
               "all"
             ]
@@ -9020,8 +9020,8 @@
       "rendered": [
         "XAUUSD descriptive snapshot as of 2015-12-31T19:00:00.000Z (cut 2024-05-12T00:00:00.000Z); no signal, score or direction",
         "integrity: as-of at or before the cut: true; every bar closed by as-of: true; latest bar close 2015-12-31T18:00:00.000Z; reserve read: false; revised vintages used: false",
-        "M15: missing (no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z))",
-        "M30: missing (no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z))",
+        "M15: missing (no closed 15m bar at the as-of time)",
+        "M30: missing (no closed 30m bar at the as-of time)",
         "H1: close 1060.91; ADX 33.3 (strong, -DI above +DI); RSI 42.4; structure HH/LL; ATR% 0.175; volatility percentile 17; session london+newYork; spread 0.28; tick count 4211 [ok/partial]",
         "H4: close 1060.91; ADX 22.0 (developing, -DI above +DI); RSI 34.6; structure LH/LL; ATR% 0.339; volatility percentile 0; session not given for bars over 1 h; spread 0.24; tick count 15723 [ok/partial]",
         "D1: close 1061.08; ADX 15.3 (range-or-weak, n/a); RSI 43.5; structure LH/LL; ATR% 1.308; volatility percentile 41; session not given for bars over 1 h; spread not recorded; tick count 63758 [ok/partial]",
@@ -9056,7 +9056,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -9070,7 +9070,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -9278,7 +9278,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -9292,7 +9292,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -9510,7 +9510,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -9524,7 +9524,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -9656,7 +9656,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -9670,7 +9670,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -9961,7 +9961,7 @@
           "missing": [
             "ALFRED-derived series withheld: FRED terms not cleared by the user (docs/research/deep-data-sources-study.md section 5)",
             "consensus and surprise values: not in the data",
-            "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "full FOMC statement sequence and event times: not in the data",
             "inflation expectations (breakevens): not in the data",
             "inflation RATES: not derived (first-release levels come from different vintages)"
           ],
@@ -10227,28 +10227,28 @@
         "missing": [
           {
             "module": "technical",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "technical",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
           },
           {
             "module": "regime",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "regime",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
@@ -10265,14 +10265,14 @@
           },
           {
             "module": "volume",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "volume",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
@@ -10289,14 +10289,14 @@
           },
           {
             "module": "microstructure",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "microstructure",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
@@ -10354,7 +10354,7 @@
           },
           {
             "module": "fundamental",
-            "text": "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "text": "full FOMC statement sequence and event times: not in the data",
             "scopes": [
               "all"
             ]
@@ -10423,8 +10423,8 @@
       "rendered": [
         "XAUUSD descriptive snapshot as of 2016-12-31T19:00:00.000Z (cut 2024-05-12T00:00:00.000Z); no signal, score or direction",
         "integrity: as-of at or before the cut: true; every bar closed by as-of: true; latest bar close 2016-12-30T22:00:00.000Z; reserve read: false; revised vintages used: false",
-        "M15: missing (no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z))",
-        "M30: missing (no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z))",
+        "M15: missing (no closed 15m bar at the as-of time)",
+        "M30: missing (no closed 30m bar at the as-of time)",
         "H1: close 1152.12; ADX 30.3 (strong, -DI above +DI); RSI 42.9; structure LH/LL; ATR% 0.262; volatility percentile 63; session newYork; spread 0.29; tick count 994 [ok/partial]",
         "H4: close 1152.12; ADX 34.4 (strong, +DI above -DI); RSI 57.5; structure HH/HL; ATR% 0.472; volatility percentile 54; session not given for bars over 1 h; spread 0.24; tick count 8987 [ok/partial]",
         "D1: close 1152.12; ADX 35.0 (strong, -DI above +DI); RSI 43.4; structure LH/HL; ATR% 1.309; volatility percentile 28; session not given for bars over 1 h; spread 0.23; tick count 73722 [ok/partial]",
@@ -10459,7 +10459,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -10473,7 +10473,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -10681,7 +10681,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -10695,7 +10695,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -10913,7 +10913,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -10927,7 +10927,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -11059,7 +11059,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -11073,7 +11073,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -11364,7 +11364,7 @@
           "missing": [
             "ALFRED-derived series withheld: FRED terms not cleared by the user (docs/research/deep-data-sources-study.md section 5)",
             "consensus and surprise values: not in the data",
-            "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "full FOMC statement sequence and event times: not in the data",
             "inflation expectations (breakevens): not in the data",
             "inflation RATES: not derived (first-release levels come from different vintages)"
           ],
@@ -11620,28 +11620,28 @@
         "missing": [
           {
             "module": "technical",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "technical",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
           },
           {
             "module": "regime",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "regime",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
@@ -11658,14 +11658,14 @@
           },
           {
             "module": "volume",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "volume",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
@@ -11682,14 +11682,14 @@
           },
           {
             "module": "microstructure",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "microstructure",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
@@ -11747,7 +11747,7 @@
           },
           {
             "module": "fundamental",
-            "text": "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "text": "full FOMC statement sequence and event times: not in the data",
             "scopes": [
               "all"
             ]
@@ -11816,8 +11816,8 @@
       "rendered": [
         "XAUUSD descriptive snapshot as of 2017-12-31T19:00:00.000Z (cut 2024-05-12T00:00:00.000Z); no signal, score or direction",
         "integrity: as-of at or before the cut: true; every bar closed by as-of: true; latest bar close 2017-12-30T22:00:00.000Z; reserve read: false; revised vintages used: false",
-        "M15: missing (no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z))",
-        "M30: missing (no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z))",
+        "M15: missing (no closed 15m bar at the as-of time)",
+        "M30: missing (no closed 30m bar at the as-of time)",
         "H1: close 1302.54; ADX 51.2 (strong, +DI above -DI); RSI 66.7; structure HH/HL; ATR% 0.139; volatility percentile 44; session newYork; spread 0.29; tick count 1796 [ok/partial]",
         "H4: close 1302.54; ADX 63.6 (strong, +DI above -DI); RSI 78.5; structure HH/HL; ATR% 0.255; volatility percentile 5; session not given for bars over 1 h; spread 0.29; tick count 18132 [ok/partial]",
         "D1: close 1302.54; ADX 20.2 (developing, +DI above -DI); RSI 69.0; structure HH/LL; ATR% 0.804; volatility percentile 0; session not given for bars over 1 h; spread 0.29; tick count 110171 [ok/partial]",
@@ -11852,7 +11852,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -12108,7 +12108,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -12378,7 +12378,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -12539,7 +12539,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -12856,7 +12856,7 @@
           "missing": [
             "ALFRED-derived series withheld: FRED terms not cleared by the user (docs/research/deep-data-sources-study.md section 5)",
             "consensus and surprise values: not in the data",
-            "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "full FOMC statement sequence and event times: not in the data",
             "inflation expectations (breakevens): not in the data",
             "inflation RATES: not derived (first-release levels come from different vintages)"
           ],
@@ -13132,14 +13132,14 @@
         "missing": [
           {
             "module": "technical",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "regime",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
@@ -13157,7 +13157,7 @@
           },
           {
             "module": "volume",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
@@ -13175,7 +13175,7 @@
           },
           {
             "module": "microstructure",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
@@ -13234,7 +13234,7 @@
           },
           {
             "module": "fundamental",
-            "text": "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "text": "full FOMC statement sequence and event times: not in the data",
             "scopes": [
               "all"
             ]
@@ -13303,7 +13303,7 @@
       "rendered": [
         "XAUUSD descriptive snapshot as of 2018-12-31T19:00:00.000Z (cut 2024-05-12T00:00:00.000Z); no signal, score or direction",
         "integrity: as-of at or before the cut: true; every bar closed by as-of: true; latest bar close 2018-12-31T19:00:00.000Z; reserve read: false; revised vintages used: false",
-        "M15: missing (no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z))",
+        "M15: missing (no closed 15m bar at the as-of time)",
         "M30: close 1280.23; ADX 20.1 (developing, -DI above +DI); RSI 48.0; structure LH/LL; ATR% 0.139; volatility percentile 73; session newYork; spread 0.15; tick count 675 [ok/partial]",
         "H1: close 1280.23; ADX 12.3 (range-or-weak, n/a); RSI 50.7; structure HH/HL; ATR% 0.172; volatility percentile 60; session newYork; spread 0.15; tick count 1751 [ok/partial]",
         "H4: close 1281.47; ADX 49.3 (strong, +DI above -DI); RSI 64.8; structure LH/HL; ATR% 0.344; volatility percentile 36; session not given for bars over 1 h; spread 0.15; tick count 9838 [ok/partial]",
@@ -13339,7 +13339,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -13595,7 +13595,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -13865,7 +13865,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -14026,7 +14026,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -14343,7 +14343,7 @@
           "missing": [
             "ALFRED-derived series withheld: FRED terms not cleared by the user (docs/research/deep-data-sources-study.md section 5)",
             "consensus and surprise values: not in the data",
-            "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "full FOMC statement sequence and event times: not in the data",
             "inflation expectations (breakevens): not in the data",
             "inflation RATES: not derived (first-release levels come from different vintages)"
           ],
@@ -14620,14 +14620,14 @@
         "missing": [
           {
             "module": "technical",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "regime",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
@@ -14645,7 +14645,7 @@
           },
           {
             "module": "volume",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
@@ -14663,7 +14663,7 @@
           },
           {
             "module": "microstructure",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
@@ -14722,7 +14722,7 @@
           },
           {
             "module": "fundamental",
-            "text": "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "text": "full FOMC statement sequence and event times: not in the data",
             "scopes": [
               "all"
             ]
@@ -14785,7 +14785,7 @@
       "rendered": [
         "XAUUSD descriptive snapshot as of 2019-12-31T19:00:00.000Z (cut 2024-05-12T00:00:00.000Z); no signal, score or direction",
         "integrity: as-of at or before the cut: true; every bar closed by as-of: true; latest bar close 2019-12-31T19:00:00.000Z; reserve read: false; revised vintages used: false",
-        "M15: missing (no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z))",
+        "M15: missing (no closed 15m bar at the as-of time)",
         "M30: close 1520.21; ADX 23.6 (developing, -DI above +DI); RSI 45.9; structure LH/LL; ATR% 0.137; volatility percentile 95; session newYork; spread 0.22; tick count 1091 [ok/partial]",
         "H1: close 1520.21; ADX 33.4 (strong, -DI above +DI); RSI 51.7; structure HH/HL; ATR% 0.169; volatility percentile 78; session newYork; spread 0.14; tick count 2952 [ok/partial]",
         "H4: close 1522.66; ADX 56.4 (strong, +DI above -DI); RSI 73.3; structure HH/HL; ATR% 0.273; volatility percentile 9; session not given for bars over 1 h; spread 0.16; tick count 19176 [ok/partial]",
@@ -14821,7 +14821,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -15077,7 +15077,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -15347,7 +15347,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -15508,7 +15508,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -15825,7 +15825,7 @@
           "missing": [
             "ALFRED-derived series withheld: FRED terms not cleared by the user (docs/research/deep-data-sources-study.md section 5)",
             "consensus and surprise values: not in the data",
-            "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "full FOMC statement sequence and event times: not in the data",
             "inflation expectations (breakevens): not in the data",
             "inflation RATES: not derived (first-release levels come from different vintages)"
           ],
@@ -16080,14 +16080,14 @@
         "missing": [
           {
             "module": "technical",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "regime",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
@@ -16105,7 +16105,7 @@
           },
           {
             "module": "volume",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
@@ -16123,7 +16123,7 @@
           },
           {
             "module": "microstructure",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
@@ -16182,7 +16182,7 @@
           },
           {
             "module": "fundamental",
-            "text": "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "text": "full FOMC statement sequence and event times: not in the data",
             "scopes": [
               "all"
             ]
@@ -16252,7 +16252,7 @@
       "rendered": [
         "XAUUSD descriptive snapshot as of 2020-12-31T19:00:00.000Z (cut 2024-05-12T00:00:00.000Z); no signal, score or direction",
         "integrity: as-of at or before the cut: true; every bar closed by as-of: true; latest bar close 2020-12-31T19:00:00.000Z; reserve read: false; revised vintages used: false",
-        "M15: missing (no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z))",
+        "M15: missing (no closed 15m bar at the as-of time)",
         "M30: close 1893.68; ADX 16.4 (range-or-weak, n/a); RSI 49.0; structure HH/HL; ATR% 0.176; volatility percentile 42; session newYork; spread 0.05; tick count 1093 [ok/partial]",
         "H1: close 1893.68; ADX 23.0 (developing, +DI above -DI); RSI 53.2; structure HH/HL; ATR% 0.254; volatility percentile 27; session newYork; spread 0.05; tick count 3462 [ok/partial]",
         "H4: close 1894.31; ADX 17.4 (range-or-weak, n/a); RSI 58.3; structure HH/HL; ATR% 0.485; volatility percentile 13; session not given for bars over 1 h; spread 0.05; tick count 18396 [ok/partial]",
@@ -16288,7 +16288,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -16544,7 +16544,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -16814,7 +16814,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -16975,7 +16975,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -17292,7 +17292,7 @@
           "missing": [
             "ALFRED-derived series withheld: FRED terms not cleared by the user (docs/research/deep-data-sources-study.md section 5)",
             "consensus and surprise values: not in the data",
-            "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "full FOMC statement sequence and event times: not in the data",
             "inflation expectations (breakevens): not in the data",
             "inflation RATES: not derived (first-release levels come from different vintages)"
           ],
@@ -17559,14 +17559,14 @@
         "missing": [
           {
             "module": "technical",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "regime",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
@@ -17584,7 +17584,7 @@
           },
           {
             "module": "volume",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
@@ -17602,7 +17602,7 @@
           },
           {
             "module": "microstructure",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
@@ -17661,7 +17661,7 @@
           },
           {
             "module": "fundamental",
-            "text": "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "text": "full FOMC statement sequence and event times: not in the data",
             "scopes": [
               "all"
             ]
@@ -17731,7 +17731,7 @@
       "rendered": [
         "XAUUSD descriptive snapshot as of 2021-12-31T19:00:00.000Z (cut 2024-05-12T00:00:00.000Z); no signal, score or direction",
         "integrity: as-of at or before the cut: true; every bar closed by as-of: true; latest bar close 2021-12-31T19:00:00.000Z; reserve read: false; revised vintages used: false",
-        "M15: missing (no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z))",
+        "M15: missing (no closed 15m bar at the as-of time)",
         "M30: close 1828.27; ADX 36.1 (strong, +DI above -DI); RSI 70.8; structure HH/HL; ATR% 0.133; volatility percentile 71; session newYork; spread 0.05; tick count 1617 [ok/partial]",
         "H1: close 1828.27; ADX 39.6 (strong, +DI above -DI); RSI 75.4; structure HH/HL; ATR% 0.179; volatility percentile 44; session newYork; spread 0.05; tick count 4106 [ok/partial]",
         "H4: close 1826.55; ADX 17.7 (range-or-weak, n/a); RSI 68.5; structure LH/HL; ATR% 0.352; volatility percentile 9; session not given for bars over 1 h; spread 0.05; tick count 22833 [ok/partial]",
@@ -18876,7 +18876,7 @@
           "missing": [
             "ALFRED-derived series withheld: FRED terms not cleared by the user (docs/research/deep-data-sources-study.md section 5)",
             "consensus and surprise values: not in the data",
-            "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "full FOMC statement sequence and event times: not in the data",
             "inflation expectations (breakevens): not in the data",
             "inflation RATES: not derived (first-release levels come from different vintages)"
           ],
@@ -19247,7 +19247,7 @@
           },
           {
             "module": "fundamental",
-            "text": "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "text": "full FOMC statement sequence and event times: not in the data",
             "scopes": [
               "all"
             ]
@@ -20456,7 +20456,7 @@
           "missing": [
             "ALFRED-derived series withheld: FRED terms not cleared by the user (docs/research/deep-data-sources-study.md section 5)",
             "consensus and surprise values: not in the data",
-            "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "full FOMC statement sequence and event times: not in the data",
             "inflation expectations (breakevens): not in the data",
             "inflation RATES: not derived (first-release levels come from different vintages)"
           ],
@@ -20843,7 +20843,7 @@
           },
           {
             "module": "fundamental",
-            "text": "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "text": "full FOMC statement sequence and event times: not in the data",
             "scopes": [
               "all"
             ]
@@ -22052,7 +22052,7 @@
           "missing": [
             "ALFRED-derived series withheld: FRED terms not cleared by the user (docs/research/deep-data-sources-study.md section 5)",
             "consensus and surprise values: not in the data",
-            "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "full FOMC statement sequence and event times: not in the data",
             "inflation expectations (breakevens): not in the data",
             "inflation RATES: not derived (first-release levels come from different vintages)"
           ],
@@ -22440,7 +22440,7 @@
           },
           {
             "module": "fundamental",
-            "text": "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "text": "full FOMC statement sequence and event times: not in the data",
             "scopes": [
               "all"
             ]
@@ -22546,7 +22546,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -22560,7 +22560,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -22768,7 +22768,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -22782,7 +22782,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -23004,7 +23004,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -23018,7 +23018,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -23150,7 +23150,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -23164,7 +23164,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)"
+              "no closed 30m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -23459,7 +23459,7 @@
           "missing": [
             "ALFRED-derived series withheld: FRED terms not cleared by the user (docs/research/deep-data-sources-study.md section 5)",
             "consensus and surprise values: not in the data",
-            "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "full FOMC statement sequence and event times: not in the data",
             "inflation expectations (breakevens): not in the data",
             "inflation RATES: not derived (first-release levels come from different vintages)"
           ],
@@ -23727,28 +23727,28 @@
         "missing": [
           {
             "module": "technical",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "technical",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
           },
           {
             "module": "regime",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "regime",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
@@ -23775,14 +23775,14 @@
           },
           {
             "module": "volume",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "volume",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
@@ -23799,14 +23799,14 @@
           },
           {
             "module": "microstructure",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "microstructure",
-            "text": "no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z)",
+            "text": "no closed 30m bar at the as-of time",
             "scopes": [
               "M30"
             ]
@@ -23874,7 +23874,7 @@
           },
           {
             "module": "fundamental",
-            "text": "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "text": "full FOMC statement sequence and event times: not in the data",
             "scopes": [
               "all"
             ]
@@ -23943,8 +23943,8 @@
       "rendered": [
         "XAUUSD descriptive snapshot as of 2012-03-14T12:00:00.000Z (cut 2024-05-12T00:00:00.000Z); no signal, score or direction",
         "integrity: as-of at or before the cut: true; every bar closed by as-of: true; latest bar close 2012-03-14T12:00:00.000Z; reserve read: false; revised vintages used: false",
-        "M15: missing (no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z))",
-        "M30: missing (no closed 30m bar at the as-of time (the series starts 2018-06-05T10:00:00.000Z))",
+        "M15: missing (no closed 15m bar at the as-of time)",
+        "M30: missing (no closed 30m bar at the as-of time)",
         "H1: close 1644.72; ADX 44.5 (strong, -DI above +DI); RSI 20.3; structure HH/LL; ATR% 0.450; volatility percentile 96; session london; spread not recorded; tick count 4531; clock uncertain by up to 1 h [ok/partial]",
         "H4: close 1659.27; ADX 36.1 (strong, -DI above +DI); RSI 30.7; structure LH/LL; ATR% 0.717; volatility percentile 69; session not given for bars over 1 h; spread not recorded; tick count 12894; clock uncertain by up to 1 h [ok/partial]",
         "D1: close 1673.67; ADX 24.1 (developing, -DI above +DI); RSI 40.7; structure LH/LL; ATR% 1.776; volatility percentile 75; session not given for bars over 1 h; spread not recorded; tick count 57032; clock uncertain by up to 1 h [ok/partial]",
@@ -23979,7 +23979,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -24235,7 +24235,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -24505,7 +24505,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -24666,7 +24666,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -24983,7 +24983,7 @@
           "missing": [
             "ALFRED-derived series withheld: FRED terms not cleared by the user (docs/research/deep-data-sources-study.md section 5)",
             "consensus and surprise values: not in the data",
-            "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "full FOMC statement sequence and event times: not in the data",
             "inflation expectations (breakevens): not in the data",
             "inflation RATES: not derived (first-release levels come from different vintages)"
           ],
@@ -25267,14 +25267,14 @@
         "missing": [
           {
             "module": "technical",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "regime",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
@@ -25292,7 +25292,7 @@
           },
           {
             "module": "volume",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
@@ -25310,7 +25310,7 @@
           },
           {
             "module": "microstructure",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
@@ -25369,7 +25369,7 @@
           },
           {
             "module": "fundamental",
-            "text": "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "text": "full FOMC statement sequence and event times: not in the data",
             "scopes": [
               "all"
             ]
@@ -25438,7 +25438,7 @@
       "rendered": [
         "XAUUSD descriptive snapshot as of 2019-03-20T12:00:00.000Z (cut 2024-05-12T00:00:00.000Z); no signal, score or direction",
         "integrity: as-of at or before the cut: true; every bar closed by as-of: true; latest bar close 2019-03-20T12:00:00.000Z; reserve read: false; revised vintages used: false",
-        "M15: missing (no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z))",
+        "M15: missing (no closed 15m bar at the as-of time)",
         "M30: close 1307.64; ADX 19.7 (range-or-weak, n/a); RSI 64.8; structure LH/LL; ATR% 0.098; volatility percentile 39; session london; spread 0.21; tick count 1277; clock uncertain by up to 1 h [ok/partial]",
         "H1: close 1307.64; ADX 15.7 (range-or-weak, n/a); RSI 59.6; structure LH/LL; ATR% 0.142; volatility percentile 23; session london; spread 0.18; tick count 2594; clock uncertain by up to 1 h [ok/partial]",
         "H4: close 1303.12; ADX 18.2 (range-or-weak, n/a); RSI 49.5; structure HH/HL; ATR% 0.279; volatility percentile 15; session not given for bars over 1 h; spread 0.15; tick count 5210; clock uncertain by up to 1 h [ok/partial]",
@@ -25474,7 +25474,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -25730,7 +25730,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -26000,7 +26000,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -26161,7 +26161,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -26478,7 +26478,7 @@
           "missing": [
             "ALFRED-derived series withheld: FRED terms not cleared by the user (docs/research/deep-data-sources-study.md section 5)",
             "consensus and surprise values: not in the data",
-            "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "full FOMC statement sequence and event times: not in the data",
             "inflation expectations (breakevens): not in the data",
             "inflation RATES: not derived (first-release levels come from different vintages)"
           ],
@@ -26782,14 +26782,14 @@
         "missing": [
           {
             "module": "technical",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "regime",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
@@ -26807,7 +26807,7 @@
           },
           {
             "module": "volume",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
@@ -26825,7 +26825,7 @@
           },
           {
             "module": "microstructure",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
@@ -26884,7 +26884,7 @@
           },
           {
             "module": "fundamental",
-            "text": "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "text": "full FOMC statement sequence and event times: not in the data",
             "scopes": [
               "all"
             ]
@@ -26954,7 +26954,7 @@
       "rendered": [
         "XAUUSD descriptive snapshot as of 2020-10-28T12:00:00.000Z (cut 2024-05-12T00:00:00.000Z); no signal, score or direction",
         "integrity: as-of at or before the cut: true; every bar closed by as-of: true; latest bar close 2020-10-28T12:00:00.000Z; reserve read: false; revised vintages used: false",
-        "M15: missing (no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z))",
+        "M15: missing (no closed 15m bar at the as-of time)",
         "M30: close 1891.67; ADX 26.1 (strong, -DI above +DI); RSI 20.4; structure HH/HL; ATR% 0.149; volatility percentile 30; session london; spread 0.05; tick count 2603; clock uncertain by up to 1 h [ok/partial]",
         "H1: close 1891.67; ADX 17.8 (range-or-weak, n/a); RSI 23.6; structure HH/HL; ATR% 0.197; volatility percentile 7; session london; spread 0.05; tick count 5845; clock uncertain by up to 1 h [ok/partial]",
         "H4: close 1899.86; ADX 19.5 (range-or-weak, n/a); RSI 43.5; structure LH/HL; ATR% 0.409; volatility percentile 10; session not given for bars over 1 h; spread 0.05; tick count 16585; clock uncertain by up to 1 h [ok/partial]",
@@ -26990,7 +26990,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -27246,7 +27246,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -27516,7 +27516,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -27677,7 +27677,7 @@
             "status": "missing",
             "facts": null,
             "missing": [
-              "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)"
+              "no closed 15m bar at the as-of time"
             ],
             "caveats": [],
             "sources": [
@@ -27994,7 +27994,7 @@
           "missing": [
             "ALFRED-derived series withheld: FRED terms not cleared by the user (docs/research/deep-data-sources-study.md section 5)",
             "consensus and surprise values: not in the data",
-            "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "full FOMC statement sequence and event times: not in the data",
             "inflation expectations (breakevens): not in the data",
             "inflation RATES: not derived (first-release levels come from different vintages)"
           ],
@@ -28271,14 +28271,14 @@
         "missing": [
           {
             "module": "technical",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
           },
           {
             "module": "regime",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
@@ -28296,7 +28296,7 @@
           },
           {
             "module": "volume",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
@@ -28314,7 +28314,7 @@
           },
           {
             "module": "microstructure",
-            "text": "no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z)",
+            "text": "no closed 15m bar at the as-of time",
             "scopes": [
               "M15"
             ]
@@ -28373,7 +28373,7 @@
           },
           {
             "module": "fundamental",
-            "text": "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+            "text": "full FOMC statement sequence and event times: not in the data",
             "scopes": [
               "all"
             ]
@@ -28436,7 +28436,7 @@
       "rendered": [
         "XAUUSD descriptive snapshot as of 2019-12-14T12:00:00.000Z (cut 2024-05-12T00:00:00.000Z); no signal, score or direction",
         "integrity: as-of at or before the cut: true; every bar closed by as-of: true; latest bar close 2019-12-13T22:00:00.000Z; reserve read: false; revised vintages used: false",
-        "M15: missing (no closed 15m bar at the as-of time (the series starts 2022-08-31T14:30:00.000Z))",
+        "M15: missing (no closed 15m bar at the as-of time)",
         "M30: close 1475.44; ADX 9.5 (range-or-weak, n/a); RSI 55.9; structure HH/HL; ATR% 0.153; volatility percentile 83; session newYork; spread 0.23; tick count 397 [ok/partial]",
         "H1: close 1475.44; ADX 14.2 (range-or-weak, n/a); RSI 57.1; structure HH/LL; ATR% 0.236; volatility percentile 96; session newYork; spread 0.23; tick count 787 [ok/partial]",
         "H4: close 1475.44; ADX 20.6 (developing, +DI above -DI); RSI 57.0; structure HH/LL; ATR% 0.428; volatility percentile 44; session not given for bars over 1 h; spread 0.18; tick count 7271 [ok/partial]",

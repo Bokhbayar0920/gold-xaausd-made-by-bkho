@@ -4,7 +4,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { cftcGoldObservations, parseVerifiedCftcGoldCsv } from "../src/cftc-import.mts";
 import { hashRawData } from "../src/dataset.mts";
-import { sha256 } from "../src/meta.mts";
+import { normText, sha256 } from "../src/meta.mts";
 import { FILE_TFS, PAIR_TFS, type DeepInputs, type FileTf } from "./assemble.mts";
 import { prepare } from "./context.mts";
 import { fromCftcObservation } from "./evidence.mts";
@@ -26,7 +26,8 @@ export interface LoadedInputs {
 export function registryStatuses(): { statuses: Record<string, string>; sha: string } {
   const text = readFileSync(REGISTRY_URL, "utf8");
   const reg = JSON.parse(text) as { sources: Array<{ id: string; status: string }> };
-  return { statuses: Object.fromEntries(reg.sources.map((s) => [s.id, s.status])), sha: sha256(text) };
+  // tracked text: hashed with LF line endings so the hash is the same on every checkout (autocrlf)
+  return { statuses: Object.fromEntries(reg.sources.map((s) => [s.id, s.status])), sha: sha256(normText(text)) };
 }
 
 export function loadInputs(): LoadedInputs {
