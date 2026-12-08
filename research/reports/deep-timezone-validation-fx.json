@@ -1,0 +1,518 @@
+{
+  "_meta": {
+    "notice": "OFFLINE RESEARCH SIMULATION on demo-feed history. Not verified real-world trading performance, not a live signal, not the public track record.",
+    "provenance": "MetaQuotes-Demo (MT5 build 6368) XAUUSD history fetched 2026-12-04; bars are BID-based; spread fields are not a cost series"
+  },
+  "purpose": "Weekly-open test of the broker-clock -> UTC model on EURUSD, GBPUSD, USDJPY, XAGUSD (timestamps only; not a backtest)",
+  "provenanceOfThisReport": "per-source: MetaQuotes-Demo MT5 terminal, files fetched 2026-12-08 by evaluation/cross-market/fetch.py, times are the broker server clock. The top-level _meta provenance line names XAUUSD and does not apply to these symbols.",
+  "cut": {
+    "epoch": 1715472000,
+    "utc": "2024-05-12T00:00:00.000Z",
+    "source": "research/reports/oos-seal.json"
+  },
+  "passRule": {
+    "minGapHours": 30,
+    "shiftMinutes": 60,
+    "minShareWithinState": 0.95,
+    "minShareDiscriminating": 0.9,
+    "minDiscriminatingWeeks": 20
+  },
+  "testValidity": {
+    "symbol": "XAUUSD",
+    "frozenDevelopmentExceptions": [
+      "2012-03-12 02:00",
+      "2012-03-19 02:00"
+    ],
+    "reproduced": true,
+    "result": {
+      "weeklyOpens": 738,
+      "notSundayInUtc": 30,
+      "distribution": {
+        "US-std/EU-std": {
+          "23:00": 256
+        },
+        "US-DST/EU-std": {
+          "22:00": 48,
+          "23:00": 2
+        },
+        "US-DST/EU-DST": {
+          "22:00": 432
+        }
+      },
+      "hDst": "22:00",
+      "hStd": "23:00",
+      "shiftMinutes": 60,
+      "newYorkLocal": {
+        "dst": "18:00",
+        "std": "18:00"
+      },
+      "shareDst": 0.995850622406639,
+      "shareStd": 1,
+      "discriminating": {
+        "regime": "US-DST/EU-std",
+        "weeks": 50,
+        "matchingHDst": 48,
+        "share": 0.96
+      },
+      "exceptions": [
+        {
+          "weekOpenServer": "2012-03-12 02:00",
+          "observedUtc": "2012-03-11 23:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "weekOpenServer": "2012-03-19 02:00",
+          "observedUtc": "2012-03-18 23:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "22:00"
+        }
+      ],
+      "verdict": "PASS",
+      "reasons": []
+    }
+  },
+  "symbols": {
+    "EURUSD": {
+      "weeklyOpens": 699,
+      "notSundayInUtc": 15,
+      "distribution": {
+        "US-DST/EU-std": {
+          "21:00": 35,
+          "22:00": 13
+        },
+        "US-std/EU-std": {
+          "22:00": 247
+        },
+        "US-DST/EU-DST": {
+          "21:00": 404
+        }
+      },
+      "hDst": "21:00",
+      "hStd": "22:00",
+      "shiftMinutes": 60,
+      "newYorkLocal": {
+        "dst": "17:00",
+        "std": "17:00"
+      },
+      "shareDst": 0.9712389380530974,
+      "shareStd": 1,
+      "discriminating": {
+        "regime": "US-DST/EU-std",
+        "weeks": 48,
+        "matchingHDst": 35,
+        "share": 0.7291666666666666
+      },
+      "exceptions": [
+        {
+          "weekOpenServer": "2020-10-26 00:00",
+          "observedUtc": "2020-10-25 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2021-03-15 00:00",
+          "observedUtc": "2021-03-14 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2021-03-22 00:00",
+          "observedUtc": "2021-03-21 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2021-11-01 00:00",
+          "observedUtc": "2021-10-31 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2022-03-14 00:00",
+          "observedUtc": "2022-03-13 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2022-03-21 00:00",
+          "observedUtc": "2022-03-20 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2022-10-31 00:00",
+          "observedUtc": "2022-10-30 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2023-03-13 00:00",
+          "observedUtc": "2023-03-12 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2023-03-20 00:00",
+          "observedUtc": "2023-03-19 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2023-10-30 00:00",
+          "observedUtc": "2023-10-29 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2024-03-11 00:00",
+          "observedUtc": "2024-03-10 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2024-03-18 00:00",
+          "observedUtc": "2024-03-17 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2024-03-25 00:00",
+          "observedUtc": "2024-03-24 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        }
+      ],
+      "verdict": "FAIL",
+      "reasons": [
+        "only 72.9% of US-DST/EU-std weeks equal the modal open (needs 90%)"
+      ],
+      "developmentH1Bars": 84014,
+      "droppedAfterCut": 15986,
+      "fileMeta": {
+        "symbol": "EURUSD",
+        "point": 0.00001,
+        "digits": 5,
+        "fetchedAtUtc": "2026-12-08T13:49:19.451339+00:00",
+        "timesAre": "broker server clock"
+      }
+    },
+    "GBPUSD": {
+      "weeklyOpens": 699,
+      "notSundayInUtc": 15,
+      "distribution": {
+        "US-DST/EU-std": {
+          "21:00": 35,
+          "22:00": 13
+        },
+        "US-std/EU-std": {
+          "22:00": 247
+        },
+        "US-DST/EU-DST": {
+          "21:00": 404
+        }
+      },
+      "hDst": "21:00",
+      "hStd": "22:00",
+      "shiftMinutes": 60,
+      "newYorkLocal": {
+        "dst": "17:00",
+        "std": "17:00"
+      },
+      "shareDst": 0.9712389380530974,
+      "shareStd": 1,
+      "discriminating": {
+        "regime": "US-DST/EU-std",
+        "weeks": 48,
+        "matchingHDst": 35,
+        "share": 0.7291666666666666
+      },
+      "exceptions": [
+        {
+          "weekOpenServer": "2020-10-26 00:00",
+          "observedUtc": "2020-10-25 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2021-03-15 00:00",
+          "observedUtc": "2021-03-14 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2021-03-22 00:00",
+          "observedUtc": "2021-03-21 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2021-11-01 00:00",
+          "observedUtc": "2021-10-31 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2022-03-14 00:00",
+          "observedUtc": "2022-03-13 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2022-03-21 00:00",
+          "observedUtc": "2022-03-20 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2022-10-31 00:00",
+          "observedUtc": "2022-10-30 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2023-03-13 00:00",
+          "observedUtc": "2023-03-12 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2023-03-20 00:00",
+          "observedUtc": "2023-03-19 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2023-10-30 00:00",
+          "observedUtc": "2023-10-29 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2024-03-11 00:00",
+          "observedUtc": "2024-03-10 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2024-03-18 00:00",
+          "observedUtc": "2024-03-17 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2024-03-25 00:00",
+          "observedUtc": "2024-03-24 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        }
+      ],
+      "verdict": "FAIL",
+      "reasons": [
+        "only 72.9% of US-DST/EU-std weeks equal the modal open (needs 90%)"
+      ],
+      "developmentH1Bars": 84016,
+      "droppedAfterCut": 15984,
+      "fileMeta": {
+        "symbol": "GBPUSD",
+        "point": 0.00001,
+        "digits": 5,
+        "fetchedAtUtc": "2026-12-08T13:49:19.451339+00:00",
+        "timesAre": "broker server clock"
+      }
+    },
+    "USDJPY": {
+      "weeklyOpens": 699,
+      "notSundayInUtc": 15,
+      "distribution": {
+        "US-DST/EU-std": {
+          "21:00": 35,
+          "22:00": 13
+        },
+        "US-std/EU-std": {
+          "22:00": 247
+        },
+        "US-DST/EU-DST": {
+          "21:00": 404
+        }
+      },
+      "hDst": "21:00",
+      "hStd": "22:00",
+      "shiftMinutes": 60,
+      "newYorkLocal": {
+        "dst": "17:00",
+        "std": "17:00"
+      },
+      "shareDst": 0.9712389380530974,
+      "shareStd": 1,
+      "discriminating": {
+        "regime": "US-DST/EU-std",
+        "weeks": 48,
+        "matchingHDst": 35,
+        "share": 0.7291666666666666
+      },
+      "exceptions": [
+        {
+          "weekOpenServer": "2020-10-26 00:00",
+          "observedUtc": "2020-10-25 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2021-03-15 00:00",
+          "observedUtc": "2021-03-14 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2021-03-22 00:00",
+          "observedUtc": "2021-03-21 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2021-11-01 00:00",
+          "observedUtc": "2021-10-31 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2022-03-14 00:00",
+          "observedUtc": "2022-03-13 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2022-03-21 00:00",
+          "observedUtc": "2022-03-20 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2022-10-31 00:00",
+          "observedUtc": "2022-10-30 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2023-03-13 00:00",
+          "observedUtc": "2023-03-12 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2023-03-20 00:00",
+          "observedUtc": "2023-03-19 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2023-10-30 00:00",
+          "observedUtc": "2023-10-29 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2024-03-11 00:00",
+          "observedUtc": "2024-03-10 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2024-03-18 00:00",
+          "observedUtc": "2024-03-17 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "weekOpenServer": "2024-03-25 00:00",
+          "observedUtc": "2024-03-24 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        }
+      ],
+      "verdict": "FAIL",
+      "reasons": [
+        "only 72.9% of US-DST/EU-std weeks equal the modal open (needs 90%)"
+      ],
+      "developmentH1Bars": 84014,
+      "droppedAfterCut": 15986,
+      "fileMeta": {
+        "symbol": "USDJPY",
+        "point": 0.001,
+        "digits": 3,
+        "fetchedAtUtc": "2026-12-08T13:49:19.451339+00:00",
+        "timesAre": "broker server clock"
+      }
+    },
+    "XAGUSD": {
+      "weeklyOpens": 729,
+      "notSundayInUtc": 30,
+      "distribution": {
+        "US-std/EU-std": {
+          "23:00": 247
+        },
+        "US-DST/EU-std": {
+          "22:00": 47,
+          "23:00": 2
+        },
+        "US-DST/EU-DST": {
+          "22:00": 432,
+          "23:00": 1
+        }
+      },
+      "hDst": "22:00",
+      "hStd": "23:00",
+      "shiftMinutes": 60,
+      "newYorkLocal": {
+        "dst": "18:00",
+        "std": "18:00"
+      },
+      "shareDst": 0.9937759336099585,
+      "shareStd": 1,
+      "discriminating": {
+        "regime": "US-DST/EU-std",
+        "weeks": 49,
+        "matchingHDst": 47,
+        "share": 0.9591836734693877
+      },
+      "exceptions": [
+        {
+          "weekOpenServer": "2012-03-12 02:00",
+          "observedUtc": "2012-03-11 23:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "weekOpenServer": "2012-03-19 02:00",
+          "observedUtc": "2012-03-18 23:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "weekOpenServer": "2014-08-25 02:00",
+          "observedUtc": "2014-08-24 23:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "22:00"
+        }
+      ],
+      "verdict": "PASS",
+      "reasons": [],
+      "developmentH1Bars": 84089,
+      "droppedAfterCut": 15333,
+      "fileMeta": {
+        "symbol": "XAGUSD",
+        "point": 0.001,
+        "digits": 3,
+        "fetchedAtUtc": "2026-12-08T13:49:19.451339+00:00",
+        "timesAre": "broker server clock"
+      }
+    }
+  },
+  "verdicts": {
+    "EURUSD": "FAIL",
+    "GBPUSD": "FAIL",
+    "USDJPY": "FAIL",
+    "XAGUSD": "PASS"
+  }
+}
