@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { BookOpen, LayoutDashboard, Orbit } from "lucide-react";
+import { BookOpen, LayoutDashboard, Microscope, Orbit } from "lucide-react";
 import { useI18n } from "@/components/i18n/LanguageProvider";
 import { ParticleSphere } from "./ParticleSphere";
 
@@ -18,7 +18,8 @@ export function ResearchShell({ children }: { children: React.ReactNode }) {
       <Link href="/" className="rail-brand" aria-label="Gold Desk"><Orbit aria-hidden size={23} /><span>GD</span></Link>
       <nav aria-label={t.nav.label}>
         <Link href="/" aria-current={path === "/" ? "page" : undefined}><LayoutDashboard aria-hidden size={19} /><span>{t.nav.categories.dashboard}</span></Link>
-        <Link href="/research/historical" aria-current={path.startsWith("/research") ? "page" : undefined}><BookOpen aria-hidden size={19} /><span>{mn ? "Түүхэн судалгаа" : "Historical research"}</span></Link>
+        <Link href="/research/historical" aria-current={path.startsWith("/research/historical") ? "page" : undefined}><BookOpen aria-hidden size={19} /><span>{mn ? "Түүхэн судалгаа" : "Historical research"}</span></Link>
+        <Link href="/research/deep" aria-current={path.startsWith("/research/deep") ? "page" : undefined}><Microscope aria-hidden size={19} /><span>{mn ? "Гүнзгий шинжилгээ" : "Deep research"}</span></Link>
       </nav>
       <span className="rail-foot">GOLD DESK</span>
     </aside>
