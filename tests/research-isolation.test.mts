@@ -76,7 +76,7 @@ describe("research is isolated from production", () => {
       assert.doesNotMatch(src, /\bfetch\s*\(|process\.env|supabase|firebase|telegram|XMLHttpRequest|"server-only"/i, `${rel} touches network, env or a service`);
       for (const spec of importsOf(src)) {
         assert.ok(spec.startsWith("."), `${rel} imports the package "${spec}"`);
-        const next = relative(ROOT, resolve(dirname(abs!), spec)).replace(/\\/g, "/");
+        const next: string = relative(ROOT, resolve(dirname(abs!), spec)).replace(/\\/g, "/");
         assert.ok(!/^lib\/(server|alerts|alert-dispatch)/.test(next), `${rel} reaches ${next}`);
         queue.push(next.replace(/\.(ts|tsx)$/, ""));
       }

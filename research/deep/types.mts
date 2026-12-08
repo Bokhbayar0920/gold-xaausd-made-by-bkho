@@ -19,7 +19,7 @@ export interface Convention {
 export type ModuleStatus = "ok" | "partial" | "missing" | "withheld-terms";
 
 export interface ModuleResult<F> {
-  module: "technical" | "regime" | "volume" | "microstructure" | "fundamental" | "intermarket" | "sentiment";
+  module: "technical" | "regime" | "volume" | "microstructure" | "fundamental" | "intermarket" | "sentiment" | "quantitative";
   /** The as-of instant (UTC, ISO). Everything below was knowable at it. */
   asOfUtc: string;
   status: ModuleStatus;
