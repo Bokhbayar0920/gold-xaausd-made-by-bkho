@@ -34,7 +34,7 @@ export interface IntermarketFacts {
 }
 
 /** Indices of bars with identical open times in both series, up to each series' as-of index. */
-function commonIndices(a: Prepared, b: Prepared, ia: number, ib: number): Array<[number, number]> {
+export function commonIndices(a: Prepared, b: Prepared, ia: number, ib: number): Array<[number, number]> {
   const out: Array<[number, number]> = [];
   let x = 0;
   let y = 0;
@@ -51,7 +51,7 @@ function commonIndices(a: Prepared, b: Prepared, ia: number, ib: number): Array<
   return out;
 }
 
-const pearson = (xs: number[], ys: number[]): number | null => {
+export const pearson = (xs: number[], ys: number[]): number | null => {
   const n = xs.length;
   if (n < 15) return null;
   const mx = xs.reduce((s, v) => s + v, 0) / n;
@@ -68,7 +68,7 @@ const pearson = (xs: number[], ys: number[]): number | null => {
 };
 
 /** Log-return pairs for consecutive common bars that are also consecutive in BOTH series (a hole in either breaks the pair). */
-function returnPairs(a: Prepared, b: Prepared, common: Array<[number, number]>, from: number, to: number): [number[], number[]] {
+export function returnPairs(a: Prepared, b: Prepared, common: Array<[number, number]>, from: number, to: number): [number[], number[]] {
   const xs: number[] = [];
   const ys: number[] = [];
   for (let k = Math.max(1, from); k < to; k++) {
