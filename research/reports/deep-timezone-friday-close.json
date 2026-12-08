@@ -1,0 +1,4246 @@
+{
+  "_meta": {
+    "notice": "OFFLINE RESEARCH SIMULATION on demo-feed history. Not verified real-world trading performance, not a live signal, not the public track record.",
+    "provenance": "MetaQuotes-Demo (MT5 build 6368) XAUUSD history fetched 2026-12-04; bars are BID-based; spread fields are not a cost series"
+  },
+  "purpose": "Friday-close check of the broker-clock -> UTC model on EURUSD, GBPUSD, USDJPY, XAGUSD (timestamps only; not a backtest). Rule declared before the run in docs/research/deep-research-engine-architecture.md section 10.",
+  "provenanceOfThisReport": "per-source: MetaQuotes-Demo MT5 terminal, files fetched 2026-12-08 by evaluation/cross-market/fetch.py, times are the broker server clock. The top-level _meta provenance line names XAUUSD and does not apply to these symbols.",
+  "cut": {
+    "epoch": 1715472000,
+    "utc": "2024-05-12T00:00:00.000Z",
+    "source": "research/reports/oos-seal.json"
+  },
+  "closeRule": {
+    "minGapHours": 30,
+    "earlyCloseBeforeUtcMinute": 1140,
+    "shiftMinutes": 60,
+    "minShareWithinState": 0.95,
+    "minShareDiscriminating": 0.9,
+    "minDiscriminatingWeeks": 20,
+    "eraStartUtc": 1601510400,
+    "minServerAnchoredShare": 0.95
+  },
+  "testValidity": {
+    "symbol": "XAUUSD",
+    "mustPassNewYorkRule": true,
+    "valid": false,
+    "result": {
+      "fridayCloses": 730,
+      "notFridayInUtc": 32,
+      "earlyCloses": 6,
+      "earlyCloseList": [
+        "2010-12-31 17:00",
+        "2014-07-04 18:00",
+        "2015-04-03 01:00",
+        "2015-07-03 17:00",
+        "2015-11-27 18:00",
+        "2020-07-03 17:00"
+      ],
+      "distribution": {
+        "US-std/EU-std": {
+          "21:00": 34,
+          "22:00": 216,
+          "20:00": 1,
+          "19:00": 12
+        },
+        "US-DST/EU-std": {
+          "19:00": 5,
+          "20:00": 30,
+          "21:00": 12
+        },
+        "US-DST/EU-DST": {
+          "20:00": 38,
+          "21:00": 382
+        }
+      },
+      "cDst": "21:00",
+      "cStd": "22:00",
+      "shiftMinutes": 60,
+      "newYorkLocal": {
+        "dst": "17:00",
+        "std": "17:00"
+      },
+      "shareDst": 0.8436830835117773,
+      "shareStd": 0.8212927756653993,
+      "discriminating": {
+        "regime": "US-DST/EU-std",
+        "weeks": 47,
+        "matchingCDst": 12,
+        "share": 0.2553191489361702
+      },
+      "era": {
+        "closes": 181,
+        "modalServerHm": "23:00",
+        "serverAnchoredShare": 0.9060773480662984,
+        "byRegime": {
+          "US-DST/EU-DST": {
+            "23:00": 99
+          },
+          "US-DST/EU-std": {
+            "22:00": 12
+          },
+          "US-std/EU-std": {
+            "23:00": 65,
+            "20:00": 5
+          }
+        }
+      },
+      "exceptions": [
+        {
+          "barOpenServer": "2009-11-06 22:00",
+          "closeUtc": "2009-11-06 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2009-11-13 22:00",
+          "closeUtc": "2009-11-13 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2009-11-20 22:00",
+          "closeUtc": "2009-11-20 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2009-11-27 22:00",
+          "closeUtc": "2009-11-27 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2009-12-04 22:00",
+          "closeUtc": "2009-12-04 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2009-12-11 22:00",
+          "closeUtc": "2009-12-11 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2009-12-18 22:00",
+          "closeUtc": "2009-12-18 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2010-01-08 22:00",
+          "closeUtc": "2010-01-08 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2010-01-15 22:00",
+          "closeUtc": "2010-01-15 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2010-01-29 22:00",
+          "closeUtc": "2010-01-29 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2010-02-05 22:00",
+          "closeUtc": "2010-02-05 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2010-02-12 22:00",
+          "closeUtc": "2010-02-12 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2010-02-19 22:00",
+          "closeUtc": "2010-02-19 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2010-02-26 22:00",
+          "closeUtc": "2010-02-26 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2010-03-05 22:00",
+          "closeUtc": "2010-03-05 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2010-03-12 22:00",
+          "closeUtc": "2010-03-12 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2010-03-19 21:00",
+          "closeUtc": "2010-03-19 19:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-03-26 21:00",
+          "closeUtc": "2010-03-26 19:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-04-02 22:00",
+          "closeUtc": "2010-04-02 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-04-09 22:00",
+          "closeUtc": "2010-04-09 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-04-16 22:00",
+          "closeUtc": "2010-04-16 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-04-23 22:00",
+          "closeUtc": "2010-04-23 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-04-30 22:00",
+          "closeUtc": "2010-04-30 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-05-07 22:00",
+          "closeUtc": "2010-05-07 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-05-14 22:00",
+          "closeUtc": "2010-05-14 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-05-21 22:00",
+          "closeUtc": "2010-05-21 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-05-28 22:00",
+          "closeUtc": "2010-05-28 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-06-04 22:00",
+          "closeUtc": "2010-06-04 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-06-11 22:00",
+          "closeUtc": "2010-06-11 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-06-18 22:00",
+          "closeUtc": "2010-06-18 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-06-25 22:00",
+          "closeUtc": "2010-06-25 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-07-02 22:00",
+          "closeUtc": "2010-07-02 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-07-09 22:00",
+          "closeUtc": "2010-07-09 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-07-16 22:00",
+          "closeUtc": "2010-07-16 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-07-23 22:00",
+          "closeUtc": "2010-07-23 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-07-30 22:00",
+          "closeUtc": "2010-07-30 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-08-06 22:00",
+          "closeUtc": "2010-08-06 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-08-13 22:00",
+          "closeUtc": "2010-08-13 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-08-20 22:00",
+          "closeUtc": "2010-08-20 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-08-27 22:00",
+          "closeUtc": "2010-08-27 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-09-03 22:00",
+          "closeUtc": "2010-09-03 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-09-10 22:00",
+          "closeUtc": "2010-09-10 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-09-17 22:00",
+          "closeUtc": "2010-09-17 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-09-24 22:00",
+          "closeUtc": "2010-09-24 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-10-01 22:00",
+          "closeUtc": "2010-10-01 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-10-08 22:00",
+          "closeUtc": "2010-10-08 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-10-15 22:00",
+          "closeUtc": "2010-10-15 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-10-22 22:00",
+          "closeUtc": "2010-10-22 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-10-29 22:00",
+          "closeUtc": "2010-10-29 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-11-05 21:00",
+          "closeUtc": "2010-11-05 19:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-11-19 22:00",
+          "closeUtc": "2010-11-19 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2010-11-26 22:00",
+          "closeUtc": "2010-11-26 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2010-12-03 22:00",
+          "closeUtc": "2010-12-03 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2010-12-10 22:00",
+          "closeUtc": "2010-12-10 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2010-12-17 22:00",
+          "closeUtc": "2010-12-17 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2010-12-24 21:00",
+          "closeUtc": "2010-12-24 20:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2011-01-07 22:00",
+          "closeUtc": "2011-01-07 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2011-01-14 22:00",
+          "closeUtc": "2011-01-14 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2011-01-21 22:00",
+          "closeUtc": "2011-01-21 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2011-01-28 22:00",
+          "closeUtc": "2011-01-28 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2011-02-04 22:00",
+          "closeUtc": "2011-02-04 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2011-02-11 22:00",
+          "closeUtc": "2011-02-11 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2011-02-18 22:00",
+          "closeUtc": "2011-02-18 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2011-02-25 22:00",
+          "closeUtc": "2011-02-25 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2011-03-04 22:00",
+          "closeUtc": "2011-03-04 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2011-03-11 22:00",
+          "closeUtc": "2011-03-11 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2011-03-18 21:00",
+          "closeUtc": "2011-03-18 19:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-03-25 21:00",
+          "closeUtc": "2011-03-25 19:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-04-01 22:00",
+          "closeUtc": "2011-04-01 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-04-08 22:00",
+          "closeUtc": "2011-04-08 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-04-15 22:00",
+          "closeUtc": "2011-04-15 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-04-29 22:00",
+          "closeUtc": "2011-04-29 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-05-06 22:00",
+          "closeUtc": "2011-05-06 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-08-12 22:00",
+          "closeUtc": "2011-08-12 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-09-16 22:00",
+          "closeUtc": "2011-09-16 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-11-04 22:00",
+          "closeUtc": "2011-11-04 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2012-03-16 22:00",
+          "closeUtc": "2012-03-16 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2012-03-23 22:00",
+          "closeUtc": "2012-03-23 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2012-11-02 22:00",
+          "closeUtc": "2012-11-02 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2012-11-23 20:00",
+          "closeUtc": "2012-11-23 19:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-03-15 22:00",
+          "closeUtc": "2013-03-15 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-03-22 22:00",
+          "closeUtc": "2013-03-22 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-11-01 22:00",
+          "closeUtc": "2013-11-01 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-11-08 22:00",
+          "closeUtc": "2013-11-08 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-11-15 22:00",
+          "closeUtc": "2013-11-15 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-11-22 22:00",
+          "closeUtc": "2013-11-22 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-11-29 20:00",
+          "closeUtc": "2013-11-29 19:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-03-14 22:00",
+          "closeUtc": "2014-03-14 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-03-21 22:00",
+          "closeUtc": "2014-03-21 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-03-28 22:00",
+          "closeUtc": "2014-03-28 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-10-31 22:00",
+          "closeUtc": "2014-10-31 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-11-28 20:00",
+          "closeUtc": "2014-11-28 19:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2015-03-13 22:00",
+          "closeUtc": "2015-03-13 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2015-03-20 22:00",
+          "closeUtc": "2015-03-20 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2015-03-27 22:00",
+          "closeUtc": "2015-03-27 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2015-10-30 22:00",
+          "closeUtc": "2015-10-30 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2016-03-18 22:00",
+          "closeUtc": "2016-03-18 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2016-11-04 22:00",
+          "closeUtc": "2016-11-04 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2016-11-25 20:00",
+          "closeUtc": "2016-11-25 19:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2017-03-17 22:00",
+          "closeUtc": "2017-03-17 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2017-03-24 22:00",
+          "closeUtc": "2017-03-24 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2017-11-03 22:00",
+          "closeUtc": "2017-11-03 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2017-11-24 20:00",
+          "closeUtc": "2017-11-24 19:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2018-03-16 22:00",
+          "closeUtc": "2018-03-16 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2018-03-23 22:00",
+          "closeUtc": "2018-03-23 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2018-11-02 22:00",
+          "closeUtc": "2018-11-02 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2018-11-23 20:00",
+          "closeUtc": "2018-11-23 19:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2019-03-15 22:00",
+          "closeUtc": "2019-03-15 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2019-03-22 22:00",
+          "closeUtc": "2019-03-22 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2019-03-29 22:00",
+          "closeUtc": "2019-03-29 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2019-11-01 22:00",
+          "closeUtc": "2019-11-01 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2019-11-29 20:00",
+          "closeUtc": "2019-11-29 19:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2020-03-13 22:00",
+          "closeUtc": "2020-03-13 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2020-03-20 22:00",
+          "closeUtc": "2020-03-20 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2020-03-27 22:00",
+          "closeUtc": "2020-03-27 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2020-11-27 20:00",
+          "closeUtc": "2020-11-27 19:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2021-11-26 20:00",
+          "closeUtc": "2021-11-26 19:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2021-12-31 20:00",
+          "closeUtc": "2021-12-31 19:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2022-11-25 20:00",
+          "closeUtc": "2022-11-25 19:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2023-11-24 20:00",
+          "closeUtc": "2023-11-24 19:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        }
+      ],
+      "verdict": "FAIL",
+      "reasons": [
+        "only 84.4% of US-DST closes equal the modal close",
+        "only 82.1% of US-standard closes equal the modal close",
+        "only 25.5% of US-DST/EU-std closes equal the modal close (needs 90%)"
+      ]
+    }
+  },
+  "symbols": {
+    "EURUSD": {
+      "fridayCloses": 702,
+      "notFridayInUtc": 12,
+      "earlyCloses": 0,
+      "earlyCloseList": [],
+      "distribution": {
+        "US-DST/EU-DST": {
+          "19:00": 3,
+          "21:00": 339,
+          "20:00": 62
+        },
+        "US-DST/EU-std": {
+          "19:00": 7,
+          "20:00": 27,
+          "21:00": 14
+        },
+        "US-std/EU-std": {
+          "22:00": 213,
+          "21:00": 35,
+          "19:00": 2
+        }
+      },
+      "cDst": "21:00",
+      "cStd": "22:00",
+      "shiftMinutes": 60,
+      "newYorkLocal": {
+        "dst": "17:00",
+        "std": "17:00"
+      },
+      "shareDst": 0.7809734513274337,
+      "shareStd": 0.852,
+      "discriminating": {
+        "regime": "US-DST/EU-std",
+        "weeks": 48,
+        "matchingCDst": 14,
+        "share": 0.2916666666666667
+      },
+      "era": {
+        "closes": 186,
+        "modalServerHm": "23:00",
+        "serverAnchoredShare": 0.9193548387096774,
+        "byRegime": {
+          "US-DST/EU-DST": {
+            "23:00": 101,
+            "22:00": 1
+          },
+          "US-DST/EU-std": {
+            "22:00": 13
+          },
+          "US-std/EU-std": {
+            "23:00": 70,
+            "20:00": 1
+          }
+        }
+      },
+      "exceptions": [
+        {
+          "barOpenServer": "2010-10-29 21:00",
+          "closeUtc": "2010-10-29 19:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-11-05 21:00",
+          "closeUtc": "2010-11-05 19:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-12-31 22:00",
+          "closeUtc": "2010-12-31 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2011-02-18 22:00",
+          "closeUtc": "2011-02-18 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2011-03-18 22:00",
+          "closeUtc": "2011-03-18 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-03-25 22:00",
+          "closeUtc": "2011-03-25 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-05-06 22:00",
+          "closeUtc": "2011-05-06 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-05-20 22:00",
+          "closeUtc": "2011-05-20 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-06-03 22:00",
+          "closeUtc": "2011-06-03 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-06-17 21:00",
+          "closeUtc": "2011-06-17 19:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-07-08 22:00",
+          "closeUtc": "2011-07-08 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-07-29 22:00",
+          "closeUtc": "2011-07-29 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-08-12 22:00",
+          "closeUtc": "2011-08-12 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-08-26 22:00",
+          "closeUtc": "2011-08-26 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-09-02 22:00",
+          "closeUtc": "2011-09-02 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-09-09 21:00",
+          "closeUtc": "2011-09-09 19:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-09-30 22:00",
+          "closeUtc": "2011-09-30 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-11-11 20:00",
+          "closeUtc": "2011-11-11 19:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2011-12-23 22:00",
+          "closeUtc": "2011-12-23 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2012-02-10 22:00",
+          "closeUtc": "2012-02-10 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2012-03-16 22:00",
+          "closeUtc": "2012-03-16 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2012-03-23 22:00",
+          "closeUtc": "2012-03-23 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2012-09-07 22:00",
+          "closeUtc": "2012-09-07 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2012-10-05 22:00",
+          "closeUtc": "2012-10-05 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2012-10-12 22:00",
+          "closeUtc": "2012-10-12 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2012-10-19 22:00",
+          "closeUtc": "2012-10-19 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2012-10-26 22:00",
+          "closeUtc": "2012-10-26 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2012-11-02 22:00",
+          "closeUtc": "2012-11-02 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2012-11-09 22:00",
+          "closeUtc": "2012-11-09 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2012-11-16 22:00",
+          "closeUtc": "2012-11-16 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2012-12-07 22:00",
+          "closeUtc": "2012-12-07 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2012-12-14 22:00",
+          "closeUtc": "2012-12-14 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2012-12-28 22:00",
+          "closeUtc": "2012-12-28 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-01-04 22:00",
+          "closeUtc": "2013-01-04 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-01-18 22:00",
+          "closeUtc": "2013-01-18 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-01-25 22:00",
+          "closeUtc": "2013-01-25 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-02-01 22:00",
+          "closeUtc": "2013-02-01 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-02-08 22:00",
+          "closeUtc": "2013-02-08 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-02-15 22:00",
+          "closeUtc": "2013-02-15 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-02-22 22:00",
+          "closeUtc": "2013-02-22 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-03-01 22:00",
+          "closeUtc": "2013-03-01 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-03-15 22:00",
+          "closeUtc": "2013-03-15 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-03-22 21:00",
+          "closeUtc": "2013-03-22 19:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-03-29 21:00",
+          "closeUtc": "2013-03-29 19:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-04-05 22:00",
+          "closeUtc": "2013-04-05 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-04-12 22:00",
+          "closeUtc": "2013-04-12 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-04-19 22:00",
+          "closeUtc": "2013-04-19 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-04-26 22:00",
+          "closeUtc": "2013-04-26 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-05-03 22:00",
+          "closeUtc": "2013-05-03 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-05-10 22:00",
+          "closeUtc": "2013-05-10 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-05-17 22:00",
+          "closeUtc": "2013-05-17 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-05-24 22:00",
+          "closeUtc": "2013-05-24 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-06-14 22:00",
+          "closeUtc": "2013-06-14 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-06-21 22:00",
+          "closeUtc": "2013-06-21 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-07-05 22:00",
+          "closeUtc": "2013-07-05 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-07-12 22:00",
+          "closeUtc": "2013-07-12 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-07-19 22:00",
+          "closeUtc": "2013-07-19 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-07-26 22:00",
+          "closeUtc": "2013-07-26 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-08-09 22:00",
+          "closeUtc": "2013-08-09 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-08-23 22:00",
+          "closeUtc": "2013-08-23 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-08-30 22:00",
+          "closeUtc": "2013-08-30 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-09-06 22:00",
+          "closeUtc": "2013-09-06 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-09-20 22:00",
+          "closeUtc": "2013-09-20 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-09-27 22:00",
+          "closeUtc": "2013-09-27 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-10-18 22:00",
+          "closeUtc": "2013-10-18 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-10-25 22:00",
+          "closeUtc": "2013-10-25 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-11-01 22:00",
+          "closeUtc": "2013-11-01 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-11-08 22:00",
+          "closeUtc": "2013-11-08 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-11-15 22:00",
+          "closeUtc": "2013-11-15 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-11-22 22:00",
+          "closeUtc": "2013-11-22 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-11-29 22:00",
+          "closeUtc": "2013-11-29 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-12-06 22:00",
+          "closeUtc": "2013-12-06 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-12-13 22:00",
+          "closeUtc": "2013-12-13 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-01-03 22:00",
+          "closeUtc": "2014-01-03 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-01-10 22:00",
+          "closeUtc": "2014-01-10 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-01-17 22:00",
+          "closeUtc": "2014-01-17 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-01-24 22:00",
+          "closeUtc": "2014-01-24 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-01-31 22:00",
+          "closeUtc": "2014-01-31 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-02-07 22:00",
+          "closeUtc": "2014-02-07 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-02-14 22:00",
+          "closeUtc": "2014-02-14 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-02-21 22:00",
+          "closeUtc": "2014-02-21 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-03-07 22:00",
+          "closeUtc": "2014-03-07 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-03-14 21:00",
+          "closeUtc": "2014-03-14 19:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-03-21 21:00",
+          "closeUtc": "2014-03-21 19:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-03-28 21:00",
+          "closeUtc": "2014-03-28 19:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-04-04 22:00",
+          "closeUtc": "2014-04-04 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-04-18 22:00",
+          "closeUtc": "2014-04-18 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-04-25 22:00",
+          "closeUtc": "2014-04-25 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-05-09 22:00",
+          "closeUtc": "2014-05-09 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-05-16 22:00",
+          "closeUtc": "2014-05-16 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-05-23 22:00",
+          "closeUtc": "2014-05-23 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-05-30 22:00",
+          "closeUtc": "2014-05-30 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-06-06 22:00",
+          "closeUtc": "2014-06-06 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-06-27 22:00",
+          "closeUtc": "2014-06-27 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-07-04 22:00",
+          "closeUtc": "2014-07-04 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-07-11 22:00",
+          "closeUtc": "2014-07-11 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-07-18 22:00",
+          "closeUtc": "2014-07-18 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-07-25 22:00",
+          "closeUtc": "2014-07-25 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-08-01 22:00",
+          "closeUtc": "2014-08-01 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-08-08 22:00",
+          "closeUtc": "2014-08-08 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-08-15 22:00",
+          "closeUtc": "2014-08-15 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-08-29 22:00",
+          "closeUtc": "2014-08-29 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-09-05 22:00",
+          "closeUtc": "2014-09-05 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-09-12 22:00",
+          "closeUtc": "2014-09-12 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-09-19 22:00",
+          "closeUtc": "2014-09-19 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-09-26 22:00",
+          "closeUtc": "2014-09-26 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-10-03 22:00",
+          "closeUtc": "2014-10-03 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-10-10 22:00",
+          "closeUtc": "2014-10-10 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-10-17 22:00",
+          "closeUtc": "2014-10-17 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-10-24 22:00",
+          "closeUtc": "2014-10-24 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-10-31 21:00",
+          "closeUtc": "2014-10-31 19:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-11-07 22:00",
+          "closeUtc": "2014-11-07 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-11-14 22:00",
+          "closeUtc": "2014-11-14 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-11-21 22:00",
+          "closeUtc": "2014-11-21 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2015-03-13 22:00",
+          "closeUtc": "2015-03-13 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2015-03-20 22:00",
+          "closeUtc": "2015-03-20 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2015-03-27 22:00",
+          "closeUtc": "2015-03-27 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2015-10-30 22:00",
+          "closeUtc": "2015-10-30 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2016-03-18 22:00",
+          "closeUtc": "2016-03-18 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2016-03-25 22:00",
+          "closeUtc": "2016-03-25 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2016-11-04 22:00",
+          "closeUtc": "2016-11-04 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2017-03-17 22:00",
+          "closeUtc": "2017-03-17 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2017-03-24 22:00",
+          "closeUtc": "2017-03-24 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2017-11-03 22:00",
+          "closeUtc": "2017-11-03 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2018-03-16 22:00",
+          "closeUtc": "2018-03-16 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2018-03-23 22:00",
+          "closeUtc": "2018-03-23 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2018-11-02 22:00",
+          "closeUtc": "2018-11-02 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2019-03-15 22:00",
+          "closeUtc": "2019-03-15 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2019-03-22 22:00",
+          "closeUtc": "2019-03-22 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2019-03-29 22:00",
+          "closeUtc": "2019-03-29 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2019-11-01 22:00",
+          "closeUtc": "2019-11-01 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2020-03-13 22:00",
+          "closeUtc": "2020-03-13 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2020-03-20 22:00",
+          "closeUtc": "2020-03-20 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2020-03-27 22:00",
+          "closeUtc": "2020-03-27 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2021-12-24 20:00",
+          "closeUtc": "2021-12-24 19:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2023-07-14 22:00",
+          "closeUtc": "2023-07-14 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        }
+      ],
+      "verdict": "FAIL",
+      "reasons": [
+        "only 78.1% of US-DST closes equal the modal close",
+        "only 85.2% of US-standard closes equal the modal close",
+        "only 29.2% of US-DST/EU-std closes equal the modal close (needs 90%)"
+      ],
+      "developmentH1Bars": 84014,
+      "droppedAfterCut": 15986,
+      "fileMeta": {
+        "symbol": "EURUSD",
+        "point": 0.00001,
+        "digits": 5,
+        "fetchedAtUtc": "2026-12-08T13:49:19.451339+00:00",
+        "timesAre": "broker server clock"
+      }
+    },
+    "GBPUSD": {
+      "fridayCloses": 702,
+      "notFridayInUtc": 12,
+      "earlyCloses": 0,
+      "earlyCloseList": [],
+      "distribution": {
+        "US-DST/EU-DST": {
+          "19:00": 3,
+          "21:00": 339,
+          "20:00": 62
+        },
+        "US-DST/EU-std": {
+          "20:00": 27,
+          "21:00": 15,
+          "19:00": 6
+        },
+        "US-std/EU-std": {
+          "22:00": 213,
+          "21:00": 35,
+          "19:00": 2
+        }
+      },
+      "cDst": "21:00",
+      "cStd": "22:00",
+      "shiftMinutes": 60,
+      "newYorkLocal": {
+        "dst": "17:00",
+        "std": "17:00"
+      },
+      "shareDst": 0.7831858407079646,
+      "shareStd": 0.852,
+      "discriminating": {
+        "regime": "US-DST/EU-std",
+        "weeks": 48,
+        "matchingCDst": 15,
+        "share": 0.3125
+      },
+      "era": {
+        "closes": 186,
+        "modalServerHm": "23:00",
+        "serverAnchoredShare": 0.9193548387096774,
+        "byRegime": {
+          "US-DST/EU-DST": {
+            "23:00": 101,
+            "22:00": 1
+          },
+          "US-DST/EU-std": {
+            "22:00": 13
+          },
+          "US-std/EU-std": {
+            "23:00": 70,
+            "20:00": 1
+          }
+        }
+      },
+      "exceptions": [
+        {
+          "barOpenServer": "2010-10-29 21:00",
+          "closeUtc": "2010-10-29 19:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-11-05 22:00",
+          "closeUtc": "2010-11-05 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-11-26 22:00",
+          "closeUtc": "2010-11-26 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2010-12-31 22:00",
+          "closeUtc": "2010-12-31 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2011-03-18 22:00",
+          "closeUtc": "2011-03-18 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-03-25 22:00",
+          "closeUtc": "2011-03-25 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-04-29 22:00",
+          "closeUtc": "2011-04-29 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-05-06 22:00",
+          "closeUtc": "2011-05-06 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-05-20 22:00",
+          "closeUtc": "2011-05-20 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-06-03 22:00",
+          "closeUtc": "2011-06-03 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-06-17 21:00",
+          "closeUtc": "2011-06-17 19:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-08-12 22:00",
+          "closeUtc": "2011-08-12 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-08-26 22:00",
+          "closeUtc": "2011-08-26 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-09-02 21:00",
+          "closeUtc": "2011-09-02 19:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-09-09 22:00",
+          "closeUtc": "2011-09-09 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-09-30 22:00",
+          "closeUtc": "2011-09-30 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-11-11 20:00",
+          "closeUtc": "2011-11-11 19:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2011-12-02 22:00",
+          "closeUtc": "2011-12-02 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2011-12-23 22:00",
+          "closeUtc": "2011-12-23 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2012-02-03 22:00",
+          "closeUtc": "2012-02-03 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2012-02-10 22:00",
+          "closeUtc": "2012-02-10 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2012-03-16 22:00",
+          "closeUtc": "2012-03-16 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2012-03-23 22:00",
+          "closeUtc": "2012-03-23 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2012-10-05 22:00",
+          "closeUtc": "2012-10-05 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2012-10-19 22:00",
+          "closeUtc": "2012-10-19 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2012-10-26 22:00",
+          "closeUtc": "2012-10-26 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2012-11-02 22:00",
+          "closeUtc": "2012-11-02 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2012-11-09 22:00",
+          "closeUtc": "2012-11-09 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2012-11-16 22:00",
+          "closeUtc": "2012-11-16 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2012-12-14 22:00",
+          "closeUtc": "2012-12-14 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2012-12-21 22:00",
+          "closeUtc": "2012-12-21 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-01-04 22:00",
+          "closeUtc": "2013-01-04 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-01-11 22:00",
+          "closeUtc": "2013-01-11 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-01-18 22:00",
+          "closeUtc": "2013-01-18 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-01-25 22:00",
+          "closeUtc": "2013-01-25 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-02-08 22:00",
+          "closeUtc": "2013-02-08 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-02-15 22:00",
+          "closeUtc": "2013-02-15 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-02-22 22:00",
+          "closeUtc": "2013-02-22 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-03-01 22:00",
+          "closeUtc": "2013-03-01 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-03-15 22:00",
+          "closeUtc": "2013-03-15 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-03-22 22:00",
+          "closeUtc": "2013-03-22 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-03-29 21:00",
+          "closeUtc": "2013-03-29 19:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-04-12 22:00",
+          "closeUtc": "2013-04-12 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-04-19 22:00",
+          "closeUtc": "2013-04-19 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-04-26 22:00",
+          "closeUtc": "2013-04-26 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-05-10 22:00",
+          "closeUtc": "2013-05-10 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-05-17 22:00",
+          "closeUtc": "2013-05-17 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-05-24 22:00",
+          "closeUtc": "2013-05-24 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-05-31 22:00",
+          "closeUtc": "2013-05-31 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-06-14 22:00",
+          "closeUtc": "2013-06-14 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-06-21 22:00",
+          "closeUtc": "2013-06-21 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-07-12 22:00",
+          "closeUtc": "2013-07-12 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-07-19 22:00",
+          "closeUtc": "2013-07-19 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-07-26 22:00",
+          "closeUtc": "2013-07-26 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-08-02 22:00",
+          "closeUtc": "2013-08-02 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-08-23 22:00",
+          "closeUtc": "2013-08-23 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-09-06 22:00",
+          "closeUtc": "2013-09-06 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-09-13 22:00",
+          "closeUtc": "2013-09-13 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-09-27 22:00",
+          "closeUtc": "2013-09-27 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-10-04 22:00",
+          "closeUtc": "2013-10-04 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-10-11 22:00",
+          "closeUtc": "2013-10-11 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-10-18 22:00",
+          "closeUtc": "2013-10-18 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-10-25 22:00",
+          "closeUtc": "2013-10-25 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-11-01 21:00",
+          "closeUtc": "2013-11-01 19:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-11-22 22:00",
+          "closeUtc": "2013-11-22 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-11-29 22:00",
+          "closeUtc": "2013-11-29 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-12-06 22:00",
+          "closeUtc": "2013-12-06 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-12-13 22:00",
+          "closeUtc": "2013-12-13 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-12-20 22:00",
+          "closeUtc": "2013-12-20 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-12-27 22:00",
+          "closeUtc": "2013-12-27 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-01-10 22:00",
+          "closeUtc": "2014-01-10 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-01-17 22:00",
+          "closeUtc": "2014-01-17 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-01-24 22:00",
+          "closeUtc": "2014-01-24 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-01-31 22:00",
+          "closeUtc": "2014-01-31 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-02-07 22:00",
+          "closeUtc": "2014-02-07 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-02-14 22:00",
+          "closeUtc": "2014-02-14 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-02-21 22:00",
+          "closeUtc": "2014-02-21 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-02-28 22:00",
+          "closeUtc": "2014-02-28 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-03-07 22:00",
+          "closeUtc": "2014-03-07 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-03-14 21:00",
+          "closeUtc": "2014-03-14 19:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-03-21 21:00",
+          "closeUtc": "2014-03-21 19:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-03-28 21:00",
+          "closeUtc": "2014-03-28 19:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-04-04 22:00",
+          "closeUtc": "2014-04-04 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-04-11 22:00",
+          "closeUtc": "2014-04-11 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-04-18 22:00",
+          "closeUtc": "2014-04-18 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-04-25 22:00",
+          "closeUtc": "2014-04-25 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-05-02 22:00",
+          "closeUtc": "2014-05-02 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-05-09 22:00",
+          "closeUtc": "2014-05-09 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-05-16 22:00",
+          "closeUtc": "2014-05-16 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-05-23 22:00",
+          "closeUtc": "2014-05-23 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-05-30 22:00",
+          "closeUtc": "2014-05-30 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-06-06 22:00",
+          "closeUtc": "2014-06-06 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-06-13 22:00",
+          "closeUtc": "2014-06-13 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-06-20 22:00",
+          "closeUtc": "2014-06-20 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-06-27 22:00",
+          "closeUtc": "2014-06-27 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-07-04 22:00",
+          "closeUtc": "2014-07-04 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-07-11 22:00",
+          "closeUtc": "2014-07-11 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-07-18 22:00",
+          "closeUtc": "2014-07-18 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-08-01 22:00",
+          "closeUtc": "2014-08-01 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-08-08 22:00",
+          "closeUtc": "2014-08-08 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-08-15 22:00",
+          "closeUtc": "2014-08-15 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-08-22 22:00",
+          "closeUtc": "2014-08-22 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-08-29 22:00",
+          "closeUtc": "2014-08-29 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-09-05 22:00",
+          "closeUtc": "2014-09-05 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-09-12 22:00",
+          "closeUtc": "2014-09-12 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-09-19 22:00",
+          "closeUtc": "2014-09-19 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-09-26 22:00",
+          "closeUtc": "2014-09-26 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-10-03 22:00",
+          "closeUtc": "2014-10-03 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-10-10 22:00",
+          "closeUtc": "2014-10-10 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-10-17 22:00",
+          "closeUtc": "2014-10-17 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-10-24 22:00",
+          "closeUtc": "2014-10-24 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-10-31 21:00",
+          "closeUtc": "2014-10-31 19:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-11-14 22:00",
+          "closeUtc": "2014-11-14 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-11-21 22:00",
+          "closeUtc": "2014-11-21 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2015-03-13 22:00",
+          "closeUtc": "2015-03-13 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2015-03-20 22:00",
+          "closeUtc": "2015-03-20 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2015-03-27 22:00",
+          "closeUtc": "2015-03-27 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2015-10-30 22:00",
+          "closeUtc": "2015-10-30 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2016-03-18 22:00",
+          "closeUtc": "2016-03-18 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2016-03-25 22:00",
+          "closeUtc": "2016-03-25 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2016-11-04 22:00",
+          "closeUtc": "2016-11-04 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2017-03-17 22:00",
+          "closeUtc": "2017-03-17 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2017-03-24 22:00",
+          "closeUtc": "2017-03-24 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2017-11-03 22:00",
+          "closeUtc": "2017-11-03 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2018-03-23 22:00",
+          "closeUtc": "2018-03-23 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2018-11-02 22:00",
+          "closeUtc": "2018-11-02 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2019-03-15 22:00",
+          "closeUtc": "2019-03-15 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2019-03-22 22:00",
+          "closeUtc": "2019-03-22 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2019-03-29 22:00",
+          "closeUtc": "2019-03-29 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2019-11-01 22:00",
+          "closeUtc": "2019-11-01 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2020-03-13 22:00",
+          "closeUtc": "2020-03-13 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2020-03-20 22:00",
+          "closeUtc": "2020-03-20 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2020-03-27 22:00",
+          "closeUtc": "2020-03-27 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2021-12-24 20:00",
+          "closeUtc": "2021-12-24 19:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2023-07-14 22:00",
+          "closeUtc": "2023-07-14 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        }
+      ],
+      "verdict": "FAIL",
+      "reasons": [
+        "only 78.3% of US-DST closes equal the modal close",
+        "only 85.2% of US-standard closes equal the modal close",
+        "only 31.3% of US-DST/EU-std closes equal the modal close (needs 90%)"
+      ],
+      "developmentH1Bars": 84016,
+      "droppedAfterCut": 15984,
+      "fileMeta": {
+        "symbol": "GBPUSD",
+        "point": 0.00001,
+        "digits": 5,
+        "fetchedAtUtc": "2026-12-08T13:49:19.451339+00:00",
+        "timesAre": "broker server clock"
+      }
+    },
+    "USDJPY": {
+      "fridayCloses": 702,
+      "notFridayInUtc": 12,
+      "earlyCloses": 0,
+      "earlyCloseList": [],
+      "distribution": {
+        "US-DST/EU-DST": {
+          "19:00": 2,
+          "21:00": 335,
+          "20:00": 67
+        },
+        "US-DST/EU-std": {
+          "20:00": 31,
+          "21:00": 14,
+          "19:00": 3
+        },
+        "US-std/EU-std": {
+          "22:00": 218,
+          "21:00": 30,
+          "19:00": 2
+        }
+      },
+      "cDst": "21:00",
+      "cStd": "22:00",
+      "shiftMinutes": 60,
+      "newYorkLocal": {
+        "dst": "17:00",
+        "std": "17:00"
+      },
+      "shareDst": 0.7721238938053098,
+      "shareStd": 0.872,
+      "discriminating": {
+        "regime": "US-DST/EU-std",
+        "weeks": 48,
+        "matchingCDst": 14,
+        "share": 0.2916666666666667
+      },
+      "era": {
+        "closes": 186,
+        "modalServerHm": "23:00",
+        "serverAnchoredShare": 0.9193548387096774,
+        "byRegime": {
+          "US-DST/EU-DST": {
+            "23:00": 101,
+            "22:00": 1
+          },
+          "US-DST/EU-std": {
+            "22:00": 13
+          },
+          "US-std/EU-std": {
+            "23:00": 70,
+            "20:00": 1
+          }
+        }
+      },
+      "exceptions": [
+        {
+          "barOpenServer": "2010-10-29 21:00",
+          "closeUtc": "2010-10-29 19:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-11-05 22:00",
+          "closeUtc": "2010-11-05 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-02-04 22:00",
+          "closeUtc": "2011-02-04 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2011-02-25 22:00",
+          "closeUtc": "2011-02-25 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2011-03-18 22:00",
+          "closeUtc": "2011-03-18 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-03-25 22:00",
+          "closeUtc": "2011-03-25 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-04-22 22:00",
+          "closeUtc": "2011-04-22 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-05-06 22:00",
+          "closeUtc": "2011-05-06 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-05-20 22:00",
+          "closeUtc": "2011-05-20 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-06-03 22:00",
+          "closeUtc": "2011-06-03 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-06-17 21:00",
+          "closeUtc": "2011-06-17 19:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-07-01 22:00",
+          "closeUtc": "2011-07-01 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-08-12 22:00",
+          "closeUtc": "2011-08-12 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-08-26 22:00",
+          "closeUtc": "2011-08-26 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-09-02 22:00",
+          "closeUtc": "2011-09-02 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-09-09 22:00",
+          "closeUtc": "2011-09-09 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-09-16 22:00",
+          "closeUtc": "2011-09-16 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-09-30 22:00",
+          "closeUtc": "2011-09-30 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-11-11 20:00",
+          "closeUtc": "2011-11-11 19:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2011-12-02 22:00",
+          "closeUtc": "2011-12-02 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2012-02-03 22:00",
+          "closeUtc": "2012-02-03 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2012-02-10 22:00",
+          "closeUtc": "2012-02-10 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2012-02-24 22:00",
+          "closeUtc": "2012-02-24 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2012-03-16 22:00",
+          "closeUtc": "2012-03-16 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2012-03-23 22:00",
+          "closeUtc": "2012-03-23 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2012-07-20 22:00",
+          "closeUtc": "2012-07-20 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2012-10-05 22:00",
+          "closeUtc": "2012-10-05 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2012-10-12 22:00",
+          "closeUtc": "2012-10-12 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2012-10-26 22:00",
+          "closeUtc": "2012-10-26 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2012-11-02 22:00",
+          "closeUtc": "2012-11-02 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2012-11-09 22:00",
+          "closeUtc": "2012-11-09 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2012-11-30 22:00",
+          "closeUtc": "2012-11-30 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-01-04 22:00",
+          "closeUtc": "2013-01-04 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-01-11 22:00",
+          "closeUtc": "2013-01-11 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-02-15 22:00",
+          "closeUtc": "2013-02-15 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-03-15 22:00",
+          "closeUtc": "2013-03-15 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-03-22 22:00",
+          "closeUtc": "2013-03-22 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-03-29 21:00",
+          "closeUtc": "2013-03-29 19:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-04-05 22:00",
+          "closeUtc": "2013-04-05 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-04-12 22:00",
+          "closeUtc": "2013-04-12 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-04-19 22:00",
+          "closeUtc": "2013-04-19 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-04-26 22:00",
+          "closeUtc": "2013-04-26 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-05-03 22:00",
+          "closeUtc": "2013-05-03 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-05-10 22:00",
+          "closeUtc": "2013-05-10 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-05-24 22:00",
+          "closeUtc": "2013-05-24 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-05-31 22:00",
+          "closeUtc": "2013-05-31 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-06-14 22:00",
+          "closeUtc": "2013-06-14 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-06-21 22:00",
+          "closeUtc": "2013-06-21 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-07-05 22:00",
+          "closeUtc": "2013-07-05 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-07-12 22:00",
+          "closeUtc": "2013-07-12 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-07-19 22:00",
+          "closeUtc": "2013-07-19 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-08-02 22:00",
+          "closeUtc": "2013-08-02 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-08-09 22:00",
+          "closeUtc": "2013-08-09 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-08-16 22:00",
+          "closeUtc": "2013-08-16 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-08-23 22:00",
+          "closeUtc": "2013-08-23 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-08-30 22:00",
+          "closeUtc": "2013-08-30 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-09-06 22:00",
+          "closeUtc": "2013-09-06 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-09-20 22:00",
+          "closeUtc": "2013-09-20 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-09-27 22:00",
+          "closeUtc": "2013-09-27 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-10-11 22:00",
+          "closeUtc": "2013-10-11 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-10-18 22:00",
+          "closeUtc": "2013-10-18 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-10-25 22:00",
+          "closeUtc": "2013-10-25 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-11-01 22:00",
+          "closeUtc": "2013-11-01 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-11-08 22:00",
+          "closeUtc": "2013-11-08 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-11-15 22:00",
+          "closeUtc": "2013-11-15 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-11-22 22:00",
+          "closeUtc": "2013-11-22 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-11-29 22:00",
+          "closeUtc": "2013-11-29 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-12-06 22:00",
+          "closeUtc": "2013-12-06 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-12-13 22:00",
+          "closeUtc": "2013-12-13 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-12-20 22:00",
+          "closeUtc": "2013-12-20 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-01-03 22:00",
+          "closeUtc": "2014-01-03 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-01-10 22:00",
+          "closeUtc": "2014-01-10 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-01-17 22:00",
+          "closeUtc": "2014-01-17 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-01-24 22:00",
+          "closeUtc": "2014-01-24 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-02-07 22:00",
+          "closeUtc": "2014-02-07 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-02-14 22:00",
+          "closeUtc": "2014-02-14 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-02-21 22:00",
+          "closeUtc": "2014-02-21 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-02-28 22:00",
+          "closeUtc": "2014-02-28 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-03-07 22:00",
+          "closeUtc": "2014-03-07 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-03-14 21:00",
+          "closeUtc": "2014-03-14 19:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-03-21 22:00",
+          "closeUtc": "2014-03-21 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-03-28 22:00",
+          "closeUtc": "2014-03-28 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-04-04 22:00",
+          "closeUtc": "2014-04-04 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-04-11 22:00",
+          "closeUtc": "2014-04-11 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-04-18 22:00",
+          "closeUtc": "2014-04-18 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-04-25 22:00",
+          "closeUtc": "2014-04-25 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-05-02 22:00",
+          "closeUtc": "2014-05-02 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-05-16 22:00",
+          "closeUtc": "2014-05-16 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-05-23 22:00",
+          "closeUtc": "2014-05-23 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-05-30 22:00",
+          "closeUtc": "2014-05-30 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-06-06 22:00",
+          "closeUtc": "2014-06-06 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-06-13 22:00",
+          "closeUtc": "2014-06-13 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-07-04 22:00",
+          "closeUtc": "2014-07-04 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-07-11 22:00",
+          "closeUtc": "2014-07-11 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-07-18 22:00",
+          "closeUtc": "2014-07-18 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-07-25 22:00",
+          "closeUtc": "2014-07-25 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-08-01 22:00",
+          "closeUtc": "2014-08-01 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-08-08 22:00",
+          "closeUtc": "2014-08-08 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-08-15 22:00",
+          "closeUtc": "2014-08-15 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-08-22 22:00",
+          "closeUtc": "2014-08-22 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-08-29 22:00",
+          "closeUtc": "2014-08-29 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-09-05 22:00",
+          "closeUtc": "2014-09-05 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-09-12 22:00",
+          "closeUtc": "2014-09-12 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-09-19 22:00",
+          "closeUtc": "2014-09-19 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-09-26 22:00",
+          "closeUtc": "2014-09-26 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-10-03 22:00",
+          "closeUtc": "2014-10-03 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-10-10 22:00",
+          "closeUtc": "2014-10-10 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-10-17 22:00",
+          "closeUtc": "2014-10-17 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-10-24 22:00",
+          "closeUtc": "2014-10-24 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-10-31 21:00",
+          "closeUtc": "2014-10-31 19:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-11-07 22:00",
+          "closeUtc": "2014-11-07 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-11-14 22:00",
+          "closeUtc": "2014-11-14 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-11-21 22:00",
+          "closeUtc": "2014-11-21 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2015-03-13 22:00",
+          "closeUtc": "2015-03-13 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2015-03-20 22:00",
+          "closeUtc": "2015-03-20 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2015-03-27 22:00",
+          "closeUtc": "2015-03-27 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2015-10-30 22:00",
+          "closeUtc": "2015-10-30 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2016-03-18 22:00",
+          "closeUtc": "2016-03-18 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2016-03-25 22:00",
+          "closeUtc": "2016-03-25 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2016-11-04 22:00",
+          "closeUtc": "2016-11-04 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2017-03-17 22:00",
+          "closeUtc": "2017-03-17 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2017-03-24 22:00",
+          "closeUtc": "2017-03-24 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2017-11-03 22:00",
+          "closeUtc": "2017-11-03 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2018-03-16 22:00",
+          "closeUtc": "2018-03-16 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2018-03-23 22:00",
+          "closeUtc": "2018-03-23 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2018-11-02 22:00",
+          "closeUtc": "2018-11-02 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2019-03-15 22:00",
+          "closeUtc": "2019-03-15 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2019-03-22 22:00",
+          "closeUtc": "2019-03-22 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2019-03-29 22:00",
+          "closeUtc": "2019-03-29 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2019-11-01 22:00",
+          "closeUtc": "2019-11-01 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2020-03-13 22:00",
+          "closeUtc": "2020-03-13 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2020-03-20 22:00",
+          "closeUtc": "2020-03-20 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2020-03-27 22:00",
+          "closeUtc": "2020-03-27 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2021-12-24 20:00",
+          "closeUtc": "2021-12-24 19:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2023-07-14 22:00",
+          "closeUtc": "2023-07-14 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        }
+      ],
+      "verdict": "FAIL",
+      "reasons": [
+        "only 77.2% of US-DST closes equal the modal close",
+        "only 87.2% of US-standard closes equal the modal close",
+        "only 29.2% of US-DST/EU-std closes equal the modal close (needs 90%)"
+      ],
+      "developmentH1Bars": 84014,
+      "droppedAfterCut": 15986,
+      "fileMeta": {
+        "symbol": "USDJPY",
+        "point": 0.001,
+        "digits": 3,
+        "fetchedAtUtc": "2026-12-08T13:49:19.451339+00:00",
+        "timesAre": "broker server clock"
+      }
+    },
+    "XAGUSD": {
+      "fridayCloses": 720,
+      "notFridayInUtc": 32,
+      "earlyCloses": 7,
+      "earlyCloseList": [
+        "2010-11-26 18:00",
+        "2010-12-31 17:00",
+        "2011-04-22 12:00",
+        "2014-07-04 18:00",
+        "2015-07-03 17:00",
+        "2015-11-27 18:00",
+        "2020-07-03 17:00"
+      ],
+      "distribution": {
+        "US-std/EU-std": {
+          "21:00": 29,
+          "22:00": 215,
+          "19:00": 11
+        },
+        "US-DST/EU-std": {
+          "19:00": 5,
+          "20:00": 30,
+          "21:00": 10,
+          "22:00": 2
+        },
+        "US-DST/EU-DST": {
+          "20:00": 37,
+          "21:00": 381
+        }
+      },
+      "cDst": "21:00",
+      "cStd": "22:00",
+      "shiftMinutes": 60,
+      "newYorkLocal": {
+        "dst": "17:00",
+        "std": "17:00"
+      },
+      "shareDst": 0.8408602150537634,
+      "shareStd": 0.8431372549019608,
+      "discriminating": {
+        "regime": "US-DST/EU-std",
+        "weeks": 47,
+        "matchingCDst": 10,
+        "share": 0.2127659574468085
+      },
+      "era": {
+        "closes": 181,
+        "modalServerHm": "23:00",
+        "serverAnchoredShare": 0.9171270718232044,
+        "byRegime": {
+          "US-DST/EU-DST": {
+            "23:00": 99
+          },
+          "US-DST/EU-std": {
+            "22:00": 10,
+            "23:00": 2
+          },
+          "US-std/EU-std": {
+            "23:00": 65,
+            "20:00": 5
+          }
+        }
+      },
+      "exceptions": [
+        {
+          "barOpenServer": "2010-01-08 22:00",
+          "closeUtc": "2010-01-08 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2010-01-15 22:00",
+          "closeUtc": "2010-01-15 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2010-01-22 22:00",
+          "closeUtc": "2010-01-22 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2010-01-29 22:00",
+          "closeUtc": "2010-01-29 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2010-02-05 22:00",
+          "closeUtc": "2010-02-05 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2010-02-12 22:00",
+          "closeUtc": "2010-02-12 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2010-02-19 22:00",
+          "closeUtc": "2010-02-19 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2010-02-26 22:00",
+          "closeUtc": "2010-02-26 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2010-03-05 22:00",
+          "closeUtc": "2010-03-05 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2010-03-12 22:00",
+          "closeUtc": "2010-03-12 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2010-03-19 21:00",
+          "closeUtc": "2010-03-19 19:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-03-26 21:00",
+          "closeUtc": "2010-03-26 19:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-04-02 22:00",
+          "closeUtc": "2010-04-02 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-04-09 22:00",
+          "closeUtc": "2010-04-09 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-04-16 22:00",
+          "closeUtc": "2010-04-16 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-04-23 22:00",
+          "closeUtc": "2010-04-23 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-04-30 22:00",
+          "closeUtc": "2010-04-30 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-05-07 22:00",
+          "closeUtc": "2010-05-07 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-05-14 22:00",
+          "closeUtc": "2010-05-14 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-05-21 22:00",
+          "closeUtc": "2010-05-21 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-05-28 22:00",
+          "closeUtc": "2010-05-28 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-06-04 22:00",
+          "closeUtc": "2010-06-04 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-06-11 22:00",
+          "closeUtc": "2010-06-11 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-06-18 22:00",
+          "closeUtc": "2010-06-18 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-06-25 22:00",
+          "closeUtc": "2010-06-25 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-07-02 22:00",
+          "closeUtc": "2010-07-02 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-07-09 22:00",
+          "closeUtc": "2010-07-09 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-07-16 22:00",
+          "closeUtc": "2010-07-16 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-07-23 22:00",
+          "closeUtc": "2010-07-23 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-07-30 22:00",
+          "closeUtc": "2010-07-30 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-08-06 22:00",
+          "closeUtc": "2010-08-06 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-08-13 22:00",
+          "closeUtc": "2010-08-13 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-08-20 22:00",
+          "closeUtc": "2010-08-20 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-08-27 22:00",
+          "closeUtc": "2010-08-27 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-09-03 22:00",
+          "closeUtc": "2010-09-03 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-09-10 22:00",
+          "closeUtc": "2010-09-10 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-09-17 22:00",
+          "closeUtc": "2010-09-17 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-09-24 22:00",
+          "closeUtc": "2010-09-24 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-10-01 22:00",
+          "closeUtc": "2010-10-01 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-10-15 22:00",
+          "closeUtc": "2010-10-15 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-10-22 22:00",
+          "closeUtc": "2010-10-22 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-10-29 22:00",
+          "closeUtc": "2010-10-29 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-11-05 21:00",
+          "closeUtc": "2010-11-05 19:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2010-11-19 22:00",
+          "closeUtc": "2010-11-19 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2010-12-03 22:00",
+          "closeUtc": "2010-12-03 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2010-12-10 22:00",
+          "closeUtc": "2010-12-10 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2010-12-17 22:00",
+          "closeUtc": "2010-12-17 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2010-12-24 22:00",
+          "closeUtc": "2010-12-24 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2011-01-07 22:00",
+          "closeUtc": "2011-01-07 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2011-01-14 22:00",
+          "closeUtc": "2011-01-14 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2011-01-21 22:00",
+          "closeUtc": "2011-01-21 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2011-01-28 22:00",
+          "closeUtc": "2011-01-28 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2011-02-04 22:00",
+          "closeUtc": "2011-02-04 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2011-02-11 22:00",
+          "closeUtc": "2011-02-11 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2011-02-18 22:00",
+          "closeUtc": "2011-02-18 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2011-02-25 22:00",
+          "closeUtc": "2011-02-25 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2011-03-04 22:00",
+          "closeUtc": "2011-03-04 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2011-03-11 22:00",
+          "closeUtc": "2011-03-11 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2011-03-18 21:00",
+          "closeUtc": "2011-03-18 19:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-03-25 21:00",
+          "closeUtc": "2011-03-25 19:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-04-01 22:00",
+          "closeUtc": "2011-04-01 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-04-08 22:00",
+          "closeUtc": "2011-04-08 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-04-15 22:00",
+          "closeUtc": "2011-04-15 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-04-29 22:00",
+          "closeUtc": "2011-04-29 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-05-06 22:00",
+          "closeUtc": "2011-05-06 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-08-12 22:00",
+          "closeUtc": "2011-08-12 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-09-16 22:00",
+          "closeUtc": "2011-09-16 20:00",
+          "regime": "US-DST/EU-DST",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-11-04 22:00",
+          "closeUtc": "2011-11-04 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2011-11-25 22:00",
+          "closeUtc": "2011-11-25 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2012-03-16 22:00",
+          "closeUtc": "2012-03-16 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2012-03-23 22:00",
+          "closeUtc": "2012-03-23 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2012-11-02 22:00",
+          "closeUtc": "2012-11-02 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-03-15 22:00",
+          "closeUtc": "2013-03-15 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-03-22 22:00",
+          "closeUtc": "2013-03-22 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-11-01 22:00",
+          "closeUtc": "2013-11-01 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2013-11-08 22:00",
+          "closeUtc": "2013-11-08 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-11-15 22:00",
+          "closeUtc": "2013-11-15 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-11-22 22:00",
+          "closeUtc": "2013-11-22 21:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2013-11-29 20:00",
+          "closeUtc": "2013-11-29 19:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2014-03-14 22:00",
+          "closeUtc": "2014-03-14 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-03-21 22:00",
+          "closeUtc": "2014-03-21 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-03-28 22:00",
+          "closeUtc": "2014-03-28 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-10-31 22:00",
+          "closeUtc": "2014-10-31 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2014-11-28 20:00",
+          "closeUtc": "2014-11-28 19:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2015-03-13 22:00",
+          "closeUtc": "2015-03-13 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2015-03-20 22:00",
+          "closeUtc": "2015-03-20 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2015-03-27 22:00",
+          "closeUtc": "2015-03-27 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2015-10-30 22:00",
+          "closeUtc": "2015-10-30 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2016-03-18 22:00",
+          "closeUtc": "2016-03-18 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2016-11-04 22:00",
+          "closeUtc": "2016-11-04 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2016-11-25 20:00",
+          "closeUtc": "2016-11-25 19:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2017-03-17 22:00",
+          "closeUtc": "2017-03-17 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2017-03-24 22:00",
+          "closeUtc": "2017-03-24 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2017-11-03 22:00",
+          "closeUtc": "2017-11-03 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2017-11-24 20:00",
+          "closeUtc": "2017-11-24 19:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2018-03-16 22:00",
+          "closeUtc": "2018-03-16 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2018-03-23 22:00",
+          "closeUtc": "2018-03-23 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2018-11-02 22:00",
+          "closeUtc": "2018-11-02 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2018-11-23 20:00",
+          "closeUtc": "2018-11-23 19:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2019-03-15 22:00",
+          "closeUtc": "2019-03-15 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2019-03-22 22:00",
+          "closeUtc": "2019-03-22 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2019-03-29 22:00",
+          "closeUtc": "2019-03-29 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2019-11-01 22:00",
+          "closeUtc": "2019-11-01 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2019-11-29 20:00",
+          "closeUtc": "2019-11-29 19:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2020-03-13 22:00",
+          "closeUtc": "2020-03-13 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2020-03-20 22:00",
+          "closeUtc": "2020-03-20 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2020-03-27 22:00",
+          "closeUtc": "2020-03-27 20:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2020-11-27 20:00",
+          "closeUtc": "2020-11-27 19:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2021-11-26 20:00",
+          "closeUtc": "2021-11-26 19:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2021-12-31 20:00",
+          "closeUtc": "2021-12-31 19:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2022-11-25 20:00",
+          "closeUtc": "2022-11-25 19:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2023-11-24 20:00",
+          "closeUtc": "2023-11-24 19:00",
+          "regime": "US-std/EU-std",
+          "expectedUtc": "22:00"
+        },
+        {
+          "barOpenServer": "2024-03-15 23:00",
+          "closeUtc": "2024-03-15 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        },
+        {
+          "barOpenServer": "2024-03-22 23:00",
+          "closeUtc": "2024-03-22 22:00",
+          "regime": "US-DST/EU-std",
+          "expectedUtc": "21:00"
+        }
+      ],
+      "verdict": "FAIL",
+      "reasons": [
+        "only 84.1% of US-DST closes equal the modal close",
+        "only 84.3% of US-standard closes equal the modal close",
+        "only 21.3% of US-DST/EU-std closes equal the modal close (needs 90%)"
+      ],
+      "developmentH1Bars": 84089,
+      "droppedAfterCut": 15333,
+      "fileMeta": {
+        "symbol": "XAGUSD",
+        "point": 0.001,
+        "digits": 3,
+        "fetchedAtUtc": "2026-12-08T13:49:19.451339+00:00",
+        "timesAre": "broker server clock"
+      }
+    }
+  },
+  "verdicts": {
+    "EURUSD": "INVALID-TEST",
+    "GBPUSD": "INVALID-TEST",
+    "USDJPY": "INVALID-TEST",
+    "XAGUSD": "INVALID-TEST"
+  }
+}

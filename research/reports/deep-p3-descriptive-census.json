@@ -1,0 +1,886 @@
+{
+  "_meta": {
+    "notice": "OFFLINE RESEARCH SIMULATION on demo-feed history. Not verified real-world trading performance, not a live signal, not the public track record.",
+    "provenance": "MetaQuotes-Demo (MT5 build 6368) XAUUSD history fetched 2026-12-04; bars are BID-based; spread fields are not a cost series"
+  },
+  "purpose": "P3 descriptive census of the Fundamental, Intermarket and Sentiment modules. As-of snapshots only: no hypothesis, forward return, outcome or backtest.",
+  "cut": {
+    "epoch": 1715472000,
+    "utc": "2024-05-12T00:00:00.000Z",
+    "source": "research/reports/oos-seal.json"
+  },
+  "inputs": {
+    "fredTermsCleared": false,
+    "registryStatus": {
+      "alfred": [
+        [
+          "dfii10-alfred",
+          "withheld-terms"
+        ],
+        [
+          "dtwexbgs-alfred",
+          "withheld-terms"
+        ],
+        [
+          "cpiaucsl-alfred",
+          "withheld-terms"
+        ],
+        [
+          "payems-alfred",
+          "withheld-terms"
+        ]
+      ],
+      "cftc": "admitted",
+      "xagusdD1": "admitted",
+      "eurusdD1": "excluded"
+    }
+  },
+  "lookRegister": [
+    {
+      "id": "deep-p3-census-v1",
+      "date": "2026-12-08",
+      "data": "CFTC extract (5 reports); XAUUSD and XAGUSD D1 development bars",
+      "what": "as-of snapshots of sentiment at six instants and trailing co-movement of XAUUSD and XAGUSD at 20 year ends",
+      "hypothesisTested": false,
+      "outcomesComputed": false,
+      "note": "Correlations are reported with their windows and previous-window values; none is related to a later price. ALFRED inputs were not read."
+    }
+  ],
+  "fundamental": {
+    "module": "fundamental",
+    "asOfUtc": "2019-12-31T19:00:00.000Z",
+    "status": "withheld-terms",
+    "facts": {
+      "termsCleared": false,
+      "series": []
+    },
+    "missing": [
+      "ALFRED-derived series withheld: FRED terms not cleared by the user (docs/research/deep-data-sources-study.md section 5)",
+      "consensus and surprise values: not in the data",
+      "full FOMC statement sequence and event times: not in the data (one statement, 2019-12)",
+      "inflation expectations (breakevens): not in the data",
+      "inflation RATES: not derived (first-release levels come from different vintages)"
+    ],
+    "caveats": [
+      "no value was read"
+    ],
+    "conventions": [
+      {
+        "name": "Real yield, CPI level and payroll level as the latest PUBLIC first-release value",
+        "source": "Gold Macroeconomic Associations (Barsky et al., Chicago Fed Letter 464, 2021, figs. 4-6: a negative real-rate association, sample- and specification-bound, daily regression explains 1.2%); Historical Simulation Integrity (a publication date does not authorize same-day intraday use)",
+        "tag": "Evidence, method",
+        "evidence": "cited, unverified here",
+        "use": "descriptive label only"
+      },
+      {
+        "name": "Availability = vintage date + 1 day 12:00 UTC",
+        "source": "research/src/fred-import.mts; ALFRED provides dates, not times (vault: ALFRED DFII10 - Initial Release Sample)",
+        "tag": "Interpretation",
+        "evidence": "method only",
+        "use": "descriptive label only"
+      }
+    ]
+  },
+  "sentiment": {
+    "2015-06-01T00:00:00Z": {
+      "module": "sentiment",
+      "asOfUtc": "2015-06-01T00:00:00.000Z",
+      "status": "missing",
+      "facts": {
+        "latestReport": null,
+        "reportsAvailable": 0,
+        "refused": {
+          "not yet public at the as-of time": 20
+        }
+      },
+      "missing": [
+        "no verified CFTC report was public at the as-of time",
+        "retail positioning and news sentiment: not in the data",
+        "any CFTC report outside December 2019 with a verified release date: not in the data"
+      ],
+      "caveats": [
+        "COMEX futures positioning of managed money is not OTC XAUUSD customer sentiment",
+        "positioning describes holdings, it is not a forecast; sentiment usually follows price (Donnelly ch. 9, an opinion)"
+      ],
+      "conventions": [
+        {
+          "name": "Managed-money long/short/spreading as shares of open interest (COMEX gold futures, CFTC 088691)",
+          "source": "Sentiment and Contrary Opinion; Research Library 'CFTC CMX Gold - Dated Futures Positioning' (five cross-checked December 2019 reports); Murphy ch. 7 pdf pp. 170-173 and Donnelly ch. 9 pdf pp. 202-205 are opinions without data",
+          "tag": "Opinion · descriptive",
+          "evidence": "none in the source",
+          "use": "descriptive label only"
+        },
+        {
+          "name": "Stale after 10 days",
+          "source": "engine-defined from the weekly cadence (docs/research/deep-data-sources-study.md); no book gives it",
+          "tag": "Interpretation",
+          "evidence": "none in the source",
+          "use": "descriptive label only"
+        }
+      ]
+    },
+    "2019-12-05T00:00:00Z": {
+      "module": "sentiment",
+      "asOfUtc": "2019-12-05T00:00:00.000Z",
+      "status": "missing",
+      "facts": {
+        "latestReport": null,
+        "reportsAvailable": 0,
+        "refused": {
+          "not yet public at the as-of time": 20
+        }
+      },
+      "missing": [
+        "no verified CFTC report was public at the as-of time",
+        "retail positioning and news sentiment: not in the data",
+        "any CFTC report outside December 2019 with a verified release date: not in the data"
+      ],
+      "caveats": [
+        "COMEX futures positioning of managed money is not OTC XAUUSD customer sentiment",
+        "positioning describes holdings, it is not a forecast; sentiment usually follows price (Donnelly ch. 9, an opinion)"
+      ],
+      "conventions": [
+        {
+          "name": "Managed-money long/short/spreading as shares of open interest (COMEX gold futures, CFTC 088691)",
+          "source": "Sentiment and Contrary Opinion; Research Library 'CFTC CMX Gold - Dated Futures Positioning' (five cross-checked December 2019 reports); Murphy ch. 7 pdf pp. 170-173 and Donnelly ch. 9 pdf pp. 202-205 are opinions without data",
+          "tag": "Opinion · descriptive",
+          "evidence": "none in the source",
+          "use": "descriptive label only"
+        },
+        {
+          "name": "Stale after 10 days",
+          "source": "engine-defined from the weekly cadence (docs/research/deep-data-sources-study.md); no book gives it",
+          "tag": "Interpretation",
+          "evidence": "none in the source",
+          "use": "descriptive label only"
+        }
+      ]
+    },
+    "2019-12-14T12:00:00Z": {
+      "module": "sentiment",
+      "asOfUtc": "2019-12-14T12:00:00.000Z",
+      "status": "partial",
+      "facts": {
+        "latestReport": {
+          "reportDate": "2019-12-10",
+          "availableAtUtc": "2019-12-14T12:00:00.000Z",
+          "ageDays": 0,
+          "stale": false,
+          "openInterest": 690003,
+          "managedMoneyLong": 212929,
+          "managedMoneyShort": 29281,
+          "managedMoneySpreading": 70568,
+          "longShareOfOpenInterest": 0.308591,
+          "shortShareOfOpenInterest": 0.042436,
+          "netShareOfOpenInterest": 0.266155
+        },
+        "reportsAvailable": 2,
+        "refused": {
+          "not yet public at the as-of time": 12
+        }
+      },
+      "missing": [
+        "retail positioning and news sentiment: not in the data",
+        "any CFTC report outside December 2019 with a verified release date: not in the data"
+      ],
+      "caveats": [
+        "COMEX futures positioning of managed money is not OTC XAUUSD customer sentiment",
+        "positioning describes holdings, it is not a forecast; sentiment usually follows price (Donnelly ch. 9, an opinion)"
+      ],
+      "conventions": [
+        {
+          "name": "Managed-money long/short/spreading as shares of open interest (COMEX gold futures, CFTC 088691)",
+          "source": "Sentiment and Contrary Opinion; Research Library 'CFTC CMX Gold - Dated Futures Positioning' (five cross-checked December 2019 reports); Murphy ch. 7 pdf pp. 170-173 and Donnelly ch. 9 pdf pp. 202-205 are opinions without data",
+          "tag": "Opinion · descriptive",
+          "evidence": "none in the source",
+          "use": "descriptive label only"
+        },
+        {
+          "name": "Stale after 10 days",
+          "source": "engine-defined from the weekly cadence (docs/research/deep-data-sources-study.md); no book gives it",
+          "tag": "Interpretation",
+          "evidence": "none in the source",
+          "use": "descriptive label only"
+        }
+      ]
+    },
+    "2019-12-31T19:00:00Z": {
+      "module": "sentiment",
+      "asOfUtc": "2019-12-31T19:00:00.000Z",
+      "status": "partial",
+      "facts": {
+        "latestReport": {
+          "reportDate": "2019-12-24",
+          "availableAtUtc": "2019-12-31T12:00:00.000Z",
+          "ageDays": 0.29,
+          "stale": false,
+          "openInterest": 748737,
+          "managedMoneyLong": 245366,
+          "managedMoneyShort": 26520,
+          "managedMoneySpreading": 83946,
+          "longShareOfOpenInterest": 0.327707,
+          "shortShareOfOpenInterest": 0.03542,
+          "netShareOfOpenInterest": 0.292287
+        },
+        "reportsAvailable": 4,
+        "refused": {
+          "not yet public at the as-of time": 4
+        }
+      },
+      "missing": [
+        "retail positioning and news sentiment: not in the data",
+        "any CFTC report outside December 2019 with a verified release date: not in the data"
+      ],
+      "caveats": [
+        "COMEX futures positioning of managed money is not OTC XAUUSD customer sentiment",
+        "positioning describes holdings, it is not a forecast; sentiment usually follows price (Donnelly ch. 9, an opinion)"
+      ],
+      "conventions": [
+        {
+          "name": "Managed-money long/short/spreading as shares of open interest (COMEX gold futures, CFTC 088691)",
+          "source": "Sentiment and Contrary Opinion; Research Library 'CFTC CMX Gold - Dated Futures Positioning' (five cross-checked December 2019 reports); Murphy ch. 7 pdf pp. 170-173 and Donnelly ch. 9 pdf pp. 202-205 are opinions without data",
+          "tag": "Opinion · descriptive",
+          "evidence": "none in the source",
+          "use": "descriptive label only"
+        },
+        {
+          "name": "Stale after 10 days",
+          "source": "engine-defined from the weekly cadence (docs/research/deep-data-sources-study.md); no book gives it",
+          "tag": "Interpretation",
+          "evidence": "none in the source",
+          "use": "descriptive label only"
+        }
+      ]
+    },
+    "2020-03-01T00:00:00Z": {
+      "module": "sentiment",
+      "asOfUtc": "2020-03-01T00:00:00.000Z",
+      "status": "partial",
+      "facts": {
+        "latestReport": {
+          "reportDate": "2019-12-31",
+          "availableAtUtc": "2020-01-07T12:00:00.000Z",
+          "ageDays": 53.5,
+          "stale": true,
+          "openInterest": 786166,
+          "managedMoneyLong": 258357,
+          "managedMoneyShort": 25625,
+          "managedMoneySpreading": 90320,
+          "longShareOfOpenInterest": 0.328629,
+          "shortShareOfOpenInterest": 0.032595,
+          "netShareOfOpenInterest": 0.296034
+        },
+        "reportsAvailable": 5,
+        "refused": {}
+      },
+      "missing": [
+        "the latest verified report is 53 days old: stale",
+        "retail positioning and news sentiment: not in the data",
+        "any CFTC report outside December 2019 with a verified release date: not in the data"
+      ],
+      "caveats": [
+        "COMEX futures positioning of managed money is not OTC XAUUSD customer sentiment",
+        "positioning describes holdings, it is not a forecast; sentiment usually follows price (Donnelly ch. 9, an opinion)"
+      ],
+      "conventions": [
+        {
+          "name": "Managed-money long/short/spreading as shares of open interest (COMEX gold futures, CFTC 088691)",
+          "source": "Sentiment and Contrary Opinion; Research Library 'CFTC CMX Gold - Dated Futures Positioning' (five cross-checked December 2019 reports); Murphy ch. 7 pdf pp. 170-173 and Donnelly ch. 9 pdf pp. 202-205 are opinions without data",
+          "tag": "Opinion · descriptive",
+          "evidence": "none in the source",
+          "use": "descriptive label only"
+        },
+        {
+          "name": "Stale after 10 days",
+          "source": "engine-defined from the weekly cadence (docs/research/deep-data-sources-study.md); no book gives it",
+          "tag": "Interpretation",
+          "evidence": "none in the source",
+          "use": "descriptive label only"
+        }
+      ]
+    },
+    "2024-05-11T00:00:00Z": {
+      "module": "sentiment",
+      "asOfUtc": "2024-05-11T00:00:00.000Z",
+      "status": "partial",
+      "facts": {
+        "latestReport": {
+          "reportDate": "2019-12-31",
+          "availableAtUtc": "2020-01-07T12:00:00.000Z",
+          "ageDays": 1585.5,
+          "stale": true,
+          "openInterest": 786166,
+          "managedMoneyLong": 258357,
+          "managedMoneyShort": 25625,
+          "managedMoneySpreading": 90320,
+          "longShareOfOpenInterest": 0.328629,
+          "shortShareOfOpenInterest": 0.032595,
+          "netShareOfOpenInterest": 0.296034
+        },
+        "reportsAvailable": 5,
+        "refused": {}
+      },
+      "missing": [
+        "the latest verified report is 1585 days old: stale",
+        "retail positioning and news sentiment: not in the data",
+        "any CFTC report outside December 2019 with a verified release date: not in the data"
+      ],
+      "caveats": [
+        "COMEX futures positioning of managed money is not OTC XAUUSD customer sentiment",
+        "positioning describes holdings, it is not a forecast; sentiment usually follows price (Donnelly ch. 9, an opinion)"
+      ],
+      "conventions": [
+        {
+          "name": "Managed-money long/short/spreading as shares of open interest (COMEX gold futures, CFTC 088691)",
+          "source": "Sentiment and Contrary Opinion; Research Library 'CFTC CMX Gold - Dated Futures Positioning' (five cross-checked December 2019 reports); Murphy ch. 7 pdf pp. 170-173 and Donnelly ch. 9 pdf pp. 202-205 are opinions without data",
+          "tag": "Opinion · descriptive",
+          "evidence": "none in the source",
+          "use": "descriptive label only"
+        },
+        {
+          "name": "Stale after 10 days",
+          "source": "engine-defined from the weekly cadence (docs/research/deep-data-sources-study.md); no book gives it",
+          "tag": "Interpretation",
+          "evidence": "none in the source",
+          "use": "descriptive label only"
+        }
+      ]
+    }
+  },
+  "intermarket": {
+    "pairTf": "1D",
+    "asOfRule": "last closed D1 bar at 31 December (2024: at the cut)",
+    "rows": {
+      "2005": {
+        "pairTf": "1D",
+        "base": "XAUUSD",
+        "other": "XAGUSD",
+        "commonBars": 0,
+        "ratio": {
+          "baseOverOther": null
+        },
+        "correlations": []
+      },
+      "2006": {
+        "pairTf": "1D",
+        "base": "XAUUSD",
+        "other": "XAGUSD",
+        "commonBars": 0,
+        "ratio": {
+          "baseOverOther": null
+        },
+        "correlations": []
+      },
+      "2007": {
+        "pairTf": "1D",
+        "base": "XAUUSD",
+        "other": "XAGUSD",
+        "commonBars": 0,
+        "ratio": {
+          "baseOverOther": null
+        },
+        "correlations": []
+      },
+      "2008": {
+        "pairTf": "1D",
+        "base": "XAUUSD",
+        "other": "XAGUSD",
+        "commonBars": 0,
+        "ratio": {
+          "baseOverOther": null
+        },
+        "correlations": []
+      },
+      "2009": {
+        "pairTf": "1D",
+        "base": "XAUUSD",
+        "other": "XAGUSD",
+        "commonBars": 0,
+        "ratio": {
+          "baseOverOther": null
+        },
+        "correlations": []
+      },
+      "2010": {
+        "pairTf": "1D",
+        "base": "XAUUSD",
+        "other": "XAGUSD",
+        "commonBars": 254,
+        "ratio": {
+          "baseOverOther": 45.9705
+        },
+        "correlations": [
+          {
+            "window": 20,
+            "pairs": 20,
+            "corr": 0.8611,
+            "previousWindowCorr": 0.8976,
+            "previousPairs": 20
+          },
+          {
+            "window": 60,
+            "pairs": 59,
+            "corr": 0.9067,
+            "previousWindowCorr": 0.7441,
+            "previousPairs": 60
+          },
+          {
+            "window": 250,
+            "pairs": 247,
+            "corr": 0.8223,
+            "previousWindowCorr": null,
+            "previousPairs": 3
+          }
+        ]
+      },
+      "2011": {
+        "pairTf": "1D",
+        "base": "XAUUSD",
+        "other": "XAGUSD",
+        "commonBars": 509,
+        "ratio": {
+          "baseOverOther": 56.2774
+        },
+        "correlations": [
+          {
+            "window": 20,
+            "pairs": 20,
+            "corr": 0.7996,
+            "previousWindowCorr": 0.8645,
+            "previousPairs": 20
+          },
+          {
+            "window": 60,
+            "pairs": 60,
+            "corr": 0.8374,
+            "previousWindowCorr": 0.7328,
+            "previousPairs": 60
+          },
+          {
+            "window": 250,
+            "pairs": 248,
+            "corr": 0.733,
+            "previousWindowCorr": 0.824,
+            "previousPairs": 247
+          }
+        ]
+      },
+      "2012": {
+        "pairTf": "1D",
+        "base": "XAUUSD",
+        "other": "XAGUSD",
+        "commonBars": 766,
+        "ratio": {
+          "baseOverOther": 55.3833
+        },
+        "correlations": [
+          {
+            "window": 20,
+            "pairs": 20,
+            "corr": 0.8155,
+            "previousWindowCorr": 0.8553,
+            "previousPairs": 20
+          },
+          {
+            "window": 60,
+            "pairs": 60,
+            "corr": 0.8693,
+            "previousWindowCorr": 0.8661,
+            "previousPairs": 60
+          },
+          {
+            "window": 250,
+            "pairs": 250,
+            "corr": 0.8417,
+            "previousWindowCorr": 0.735,
+            "previousPairs": 248
+          }
+        ]
+      },
+      "2013": {
+        "pairTf": "1D",
+        "base": "XAUUSD",
+        "other": "XAGUSD",
+        "commonBars": 1024,
+        "ratio": {
+          "baseOverOther": 61.9311
+        },
+        "correlations": [
+          {
+            "window": 20,
+            "pairs": 20,
+            "corr": 0.8879,
+            "previousWindowCorr": 0.8647,
+            "previousPairs": 20
+          },
+          {
+            "window": 60,
+            "pairs": 60,
+            "corr": 0.8585,
+            "previousWindowCorr": 0.891,
+            "previousPairs": 60
+          },
+          {
+            "window": 250,
+            "pairs": 250,
+            "corr": 0.9052,
+            "previousWindowCorr": 0.8519,
+            "previousPairs": 250
+          }
+        ]
+      },
+      "2014": {
+        "pairTf": "1D",
+        "base": "XAUUSD",
+        "other": "XAGUSD",
+        "commonBars": 1282,
+        "ratio": {
+          "baseOverOther": 75.476
+        },
+        "correlations": [
+          {
+            "window": 20,
+            "pairs": 20,
+            "corr": 0.8312,
+            "previousWindowCorr": 0.8869,
+            "previousPairs": 20
+          },
+          {
+            "window": 60,
+            "pairs": 60,
+            "corr": 0.8421,
+            "previousWindowCorr": 0.6768,
+            "previousPairs": 60
+          },
+          {
+            "window": 250,
+            "pairs": 250,
+            "corr": 0.8059,
+            "previousWindowCorr": 0.9068,
+            "previousPairs": 250
+          }
+        ]
+      },
+      "2015": {
+        "pairTf": "1D",
+        "base": "XAUUSD",
+        "other": "XAGUSD",
+        "commonBars": 1539,
+        "ratio": {
+          "baseOverOther": 76.6997
+        },
+        "correlations": [
+          {
+            "window": 20,
+            "pairs": 20,
+            "corr": 0.8805,
+            "previousWindowCorr": 0.6617,
+            "previousPairs": 20
+          },
+          {
+            "window": 60,
+            "pairs": 60,
+            "corr": 0.7941,
+            "previousWindowCorr": 0.6637,
+            "previousPairs": 60
+          },
+          {
+            "window": 250,
+            "pairs": 249,
+            "corr": 0.7489,
+            "previousWindowCorr": 0.8071,
+            "previousPairs": 250
+          }
+        ]
+      },
+      "2016": {
+        "pairTf": "1D",
+        "base": "XAUUSD",
+        "other": "XAGUSD",
+        "commonBars": 1797,
+        "ratio": {
+          "baseOverOther": 72.4604
+        },
+        "correlations": [
+          {
+            "window": 20,
+            "pairs": 20,
+            "corr": 0.6269,
+            "previousWindowCorr": 0.7147,
+            "previousPairs": 20
+          },
+          {
+            "window": 60,
+            "pairs": 60,
+            "corr": 0.7035,
+            "previousWindowCorr": 0.8851,
+            "previousPairs": 60
+          },
+          {
+            "window": 250,
+            "pairs": 250,
+            "corr": 0.7485,
+            "previousWindowCorr": 0.7575,
+            "previousPairs": 249
+          }
+        ]
+      },
+      "2017": {
+        "pairTf": "1D",
+        "base": "XAUUSD",
+        "other": "XAGUSD",
+        "commonBars": 2054,
+        "ratio": {
+          "baseOverOther": 77.0096
+        },
+        "correlations": [
+          {
+            "window": 20,
+            "pairs": 20,
+            "corr": 0.9005,
+            "previousWindowCorr": 0.8716,
+            "previousPairs": 20
+          },
+          {
+            "window": 60,
+            "pairs": 60,
+            "corr": 0.8725,
+            "previousWindowCorr": 0.8425,
+            "previousPairs": 60
+          },
+          {
+            "window": 250,
+            "pairs": 250,
+            "corr": 0.8238,
+            "previousWindowCorr": 0.7472,
+            "previousPairs": 250
+          }
+        ]
+      },
+      "2018": {
+        "pairTf": "1D",
+        "base": "XAUUSD",
+        "other": "XAGUSD",
+        "commonBars": 2312,
+        "ratio": {
+          "baseOverOther": 82.9379
+        },
+        "correlations": [
+          {
+            "window": 20,
+            "pairs": 20,
+            "corr": 0.6673,
+            "previousWindowCorr": 0.8709,
+            "previousPairs": 20
+          },
+          {
+            "window": 60,
+            "pairs": 60,
+            "corr": 0.7969,
+            "previousWindowCorr": 0.8489,
+            "previousPairs": 60
+          },
+          {
+            "window": 250,
+            "pairs": 250,
+            "corr": 0.8277,
+            "previousWindowCorr": 0.8228,
+            "previousPairs": 250
+          }
+        ]
+      },
+      "2019": {
+        "pairTf": "1D",
+        "base": "XAUUSD",
+        "other": "XAGUSD",
+        "commonBars": 2570,
+        "ratio": {
+          "baseOverOther": 85.1372
+        },
+        "correlations": [
+          {
+            "window": 20,
+            "pairs": 20,
+            "corr": 0.787,
+            "previousWindowCorr": 0.9172,
+            "previousPairs": 20
+          },
+          {
+            "window": 60,
+            "pairs": 60,
+            "corr": 0.8499,
+            "previousWindowCorr": 0.7899,
+            "previousPairs": 60
+          },
+          {
+            "window": 250,
+            "pairs": 250,
+            "corr": 0.7913,
+            "previousWindowCorr": 0.8255,
+            "previousPairs": 250
+          }
+        ]
+      },
+      "2020": {
+        "pairTf": "1D",
+        "base": "XAUUSD",
+        "other": "XAGUSD",
+        "commonBars": 2829,
+        "ratio": {
+          "baseOverOther": 71.9811
+        },
+        "correlations": [
+          {
+            "window": 20,
+            "pairs": 20,
+            "corr": 0.7492,
+            "previousWindowCorr": 0.9172,
+            "previousPairs": 20
+          },
+          {
+            "window": 60,
+            "pairs": 60,
+            "corr": 0.8767,
+            "previousWindowCorr": 0.8757,
+            "previousPairs": 60
+          },
+          {
+            "window": 250,
+            "pairs": 250,
+            "corr": 0.7998,
+            "previousWindowCorr": 0.7869,
+            "previousPairs": 250
+          }
+        ]
+      },
+      "2021": {
+        "pairTf": "1D",
+        "base": "XAUUSD",
+        "other": "XAGUSD",
+        "commonBars": 3087,
+        "ratio": {
+          "baseOverOther": 78.4665
+        },
+        "correlations": [
+          {
+            "window": 20,
+            "pairs": 20,
+            "corr": 0.8583,
+            "previousWindowCorr": 0.6197,
+            "previousPairs": 20
+          },
+          {
+            "window": 60,
+            "pairs": 60,
+            "corr": 0.6938,
+            "previousWindowCorr": 0.7491,
+            "previousPairs": 60
+          },
+          {
+            "window": 250,
+            "pairs": 250,
+            "corr": 0.7264,
+            "previousWindowCorr": 0.8051,
+            "previousPairs": 250
+          }
+        ]
+      },
+      "2022": {
+        "pairTf": "1D",
+        "base": "XAUUSD",
+        "other": "XAGUSD",
+        "commonBars": 3345,
+        "ratio": {
+          "baseOverOther": 76.1462
+        },
+        "correlations": [
+          {
+            "window": 20,
+            "pairs": 20,
+            "corr": 0.8745,
+            "previousWindowCorr": 0.8256,
+            "previousPairs": 20
+          },
+          {
+            "window": 60,
+            "pairs": 60,
+            "corr": 0.8544,
+            "previousWindowCorr": 0.8137,
+            "previousPairs": 60
+          },
+          {
+            "window": 250,
+            "pairs": 250,
+            "corr": 0.8058,
+            "previousWindowCorr": 0.7257,
+            "previousPairs": 250
+          }
+        ]
+      },
+      "2023": {
+        "pairTf": "1D",
+        "base": "XAUUSD",
+        "other": "XAGUSD",
+        "commonBars": 3602,
+        "ratio": {
+          "baseOverOther": 86.7366
+        },
+        "correlations": [
+          {
+            "window": 20,
+            "pairs": 20,
+            "corr": 0.8708,
+            "previousWindowCorr": 0.7197,
+            "previousPairs": 20
+          },
+          {
+            "window": 60,
+            "pairs": 60,
+            "corr": 0.7824,
+            "previousWindowCorr": 0.7638,
+            "previousPairs": 60
+          },
+          {
+            "window": 250,
+            "pairs": 250,
+            "corr": 0.7628,
+            "previousWindowCorr": 0.8045,
+            "previousPairs": 250
+          }
+        ]
+      },
+      "2024": {
+        "pairTf": "1D",
+        "base": "XAUUSD",
+        "other": "XAGUSD",
+        "commonBars": 3695,
+        "ratio": {
+          "baseOverOther": 83.7908
+        },
+        "correlations": [
+          {
+            "window": 20,
+            "pairs": 20,
+            "corr": 0.8415,
+            "previousWindowCorr": 0.7068,
+            "previousPairs": 20
+          },
+          {
+            "window": 60,
+            "pairs": 60,
+            "corr": 0.7706,
+            "previousWindowCorr": 0.7775,
+            "previousPairs": 60
+          },
+          {
+            "window": 250,
+            "pairs": 250,
+            "corr": 0.7519,
+            "previousWindowCorr": 0.8062,
+            "previousPairs": 250
+          }
+        ]
+      }
+    }
+  }
+}

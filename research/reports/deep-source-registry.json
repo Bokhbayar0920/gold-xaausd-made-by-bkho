@@ -1,0 +1,1477 @@
+{
+  "_meta": {
+    "notice": "OFFLINE RESEARCH SIMULATION on demo-feed history. Not verified real-world trading performance, not a live signal, not the public track record.",
+    "provenance": "MetaQuotes-Demo (MT5 build 6368) XAUUSD history fetched 2026-12-04; bars are BID-based; spread fields are not a cost series"
+  },
+  "purpose": "Deep Research Engine source registry (layer L0): every source, its clock, availability rule, development range, terms and status",
+  "cut": {
+    "epoch": 1715472000,
+    "utc": "2024-05-12T00:00:00.000Z",
+    "source": "research/reports/oos-seal.json"
+  },
+  "inputs": {
+    "weeklyOpenReport": "deep-timezone-validation-fx.json",
+    "fridayCloseReport": "deep-timezone-friday-close.json",
+    "fredTermsCleared": false
+  },
+  "checks": {
+    "xauRawMatchesSealPins": true
+  },
+  "counts": {
+    "admitted": 10,
+    "withheldTerms": 4,
+    "pending": 0,
+    "excluded": 24
+  },
+  "sources": [
+    {
+      "id": "xauusd-m15",
+      "kind": "bars",
+      "path": "research/data/raw/M15.json",
+      "modules": [
+        "technical",
+        "volume",
+        "microstructure",
+        "regime",
+        "quantitative"
+      ],
+      "clock": "broker server clock (UTC+2 winter / UTC+3 summer); converted per bar with research/src/time.mts serverToUtc",
+      "availability": "a bar is usable once it has CLOSED (open + period) and closed at or before the cut",
+      "status": "admitted",
+      "reason": "development-period bars exist; columns used: time, OHLC (bid), tick_volume, spread",
+      "caveats": [
+        "clock: in weeks where the US and EU DST calendars disagree (Friday-close evidence, research/reports/deep-xau-friday-close-by-year.json, exploratory) and in the three weeks unexplained by the weekly-open test, treat UTC time as uncertain by up to 1 hour"
+      ],
+      "facts": {
+        "present": true,
+        "sha256Bytes": "2e82d75cc7ec315d05b9fb2e59863281663e18047525260e29e659edcbbbf5e0",
+        "rowsInFile": 100000,
+        "developmentBars": 40001,
+        "droppedAfterCut": 59999,
+        "invalidBars": 0,
+        "firstBarUtc": "2022-08-31T14:30:00.000Z",
+        "lastBarCloseUtc": "2024-05-10T21:00:00.000Z",
+        "tickVolumeZeroBars": 0,
+        "spreadRecordedShareByYear": {
+          "2022": 0.98,
+          "2023": 0.98,
+          "2024": 1
+        },
+        "barsByYear": {
+          "2022": 7905,
+          "2023": 23559,
+          "2024": 8537
+        }
+      }
+    },
+    {
+      "id": "xauusd-m30",
+      "kind": "bars",
+      "path": "research/data/raw/M30.json",
+      "modules": [
+        "technical",
+        "volume",
+        "microstructure",
+        "regime",
+        "quantitative"
+      ],
+      "clock": "broker server clock (UTC+2 winter / UTC+3 summer); converted per bar with research/src/time.mts serverToUtc",
+      "availability": "a bar is usable once it has CLOSED (open + period) and closed at or before the cut",
+      "status": "admitted",
+      "reason": "development-period bars exist; columns used: time, OHLC (bid), tick_volume, spread",
+      "caveats": [
+        "clock: in weeks where the US and EU DST calendars disagree (Friday-close evidence, research/reports/deep-xau-friday-close-by-year.json, exploratory) and in the three weeks unexplained by the weekly-open test, treat UTC time as uncertain by up to 1 hour"
+      ],
+      "facts": {
+        "present": true,
+        "sha256Bytes": "0dc2ab74b1c1aac3f56da36f60fcbcd3d61b85b5480de16240419050630dadf5",
+        "rowsInFile": 100000,
+        "developmentBars": 69985,
+        "droppedAfterCut": 30015,
+        "invalidBars": 0,
+        "firstBarUtc": "2018-06-05T10:00:00.000Z",
+        "lastBarCloseUtc": "2024-05-10T21:00:00.000Z",
+        "tickVolumeZeroBars": 0,
+        "spreadRecordedShareByYear": {
+          "2018": 1,
+          "2019": 1,
+          "2020": 1,
+          "2021": 0.84,
+          "2022": 0.77,
+          "2023": 0.98,
+          "2024": 1
+        },
+        "barsByYear": {
+          "2018": 6766,
+          "2019": 11739,
+          "2020": 11808,
+          "2021": 11795,
+          "2022": 11827,
+          "2023": 11781,
+          "2024": 4269
+        }
+      }
+    },
+    {
+      "id": "xauusd-h1",
+      "kind": "bars",
+      "path": "research/data/raw/H1.json",
+      "modules": [
+        "technical",
+        "volume",
+        "microstructure",
+        "regime",
+        "quantitative"
+      ],
+      "clock": "broker server clock (UTC+2 winter / UTC+3 summer); converted per bar with research/src/time.mts serverToUtc",
+      "availability": "a bar is usable once it has CLOSED (open + period) and closed at or before the cut",
+      "status": "admitted",
+      "reason": "development-period bars exist; columns used: time, OHLC (bid), tick_volume, spread",
+      "caveats": [
+        "clock: in weeks where the US and EU DST calendars disagree (Friday-close evidence, research/reports/deep-xau-friday-close-by-year.json, exploratory) and in the three weeks unexplained by the weekly-open test, treat UTC time as uncertain by up to 1 hour"
+      ],
+      "facts": {
+        "present": true,
+        "sha256Bytes": "22f4a54131d2841960603e65527879112a82730d6a86f737b4979f7f30f18827",
+        "rowsInFile": 100000,
+        "developmentBars": 84979,
+        "droppedAfterCut": 15021,
+        "invalidBars": 0,
+        "firstBarUtc": "2009-11-02T09:00:00.000Z",
+        "lastBarCloseUtc": "2024-05-10T21:00:00.000Z",
+        "tickVolumeZeroBars": 0,
+        "spreadRecordedShareByYear": {
+          "2009": 0,
+          "2010": 0.15,
+          "2011": 0.89,
+          "2012": 0.93,
+          "2013": 1,
+          "2014": 0.98,
+          "2015": 1,
+          "2016": 0.99,
+          "2017": 1,
+          "2018": 1,
+          "2019": 1,
+          "2020": 1,
+          "2021": 0.82,
+          "2022": 0.74,
+          "2023": 0.96,
+          "2024": 1
+        },
+        "barsByYear": {
+          "2009": 939,
+          "2010": 5634,
+          "2011": 5726,
+          "2012": 5847,
+          "2013": 5874,
+          "2014": 5872,
+          "2015": 5843,
+          "2016": 5889,
+          "2017": 5861,
+          "2018": 5873,
+          "2019": 5871,
+          "2020": 5904,
+          "2021": 5900,
+          "2022": 5917,
+          "2023": 5894,
+          "2024": 2135
+        }
+      }
+    },
+    {
+      "id": "xauusd-h4",
+      "kind": "bars",
+      "path": "research/data/raw/H4.json",
+      "modules": [
+        "technical",
+        "volume",
+        "microstructure",
+        "regime",
+        "quantitative"
+      ],
+      "clock": "broker server clock (UTC+2 winter / UTC+3 summer); converted per bar with research/src/time.mts serverToUtc",
+      "availability": "a bar is usable once it has CLOSED (open + period) and closed at or before the cut",
+      "status": "admitted",
+      "reason": "development-period bars exist; columns used: time, OHLC (bid), tick_volume, spread",
+      "caveats": [
+        "clock: in weeks where the US and EU DST calendars disagree (Friday-close evidence, research/reports/deep-xau-friday-close-by-year.json, exploratory) and in the three weeks unexplained by the weekly-open test, treat UTC time as uncertain by up to 1 hour"
+      ],
+      "facts": {
+        "present": true,
+        "sha256Bytes": "aa615ff8ad824f95ad1de076939f7ea04763421d929522447bc1bcd0216008f7",
+        "rowsInFile": 34450,
+        "developmentBars": 30471,
+        "droppedAfterCut": 3979,
+        "invalidBars": 0,
+        "firstBarUtc": "2004-06-11T01:00:00.000Z",
+        "lastBarCloseUtc": "2024-05-10T21:00:00.000Z",
+        "tickVolumeZeroBars": 0,
+        "spreadRecordedShareByYear": {
+          "2004": 0,
+          "2005": 0,
+          "2006": 0,
+          "2007": 0,
+          "2008": 0,
+          "2009": 0,
+          "2010": 0.14,
+          "2011": 0.88,
+          "2012": 0.93,
+          "2013": 0.99,
+          "2014": 0.97,
+          "2015": 1,
+          "2016": 0.99,
+          "2017": 1,
+          "2018": 1,
+          "2019": 1,
+          "2020": 1,
+          "2021": 0.79,
+          "2022": 0.65,
+          "2023": 0.88,
+          "2024": 0.99
+        },
+        "barsByYear": {
+          "2004": 816,
+          "2005": 1476,
+          "2006": 1469,
+          "2007": 1535,
+          "2008": 1540,
+          "2009": 1538,
+          "2010": 1528,
+          "2011": 1525,
+          "2012": 1537,
+          "2013": 1544,
+          "2014": 1539,
+          "2015": 1532,
+          "2016": 1542,
+          "2017": 1534,
+          "2018": 1539,
+          "2019": 1540,
+          "2020": 1547,
+          "2021": 1542,
+          "2022": 1548,
+          "2023": 1542,
+          "2024": 558
+        }
+      }
+    },
+    {
+      "id": "xauusd-d1",
+      "kind": "bars",
+      "path": "research/data/raw/D1.json",
+      "modules": [
+        "technical",
+        "volume",
+        "microstructure",
+        "regime",
+        "quantitative"
+      ],
+      "clock": "broker server clock (UTC+2 winter / UTC+3 summer); converted per bar with research/src/time.mts serverToUtc",
+      "availability": "a bar is usable once it has CLOSED (open + period) and closed at or before the cut",
+      "status": "admitted",
+      "reason": "development-period bars exist; columns used: time, OHLC (bid), tick_volume, spread",
+      "caveats": [
+        "clock: in weeks where the US and EU DST calendars disagree (Friday-close evidence, research/reports/deep-xau-friday-close-by-year.json, exploratory) and in the three weeks unexplained by the weekly-open test, treat UTC time as uncertain by up to 1 hour"
+      ],
+      "facts": {
+        "present": true,
+        "sha256Bytes": "e411b400f1150d829326a61f64380ebf6bd2bccf79c4b3238c75330d820aa1a9",
+        "rowsInFile": 5778,
+        "developmentBars": 5114,
+        "droppedAfterCut": 664,
+        "invalidBars": 0,
+        "firstBarUtc": "2004-06-10T21:00:00.000Z",
+        "lastBarCloseUtc": "2024-05-10T21:00:00.000Z",
+        "tickVolumeZeroBars": 0,
+        "spreadRecordedShareByYear": {
+          "2004": 0,
+          "2005": 0,
+          "2006": 0,
+          "2007": 0,
+          "2008": 0,
+          "2009": 0,
+          "2010": 0.14,
+          "2011": 0.87,
+          "2012": 0.91,
+          "2013": 0.97,
+          "2014": 0.95,
+          "2015": 0.99,
+          "2016": 0.97,
+          "2017": 1,
+          "2018": 0.99,
+          "2019": 1,
+          "2020": 0.99,
+          "2021": 0.77,
+          "2022": 0.44,
+          "2023": 0.54,
+          "2024": 0.91
+        },
+        "barsByYear": {
+          "2004": 140,
+          "2005": 252,
+          "2006": 251,
+          "2007": 257,
+          "2008": 258,
+          "2009": 257,
+          "2010": 256,
+          "2011": 256,
+          "2012": 257,
+          "2013": 258,
+          "2014": 258,
+          "2015": 258,
+          "2016": 258,
+          "2017": 257,
+          "2018": 258,
+          "2019": 258,
+          "2020": 259,
+          "2021": 258,
+          "2022": 258,
+          "2023": 257,
+          "2024": 93
+        }
+      }
+    },
+    {
+      "id": "xauusd-w1",
+      "kind": "bars",
+      "path": "research/data/raw/W1.json",
+      "modules": [
+        "technical",
+        "volume",
+        "microstructure",
+        "regime",
+        "quantitative"
+      ],
+      "clock": "broker server clock (UTC+2 winter / UTC+3 summer); converted per bar with research/src/time.mts serverToUtc",
+      "availability": "a bar is usable once it has CLOSED (open + period) and closed at or before the cut",
+      "status": "admitted",
+      "reason": "development-period bars exist; columns used: time, OHLC (bid), tick_volume, spread",
+      "caveats": [
+        "clock: in weeks where the US and EU DST calendars disagree (Friday-close evidence, research/reports/deep-xau-friday-close-by-year.json, exploratory) and in the three weeks unexplained by the weekly-open test, treat UTC time as uncertain by up to 1 hour"
+      ],
+      "facts": {
+        "present": true,
+        "sha256Bytes": "06c723acc2c9600609da7130842bea6d777c51c00395b6b030adad6a3d0419d4",
+        "rowsInFile": 1174,
+        "developmentBars": 1040,
+        "droppedAfterCut": 134,
+        "invalidBars": 0,
+        "firstBarUtc": "2004-06-05T21:00:00.000Z",
+        "lastBarCloseUtc": "2024-05-11T21:00:00.000Z",
+        "tickVolumeZeroBars": 0,
+        "spreadRecordedShareByYear": {
+          "2004": 0,
+          "2005": 0,
+          "2006": 0,
+          "2007": 0,
+          "2008": 0,
+          "2009": 0,
+          "2010": 0.1,
+          "2011": 0.79,
+          "2012": 0.87,
+          "2013": 0.87,
+          "2014": 0.83,
+          "2015": 0.94,
+          "2016": 0.89,
+          "2017": 0.98,
+          "2018": 0.96,
+          "2019": 0.98,
+          "2020": 0.94,
+          "2021": 0.77,
+          "2022": 0.32,
+          "2023": 0.19,
+          "2024": 0.67
+        },
+        "barsByYear": {
+          "2004": 30,
+          "2005": 53,
+          "2006": 52,
+          "2007": 52,
+          "2008": 52,
+          "2009": 52,
+          "2010": 52,
+          "2011": 53,
+          "2012": 52,
+          "2013": 52,
+          "2014": 52,
+          "2015": 52,
+          "2016": 53,
+          "2017": 52,
+          "2018": 52,
+          "2019": 52,
+          "2020": 52,
+          "2021": 52,
+          "2022": 53,
+          "2023": 52,
+          "2024": 18
+        }
+      }
+    },
+    {
+      "id": "xauusd-m1",
+      "kind": "bars",
+      "path": "research/data/raw/M1.json",
+      "modules": [
+        "microstructure"
+      ],
+      "clock": "broker server clock (UTC+2 winter / UTC+3 summer); converted per bar with research/src/time.mts serverToUtc",
+      "availability": "a bar is usable once it has CLOSED (open + period) and closed at or before the cut",
+      "status": "excluded",
+      "reason": "no development bars: the first bar is after the cut (exposed reserve)",
+      "facts": {
+        "present": true,
+        "firstBarUtc": "2026-08-20T15:18:00.000Z",
+        "firstBarAfterCut": true
+      }
+    },
+    {
+      "id": "xauusd-m5",
+      "kind": "bars",
+      "path": "research/data/raw/M5.json",
+      "modules": [
+        "microstructure"
+      ],
+      "clock": "broker server clock (UTC+2 winter / UTC+3 summer); converted per bar with research/src/time.mts serverToUtc",
+      "availability": "a bar is usable once it has CLOSED (open + period) and closed at or before the cut",
+      "status": "excluded",
+      "reason": "no development bars: the first bar is after the cut (exposed reserve)",
+      "facts": {
+        "present": true,
+        "firstBarUtc": "2025-06-26T13:40:00.000Z",
+        "firstBarAfterCut": true
+      }
+    },
+    {
+      "id": "ticks-sample-recent",
+      "kind": "bars",
+      "path": "research/data/raw/ticks_sample_recent.csv",
+      "modules": [
+        "microstructure"
+      ],
+      "clock": "tick time_msc on the broker server clock",
+      "availability": "n/a",
+      "status": "excluded",
+      "reason": "tick window lies entirely after the cut (exposed reserve); no development-period tick data exists",
+      "facts": {
+        "windowStartServerClock": "2026-12-04T04:22:00+00:00",
+        "startsAfterCut": true
+      }
+    },
+    {
+      "id": "ticks-sample-d7",
+      "kind": "bars",
+      "path": "research/data/raw/ticks_sample_d7.csv",
+      "modules": [
+        "microstructure"
+      ],
+      "clock": "tick time_msc on the broker server clock",
+      "availability": "n/a",
+      "status": "excluded",
+      "reason": "tick window lies entirely after the cut (exposed reserve); no development-period tick data exists",
+      "facts": {
+        "windowStartServerClock": "2026-11-27T15:00:00+00:00",
+        "startsAfterCut": true
+      }
+    },
+    {
+      "id": "ticks-sample-d30",
+      "kind": "bars",
+      "path": "research/data/raw/ticks_sample_d30.csv",
+      "modules": [
+        "microstructure"
+      ],
+      "clock": "tick time_msc on the broker server clock",
+      "availability": "n/a",
+      "status": "excluded",
+      "reason": "tick window lies entirely after the cut (exposed reserve); no development-period tick data exists",
+      "facts": {
+        "windowStartServerClock": "2026-11-04T15:00:00+00:00",
+        "startsAfterCut": true
+      }
+    },
+    {
+      "id": "ticks-sample-d60",
+      "kind": "bars",
+      "path": "research/data/raw/ticks_sample_d60.csv",
+      "modules": [
+        "microstructure"
+      ],
+      "clock": "tick time_msc on the broker server clock",
+      "availability": "n/a",
+      "status": "excluded",
+      "reason": "tick window lies entirely after the cut (exposed reserve); no development-period tick data exists",
+      "facts": {
+        "windowStartServerClock": "2026-10-05T15:00:00+00:00",
+        "startsAfterCut": true
+      }
+    },
+    {
+      "id": "ticks-sample-d90",
+      "kind": "bars",
+      "path": "research/data/raw/ticks_sample_d90.csv",
+      "modules": [
+        "microstructure"
+      ],
+      "clock": "tick time_msc on the broker server clock",
+      "availability": "n/a",
+      "status": "excluded",
+      "reason": "tick window lies entirely after the cut (exposed reserve); no development-period tick data exists",
+      "facts": {
+        "windowStartServerClock": "2026-09-04T15:00:00+00:00",
+        "startsAfterCut": true
+      }
+    },
+    {
+      "id": "ticks-sample-d180",
+      "kind": "bars",
+      "path": "research/data/raw/ticks_sample_d180.csv",
+      "modules": [
+        "microstructure"
+      ],
+      "clock": "tick time_msc on the broker server clock",
+      "availability": "n/a",
+      "status": "excluded",
+      "reason": "tick window lies entirely after the cut (exposed reserve); no development-period tick data exists",
+      "facts": {
+        "windowStartServerClock": "2026-06-05T15:00:00+00:00",
+        "startsAfterCut": true
+      }
+    },
+    {
+      "id": "ticks-sample-d365",
+      "kind": "bars",
+      "path": "research/data/raw/ticks_sample_d365.csv",
+      "modules": [
+        "microstructure"
+      ],
+      "clock": "tick time_msc on the broker server clock",
+      "availability": "n/a",
+      "status": "excluded",
+      "reason": "tick window lies entirely after the cut (exposed reserve); no development-period tick data exists",
+      "facts": {
+        "windowStartServerClock": "2025-12-04T15:00:00+00:00",
+        "startsAfterCut": true
+      }
+    },
+    {
+      "id": "xauusd-real-volume-column",
+      "kind": "bars",
+      "path": "research/data/raw/{D1,H1,W1,M*}.json column 7",
+      "modules": [
+        "volume"
+      ],
+      "clock": "broker server clock (UTC+2 winter / UTC+3 summer); converted per bar with research/src/time.mts serverToUtc",
+      "availability": "n/a",
+      "status": "excluded",
+      "reason": "non-zero only on D1 2012-2018 (zero from 2019 and on every M1 bar); provenance unverified; never read by the loaders",
+      "facts": {}
+    },
+    {
+      "id": "eurusd-h1",
+      "kind": "bars",
+      "path": "evaluation/cross-market/data/EURUSD_H1.json",
+      "modules": [
+        "intermarket",
+        "volume",
+        "microstructure"
+      ],
+      "clock": "broker server clock (UTC+2 winter / UTC+3 summer); converted per bar with research/src/time.mts serverToUtc; the calendar model was validated on XAUUSD only",
+      "availability": "a bar is usable once it has CLOSED (open + period) and closed at or before the cut",
+      "status": "excluded",
+      "reason": "weekly-open test FAIL; Friday-close check INVALID (XAUUSD validity gate failed) (research/reports/deep-timezone-friday-close.json): excluded for time reasons",
+      "facts": {
+        "present": true,
+        "sha256Bytes": "c3c3dc924bc63253b0d3abb9277df8c00490a11c3160146fda424e02cc497dd5",
+        "rowsInFile": 100000,
+        "developmentBars": 84014,
+        "droppedAfterCut": 15986,
+        "invalidBars": 0,
+        "firstBarUtc": "2010-10-28T11:00:00.000Z",
+        "lastBarCloseUtc": "2024-05-10T21:00:00.000Z",
+        "tickVolumeZeroBars": 0,
+        "spreadRecordedShareByYear": {
+          "2010": 1,
+          "2011": 1,
+          "2012": 1,
+          "2013": 1,
+          "2014": 0.92,
+          "2015": 0.99,
+          "2016": 0.97,
+          "2017": 0.73,
+          "2018": 1,
+          "2019": 1,
+          "2020": 0.59,
+          "2021": 0.24,
+          "2022": 0.13,
+          "2023": 0.19,
+          "2024": 0.33
+        },
+        "barsByYear": {
+          "2010": 1109,
+          "2011": 6211,
+          "2012": 6210,
+          "2013": 6157,
+          "2014": 6153,
+          "2015": 6195,
+          "2016": 6227,
+          "2017": 6207,
+          "2018": 6203,
+          "2019": 6196,
+          "2020": 6226,
+          "2021": 6232,
+          "2022": 6228,
+          "2023": 6207,
+          "2024": 2253
+        }
+      }
+    },
+    {
+      "id": "eurusd-h4",
+      "kind": "bars",
+      "path": "evaluation/cross-market/data/EURUSD_H4.json",
+      "modules": [
+        "intermarket",
+        "volume",
+        "microstructure"
+      ],
+      "clock": "broker server clock (UTC+2 winter / UTC+3 summer); converted per bar with research/src/time.mts serverToUtc; the calendar model was validated on XAUUSD only",
+      "availability": "a bar is usable once it has CLOSED (open + period) and closed at or before the cut",
+      "status": "excluded",
+      "reason": "weekly-open test FAIL; Friday-close check INVALID (XAUUSD validity gate failed) (research/reports/deep-timezone-friday-close.json): excluded for time reasons",
+      "facts": {
+        "present": true,
+        "sha256Bytes": "626858251fe06e5ebb8b0d169cbe57c65de3019be53a5f6b16ec327c25c94f7f",
+        "rowsInFile": 26342,
+        "developmentBars": 22339,
+        "droppedAfterCut": 4003,
+        "invalidBars": 0,
+        "firstBarUtc": "2010-01-03T22:00:00.000Z",
+        "lastBarCloseUtc": "2024-05-10T21:00:00.000Z",
+        "tickVolumeZeroBars": 0,
+        "spreadRecordedShareByYear": {
+          "2010": 1,
+          "2011": 1,
+          "2012": 1,
+          "2013": 1,
+          "2014": 0.88,
+          "2015": 0.98,
+          "2016": 0.88,
+          "2017": 0.69,
+          "2018": 1,
+          "2019": 1,
+          "2020": 0.49,
+          "2021": 0.19,
+          "2022": 0.02,
+          "2023": 0.07,
+          "2024": 0.12
+        },
+        "barsByYear": {
+          "2010": 1560,
+          "2011": 1558,
+          "2012": 1556,
+          "2013": 1551,
+          "2014": 1551,
+          "2015": 1551,
+          "2016": 1559,
+          "2017": 1553,
+          "2018": 1553,
+          "2019": 1552,
+          "2020": 1559,
+          "2021": 1560,
+          "2022": 1558,
+          "2023": 1554,
+          "2024": 564
+        }
+      }
+    },
+    {
+      "id": "eurusd-d1",
+      "kind": "bars",
+      "path": "evaluation/cross-market/data/EURUSD_D1.json",
+      "modules": [
+        "intermarket",
+        "volume",
+        "microstructure"
+      ],
+      "clock": "broker server clock (UTC+2 winter / UTC+3 summer); converted per bar with research/src/time.mts serverToUtc; the calendar model was validated on XAUUSD only",
+      "availability": "a bar is usable once it has CLOSED (open + period) and closed at or before the cut",
+      "status": "excluded",
+      "reason": "weekly-open test FAIL; Friday-close check INVALID (XAUUSD validity gate failed) (research/reports/deep-timezone-friday-close.json): excluded for time reasons",
+      "facts": {
+        "present": true,
+        "sha256Bytes": "214cbf84ffdee880f65964caee394fc38bf1f17cc16eb5b4cdb78893c4741a44",
+        "rowsInFile": 4399,
+        "developmentBars": 3730,
+        "droppedAfterCut": 669,
+        "invalidBars": 0,
+        "firstBarUtc": "2010-01-03T22:00:00.000Z",
+        "lastBarCloseUtc": "2024-05-10T21:00:00.000Z",
+        "tickVolumeZeroBars": 0,
+        "spreadRecordedShareByYear": {
+          "2010": 1,
+          "2011": 1,
+          "2012": 1,
+          "2013": 1,
+          "2014": 0.73,
+          "2015": 0.9,
+          "2016": 0.32,
+          "2017": 0.43,
+          "2018": 0.98,
+          "2019": 1,
+          "2020": 0.4,
+          "2021": 0.17,
+          "2022": 0,
+          "2023": 0.01,
+          "2024": 0
+        },
+        "barsByYear": {
+          "2010": 260,
+          "2011": 260,
+          "2012": 261,
+          "2013": 260,
+          "2014": 259,
+          "2015": 259,
+          "2016": 260,
+          "2017": 259,
+          "2018": 259,
+          "2019": 259,
+          "2020": 260,
+          "2021": 260,
+          "2022": 260,
+          "2023": 260,
+          "2024": 94
+        }
+      }
+    },
+    {
+      "id": "gbpusd-h1",
+      "kind": "bars",
+      "path": "evaluation/cross-market/data/GBPUSD_H1.json",
+      "modules": [
+        "intermarket",
+        "volume",
+        "microstructure"
+      ],
+      "clock": "broker server clock (UTC+2 winter / UTC+3 summer); converted per bar with research/src/time.mts serverToUtc; the calendar model was validated on XAUUSD only",
+      "availability": "a bar is usable once it has CLOSED (open + period) and closed at or before the cut",
+      "status": "excluded",
+      "reason": "weekly-open test FAIL; Friday-close check INVALID (XAUUSD validity gate failed) (research/reports/deep-timezone-friday-close.json): excluded for time reasons",
+      "facts": {
+        "present": true,
+        "sha256Bytes": "0d0b3faf4744fd17a8d50c19bd678997b8f309227d853ba63576a8340f8bc581",
+        "rowsInFile": 100000,
+        "developmentBars": 84016,
+        "droppedAfterCut": 15984,
+        "invalidBars": 0,
+        "firstBarUtc": "2010-10-28T17:00:00.000Z",
+        "lastBarCloseUtc": "2024-05-10T21:00:00.000Z",
+        "tickVolumeZeroBars": 0,
+        "spreadRecordedShareByYear": {
+          "2010": 1,
+          "2011": 1,
+          "2012": 1,
+          "2013": 1,
+          "2014": 0.94,
+          "2015": 0.99,
+          "2016": 0.97,
+          "2017": 0.79,
+          "2018": 1,
+          "2019": 0.98,
+          "2020": 0.56,
+          "2021": 0.31,
+          "2022": 0.35,
+          "2023": 0.86,
+          "2024": 0.73
+        },
+        "barsByYear": {
+          "2010": 1103,
+          "2011": 6212,
+          "2012": 6212,
+          "2013": 6158,
+          "2014": 6150,
+          "2015": 6195,
+          "2016": 6230,
+          "2017": 6207,
+          "2018": 6204,
+          "2019": 6198,
+          "2020": 6226,
+          "2021": 6232,
+          "2022": 6228,
+          "2023": 6208,
+          "2024": 2253
+        }
+      }
+    },
+    {
+      "id": "gbpusd-h4",
+      "kind": "bars",
+      "path": "evaluation/cross-market/data/GBPUSD_H4.json",
+      "modules": [
+        "intermarket",
+        "volume",
+        "microstructure"
+      ],
+      "clock": "broker server clock (UTC+2 winter / UTC+3 summer); converted per bar with research/src/time.mts serverToUtc; the calendar model was validated on XAUUSD only",
+      "availability": "a bar is usable once it has CLOSED (open + period) and closed at or before the cut",
+      "status": "excluded",
+      "reason": "weekly-open test FAIL; Friday-close check INVALID (XAUUSD validity gate failed) (research/reports/deep-timezone-friday-close.json): excluded for time reasons",
+      "facts": {
+        "present": true,
+        "sha256Bytes": "530b578e100800e99eaaf9bcfa24a87100d5bcc2a540d44d16c0e1d188f29976",
+        "rowsInFile": 26342,
+        "developmentBars": 22339,
+        "droppedAfterCut": 4003,
+        "invalidBars": 0,
+        "firstBarUtc": "2010-01-03T22:00:00.000Z",
+        "lastBarCloseUtc": "2024-05-10T21:00:00.000Z",
+        "tickVolumeZeroBars": 0,
+        "spreadRecordedShareByYear": {
+          "2010": 1,
+          "2011": 1,
+          "2012": 1,
+          "2013": 1,
+          "2014": 0.91,
+          "2015": 0.98,
+          "2016": 0.87,
+          "2017": 0.71,
+          "2018": 1,
+          "2019": 0.96,
+          "2020": 0.31,
+          "2021": 0.2,
+          "2022": 0.16,
+          "2023": 0.78,
+          "2024": 0.62
+        },
+        "barsByYear": {
+          "2010": 1560,
+          "2011": 1558,
+          "2012": 1556,
+          "2013": 1551,
+          "2014": 1551,
+          "2015": 1551,
+          "2016": 1559,
+          "2017": 1553,
+          "2018": 1553,
+          "2019": 1552,
+          "2020": 1559,
+          "2021": 1560,
+          "2022": 1558,
+          "2023": 1554,
+          "2024": 564
+        }
+      }
+    },
+    {
+      "id": "gbpusd-d1",
+      "kind": "bars",
+      "path": "evaluation/cross-market/data/GBPUSD_D1.json",
+      "modules": [
+        "intermarket",
+        "volume",
+        "microstructure"
+      ],
+      "clock": "broker server clock (UTC+2 winter / UTC+3 summer); converted per bar with research/src/time.mts serverToUtc; the calendar model was validated on XAUUSD only",
+      "availability": "a bar is usable once it has CLOSED (open + period) and closed at or before the cut",
+      "status": "excluded",
+      "reason": "weekly-open test FAIL; Friday-close check INVALID (XAUUSD validity gate failed) (research/reports/deep-timezone-friday-close.json): excluded for time reasons",
+      "facts": {
+        "present": true,
+        "sha256Bytes": "769e250b392b34d114aa67b764c0596721d267dcc11e4788692c2441049206d6",
+        "rowsInFile": 4399,
+        "developmentBars": 3730,
+        "droppedAfterCut": 669,
+        "invalidBars": 0,
+        "firstBarUtc": "2010-01-03T22:00:00.000Z",
+        "lastBarCloseUtc": "2024-05-10T21:00:00.000Z",
+        "tickVolumeZeroBars": 0,
+        "spreadRecordedShareByYear": {
+          "2010": 1,
+          "2011": 1,
+          "2012": 1,
+          "2013": 1,
+          "2014": 0.85,
+          "2015": 0.91,
+          "2016": 0.26,
+          "2017": 0.44,
+          "2018": 0.99,
+          "2019": 0.95,
+          "2020": 0.05,
+          "2021": 0.15,
+          "2022": 0.05,
+          "2023": 0.47,
+          "2024": 0.39
+        },
+        "barsByYear": {
+          "2010": 260,
+          "2011": 260,
+          "2012": 261,
+          "2013": 260,
+          "2014": 259,
+          "2015": 259,
+          "2016": 260,
+          "2017": 259,
+          "2018": 259,
+          "2019": 259,
+          "2020": 260,
+          "2021": 260,
+          "2022": 260,
+          "2023": 260,
+          "2024": 94
+        }
+      }
+    },
+    {
+      "id": "usdjpy-h1",
+      "kind": "bars",
+      "path": "evaluation/cross-market/data/USDJPY_H1.json",
+      "modules": [
+        "intermarket",
+        "volume",
+        "microstructure"
+      ],
+      "clock": "broker server clock (UTC+2 winter / UTC+3 summer); converted per bar with research/src/time.mts serverToUtc; the calendar model was validated on XAUUSD only",
+      "availability": "a bar is usable once it has CLOSED (open + period) and closed at or before the cut",
+      "status": "excluded",
+      "reason": "weekly-open test FAIL; Friday-close check INVALID (XAUUSD validity gate failed) (research/reports/deep-timezone-friday-close.json): excluded for time reasons",
+      "facts": {
+        "present": true,
+        "sha256Bytes": "3ac7a5c86a6e0882fb416b3499135b51675095c884abd13aceec7f9b4fd1a8a4",
+        "rowsInFile": 100000,
+        "developmentBars": 84014,
+        "droppedAfterCut": 15986,
+        "invalidBars": 0,
+        "firstBarUtc": "2010-10-29T00:00:00.000Z",
+        "lastBarCloseUtc": "2024-05-10T21:00:00.000Z",
+        "tickVolumeZeroBars": 0,
+        "spreadRecordedShareByYear": {
+          "2010": 1,
+          "2011": 1,
+          "2012": 1,
+          "2013": 1,
+          "2014": 0.93,
+          "2015": 0.96,
+          "2016": 0.97,
+          "2017": 0.73,
+          "2018": 1,
+          "2019": 1,
+          "2020": 0.66,
+          "2021": 0.09,
+          "2022": 0.23,
+          "2023": 0.59,
+          "2024": 0.74
+        },
+        "barsByYear": {
+          "2010": 1098,
+          "2011": 6210,
+          "2012": 6212,
+          "2013": 6160,
+          "2014": 6154,
+          "2015": 6195,
+          "2016": 6230,
+          "2017": 6207,
+          "2018": 6204,
+          "2019": 6197,
+          "2020": 6226,
+          "2021": 6232,
+          "2022": 6228,
+          "2023": 6208,
+          "2024": 2253
+        }
+      }
+    },
+    {
+      "id": "usdjpy-h4",
+      "kind": "bars",
+      "path": "evaluation/cross-market/data/USDJPY_H4.json",
+      "modules": [
+        "intermarket",
+        "volume",
+        "microstructure"
+      ],
+      "clock": "broker server clock (UTC+2 winter / UTC+3 summer); converted per bar with research/src/time.mts serverToUtc; the calendar model was validated on XAUUSD only",
+      "availability": "a bar is usable once it has CLOSED (open + period) and closed at or before the cut",
+      "status": "excluded",
+      "reason": "weekly-open test FAIL; Friday-close check INVALID (XAUUSD validity gate failed) (research/reports/deep-timezone-friday-close.json): excluded for time reasons",
+      "facts": {
+        "present": true,
+        "sha256Bytes": "721a620910db776545d0405e8f7a0fa3d5defde4f70b04b01624b325848cb9cc",
+        "rowsInFile": 26343,
+        "developmentBars": 22339,
+        "droppedAfterCut": 4004,
+        "invalidBars": 0,
+        "firstBarUtc": "2010-01-03T22:00:00.000Z",
+        "lastBarCloseUtc": "2024-05-10T21:00:00.000Z",
+        "tickVolumeZeroBars": 0,
+        "spreadRecordedShareByYear": {
+          "2010": 1,
+          "2011": 1,
+          "2012": 1,
+          "2013": 1,
+          "2014": 0.89,
+          "2015": 0.94,
+          "2016": 0.87,
+          "2017": 0.68,
+          "2018": 1,
+          "2019": 1,
+          "2020": 0.54,
+          "2021": 0.01,
+          "2022": 0.06,
+          "2023": 0.41,
+          "2024": 0.58
+        },
+        "barsByYear": {
+          "2010": 1560,
+          "2011": 1558,
+          "2012": 1556,
+          "2013": 1551,
+          "2014": 1551,
+          "2015": 1551,
+          "2016": 1559,
+          "2017": 1553,
+          "2018": 1553,
+          "2019": 1552,
+          "2020": 1559,
+          "2021": 1560,
+          "2022": 1558,
+          "2023": 1554,
+          "2024": 564
+        }
+      }
+    },
+    {
+      "id": "usdjpy-d1",
+      "kind": "bars",
+      "path": "evaluation/cross-market/data/USDJPY_D1.json",
+      "modules": [
+        "intermarket",
+        "volume",
+        "microstructure"
+      ],
+      "clock": "broker server clock (UTC+2 winter / UTC+3 summer); converted per bar with research/src/time.mts serverToUtc; the calendar model was validated on XAUUSD only",
+      "availability": "a bar is usable once it has CLOSED (open + period) and closed at or before the cut",
+      "status": "excluded",
+      "reason": "weekly-open test FAIL; Friday-close check INVALID (XAUUSD validity gate failed) (research/reports/deep-timezone-friday-close.json): excluded for time reasons",
+      "facts": {
+        "present": true,
+        "sha256Bytes": "64bafe5aa3cba6be5b3d0f696df9122d4eb95ecdc2acefe58d301e948094ee35",
+        "rowsInFile": 4400,
+        "developmentBars": 3730,
+        "droppedAfterCut": 670,
+        "invalidBars": 0,
+        "firstBarUtc": "2010-01-03T22:00:00.000Z",
+        "lastBarCloseUtc": "2024-05-10T21:00:00.000Z",
+        "tickVolumeZeroBars": 0,
+        "spreadRecordedShareByYear": {
+          "2010": 1,
+          "2011": 1,
+          "2012": 1,
+          "2013": 1,
+          "2014": 0.84,
+          "2015": 0.88,
+          "2016": 0.29,
+          "2017": 0.41,
+          "2018": 0.98,
+          "2019": 1,
+          "2020": 0.47,
+          "2021": 0,
+          "2022": 0.01,
+          "2023": 0.13,
+          "2024": 0.47
+        },
+        "barsByYear": {
+          "2010": 260,
+          "2011": 260,
+          "2012": 261,
+          "2013": 260,
+          "2014": 259,
+          "2015": 259,
+          "2016": 260,
+          "2017": 259,
+          "2018": 259,
+          "2019": 259,
+          "2020": 260,
+          "2021": 260,
+          "2022": 260,
+          "2023": 260,
+          "2024": 94
+        }
+      }
+    },
+    {
+      "id": "xagusd-h1",
+      "kind": "bars",
+      "path": "evaluation/cross-market/data/XAGUSD_H1.json",
+      "modules": [
+        "intermarket",
+        "volume",
+        "microstructure"
+      ],
+      "clock": "broker server clock (UTC+2 winter / UTC+3 summer); converted per bar with research/src/time.mts serverToUtc; the calendar model was validated on XAUUSD only",
+      "availability": "a bar is usable once it has CLOSED (open + period) and closed at or before the cut",
+      "status": "admitted",
+      "reason": "weekly-open test passed (research/reports/deep-timezone-validation-fx.json)",
+      "caveats": [
+        "clock (XAUUSD evidence, same server): in weeks where the US and EU DST calendars disagree (Friday-close evidence, research/reports/deep-xau-friday-close-by-year.json, exploratory) and in the three weeks unexplained by the weekly-open test, treat UTC time as uncertain by up to 1 hour"
+      ],
+      "facts": {
+        "present": true,
+        "sha256Bytes": "65bae50504e133be0a25c8781ad57711bd76cb110f0a107d3bf3908c2663dea1",
+        "rowsInFile": 99422,
+        "developmentBars": 84089,
+        "droppedAfterCut": 15333,
+        "invalidBars": 0,
+        "firstBarUtc": "2010-01-03T23:00:00.000Z",
+        "lastBarCloseUtc": "2024-05-10T21:00:00.000Z",
+        "tickVolumeZeroBars": 0,
+        "spreadRecordedShareByYear": {
+          "2010": 0.15,
+          "2011": 0.89,
+          "2012": 0.93,
+          "2013": 1,
+          "2014": 0.98,
+          "2015": 1,
+          "2016": 1,
+          "2017": 1,
+          "2018": 1,
+          "2019": 1,
+          "2020": 0.99,
+          "2021": 1,
+          "2022": 0.86,
+          "2023": 0.68,
+          "2024": 1
+        },
+        "barsByYear": {
+          "2010": 5644,
+          "2011": 5755,
+          "2012": 5846,
+          "2013": 5873,
+          "2014": 5875,
+          "2015": 5838,
+          "2016": 5889,
+          "2017": 5861,
+          "2018": 5873,
+          "2019": 5871,
+          "2020": 5904,
+          "2021": 5900,
+          "2022": 5917,
+          "2023": 5894,
+          "2024": 2149
+        }
+      }
+    },
+    {
+      "id": "xagusd-h4",
+      "kind": "bars",
+      "path": "evaluation/cross-market/data/XAGUSD_H4.json",
+      "modules": [
+        "intermarket",
+        "volume",
+        "microstructure"
+      ],
+      "clock": "broker server clock (UTC+2 winter / UTC+3 summer); converted per bar with research/src/time.mts serverToUtc; the calendar model was validated on XAUUSD only",
+      "availability": "a bar is usable once it has CLOSED (open + period) and closed at or before the cut",
+      "status": "admitted",
+      "reason": "weekly-open test passed (research/reports/deep-timezone-validation-fx.json)",
+      "caveats": [
+        "clock (XAUUSD evidence, same server): in weeks where the US and EU DST calendars disagree (Friday-close evidence, research/reports/deep-xau-friday-close-by-year.json, exploratory) and in the three weeks unexplained by the weekly-open test, treat UTC time as uncertain by up to 1 hour"
+      ],
+      "facts": {
+        "present": true,
+        "sha256Bytes": "a1a0811d1fc12a62b9f659a34da67ef89e567512a555da2349124ddc683b1f33",
+        "rowsInFile": 26104,
+        "developmentBars": 22107,
+        "droppedAfterCut": 3997,
+        "invalidBars": 0,
+        "firstBarUtc": "2010-01-03T22:00:00.000Z",
+        "lastBarCloseUtc": "2024-05-10T21:00:00.000Z",
+        "tickVolumeZeroBars": 0,
+        "spreadRecordedShareByYear": {
+          "2010": 0.14,
+          "2011": 0.88,
+          "2012": 0.92,
+          "2013": 0.99,
+          "2014": 0.97,
+          "2015": 1,
+          "2016": 0.99,
+          "2017": 1,
+          "2018": 1,
+          "2019": 1,
+          "2020": 0.98,
+          "2021": 1,
+          "2022": 0.75,
+          "2023": 0.5,
+          "2024": 1
+        },
+        "barsByYear": {
+          "2010": 1530,
+          "2011": 1532,
+          "2012": 1537,
+          "2013": 1544,
+          "2014": 1541,
+          "2015": 1531,
+          "2016": 1542,
+          "2017": 1534,
+          "2018": 1539,
+          "2019": 1540,
+          "2020": 1547,
+          "2021": 1542,
+          "2022": 1548,
+          "2023": 1542,
+          "2024": 558
+        }
+      }
+    },
+    {
+      "id": "xagusd-d1",
+      "kind": "bars",
+      "path": "evaluation/cross-market/data/XAGUSD_D1.json",
+      "modules": [
+        "intermarket",
+        "volume",
+        "microstructure"
+      ],
+      "clock": "broker server clock (UTC+2 winter / UTC+3 summer); converted per bar with research/src/time.mts serverToUtc; the calendar model was validated on XAUUSD only",
+      "availability": "a bar is usable once it has CLOSED (open + period) and closed at or before the cut",
+      "status": "admitted",
+      "reason": "weekly-open test passed (research/reports/deep-timezone-validation-fx.json)",
+      "caveats": [
+        "clock (XAUUSD evidence, same server): in weeks where the US and EU DST calendars disagree (Friday-close evidence, research/reports/deep-xau-friday-close-by-year.json, exploratory) and in the three weeks unexplained by the weekly-open test, treat UTC time as uncertain by up to 1 hour"
+      ],
+      "facts": {
+        "present": true,
+        "sha256Bytes": "bc95359b0cafcc4f7362bcd69a3ecab038d8c07f2a80b531b653e6eb2538e96c",
+        "rowsInFile": 4365,
+        "developmentBars": 3698,
+        "droppedAfterCut": 667,
+        "invalidBars": 0,
+        "firstBarUtc": "2010-01-03T22:00:00.000Z",
+        "lastBarCloseUtc": "2024-05-10T21:00:00.000Z",
+        "tickVolumeZeroBars": 0,
+        "spreadRecordedShareByYear": {
+          "2010": 0.14,
+          "2011": 0.86,
+          "2012": 0.89,
+          "2013": 0.95,
+          "2014": 0.94,
+          "2015": 0.99,
+          "2016": 0.98,
+          "2017": 1,
+          "2018": 0.99,
+          "2019": 1,
+          "2020": 0.91,
+          "2021": 0.98,
+          "2022": 0.62,
+          "2023": 0.26,
+          "2024": 1
+        },
+        "barsByYear": {
+          "2010": 256,
+          "2011": 256,
+          "2012": 257,
+          "2013": 258,
+          "2014": 258,
+          "2015": 257,
+          "2016": 258,
+          "2017": 257,
+          "2018": 258,
+          "2019": 258,
+          "2020": 259,
+          "2021": 258,
+          "2022": 258,
+          "2023": 257,
+          "2024": 93
+        }
+      }
+    },
+    {
+      "id": "dfii10-alfred",
+      "kind": "macro",
+      "path": "research/data/fred/phase-08-6/DFII10-initial-development.csv",
+      "modules": [
+        "fundamental"
+      ],
+      "clock": "observation date only (no time of day); vintage date only",
+      "availability": "ALFRED vintage is a date; availableAt = vintage date + 1 day 12:00 UTC (research/src/fred-import.mts), no intraday time invented",
+      "status": "withheld-terms",
+      "reason": "ALFRED Initial Release Only, development limits; first-release values, no later revisions. Passes the cut and availability checks; terms: FRED Legal clause (p) forbids storing/caching/archiving FRED Content and incorporating it in any database; the ML clause covers any software program or system; not cleared by the user (docs/research/deep-data-sources-study.md section 5)",
+      "facts": {
+        "present": true,
+        "sha256Bytes": "278687acbf59f5c03e177d08286bbb3d23384454b701170f24ca1837112e6ffe",
+        "records": 4006,
+        "keptBeforeCut": 4006,
+        "droppedAfterCut": 0,
+        "unknownAvailability": 0,
+        "missingValues": 165,
+        "firstObservation": "2009-01-01",
+        "lastObservation": "2024-05-09",
+        "latestAvailableAtUtc": "2024-05-11T12:00:00.000Z"
+      }
+    },
+    {
+      "id": "dtwexbgs-alfred",
+      "kind": "macro",
+      "path": "research/data/fred/phase-08-7/DTWEXBGS-initial-development.csv",
+      "modules": [
+        "intermarket"
+      ],
+      "clock": "observation date only (no time of day); vintage date only",
+      "availability": "ALFRED vintage is a date; availableAt = vintage date + 1 day 12:00 UTC (research/src/fred-import.mts), no intraday time invented",
+      "status": "withheld-terms",
+      "reason": "ALFRED Initial Release Only, development limits; first-release values, no later revisions. Passes the cut and availability checks; terms: FRED Legal clause (p) forbids storing/caching/archiving FRED Content and incorporating it in any database; the ML clause covers any software program or system; not cleared by the user (docs/research/deep-data-sources-study.md section 5)",
+      "facts": {
+        "present": true,
+        "sha256Bytes": "65d821bbcf6159d24c4bd11c5fc8219079c16f9e18d5dad3b5cbcd4ce934e76b",
+        "records": 1370,
+        "keptBeforeCut": 1370,
+        "droppedAfterCut": 0,
+        "unknownAvailability": 0,
+        "missingValues": 57,
+        "firstObservation": "2019-02-04",
+        "lastObservation": "2024-05-03",
+        "latestAvailableAtUtc": "2024-05-07T12:00:00.000Z"
+      }
+    },
+    {
+      "id": "cpiaucsl-alfred",
+      "kind": "macro",
+      "path": "research/data/fred/phase-08-8/CPIAUCSL-initial-development.csv",
+      "modules": [
+        "fundamental"
+      ],
+      "clock": "observation date only (no time of day); vintage date only",
+      "availability": "ALFRED vintage is a date; availableAt = vintage date + 1 day 12:00 UTC (research/src/fred-import.mts), no intraday time invented",
+      "status": "withheld-terms",
+      "reason": "ALFRED Initial Release Only, development limits; first-release values, no later revisions. Passes the cut and availability checks; terms: FRED Legal clause (p) forbids storing/caching/archiving FRED Content and incorporating it in any database; the ML clause covers any software program or system; not cleared by the user (docs/research/deep-data-sources-study.md section 5)",
+      "facts": {
+        "present": true,
+        "sha256Bytes": "38ee201bb7bf16724229da95da1e39aaee481200b3e5f530d872e1850da6d921",
+        "records": 183,
+        "keptBeforeCut": 183,
+        "droppedAfterCut": 0,
+        "unknownAvailability": 0,
+        "missingValues": 0,
+        "firstObservation": "2009-01-01",
+        "lastObservation": "2024-03-01",
+        "latestAvailableAtUtc": "2024-04-11T12:00:00.000Z"
+      }
+    },
+    {
+      "id": "payems-alfred",
+      "kind": "macro",
+      "path": "research/data/fred/phase-08-8/PAYEMS-initial-development.csv",
+      "modules": [
+        "fundamental"
+      ],
+      "clock": "observation date only (no time of day); vintage date only",
+      "availability": "ALFRED vintage is a date; availableAt = vintage date + 1 day 12:00 UTC (research/src/fred-import.mts), no intraday time invented",
+      "status": "withheld-terms",
+      "reason": "ALFRED Initial Release Only, development limits; first-release values, no later revisions. Passes the cut and availability checks; terms: FRED Legal clause (p) forbids storing/caching/archiving FRED Content and incorporating it in any database; the ML clause covers any software program or system; not cleared by the user (docs/research/deep-data-sources-study.md section 5)",
+      "facts": {
+        "present": true,
+        "sha256Bytes": "16a0fef4c2694e5ebdc5a0ef1a39b629fcd8e27a28bfc5b658f9e1de9dc5d836",
+        "records": 184,
+        "keptBeforeCut": 184,
+        "droppedAfterCut": 0,
+        "unknownAvailability": 0,
+        "missingValues": 0,
+        "firstObservation": "2009-01-01",
+        "lastObservation": "2024-04-01",
+        "latestAvailableAtUtc": "2024-05-04T12:00:00.000Z"
+      }
+    },
+    {
+      "id": "dfii10-current-vintage",
+      "kind": "macro",
+      "path": "research/data/fred/DFII10.csv",
+      "modules": [
+        "fundamental"
+      ],
+      "clock": "observation date only",
+      "availability": "none (current vintage)",
+      "status": "excluded",
+      "reason": "current vintage: values may be revisions that did not exist at the time, and the file runs past the cut",
+      "facts": {
+        "present": true,
+        "rowsOnOrAfterCutDate": 669
+      }
+    },
+    {
+      "id": "dfii10-initial-per-year-and-sample",
+      "kind": "macro",
+      "path": "research/data/fred/phase-08-6/DFII10-initial-<year>.csv; research/data/fred/DFII10-initial-2019-12-20_2020-01-10/",
+      "modules": [
+        "fundamental"
+      ],
+      "clock": "date only",
+      "availability": "ALFRED vintage is a date; availableAt = vintage date + 1 day 12:00 UTC (research/src/fred-import.mts), no intraday time invented",
+      "status": "excluded",
+      "reason": "inputs of the combined development file, and a bounded sample; use the combined file only",
+      "facts": {}
+    },
+    {
+      "id": "cftc-cmx-gold-verified-2019-12",
+      "kind": "positioning",
+      "path": "research/data/cftc/phase-08-9/cmx-gold-dec2019-verified.csv",
+      "modules": [
+        "sentiment"
+      ],
+      "clock": "report date (Tuesday); public later",
+      "availability": "verified publication date per row; following day 12:00 UTC boundary (research/src/cftc-import.mts)",
+      "status": "admitted",
+      "reason": "five reports with release dates cross-checked against dated CFTC pages; terms: CFTC Web Policy (fetched 2026-12-08): government information is public domain, acknowledgement requested; no release date is inferred for any other report",
+      "facts": {
+        "present": true,
+        "sha256Bytes": "ccd65c0349d6437626c4da489d6ee7ae5517c770dcde94f310499484f237462e",
+        "reports": 5,
+        "firstReportDate": "2019-12-03",
+        "lastReportDate": "2019-12-31",
+        "observations": 20,
+        "keptBeforeCut": 20,
+        "droppedAfterCut": 0
+      }
+    },
+    {
+      "id": "cftc-disaggregated-2019-annual",
+      "kind": "positioning",
+      "path": "research/data/cftc/phase-08-9/fut_disagg_txt_2019.zip",
+      "modules": [
+        "sentiment"
+      ],
+      "clock": "report date",
+      "availability": "none verified",
+      "status": "excluded",
+      "reason": "52 reports but release dates are not verified except for the five above; the annual file may contain later corrections",
+      "facts": {}
+    },
+    {
+      "id": "forward-data",
+      "kind": "other",
+      "path": "evaluation/forward/data/",
+      "modules": [],
+      "clock": "broker server clock (UTC+2 winter / UTC+3 summer); converted per bar with research/src/time.mts serverToUtc",
+      "availability": "n/a",
+      "status": "excluded",
+      "reason": "fetched after the freeze: entirely exposed reserve",
+      "facts": {
+        "present": true
+      }
+    },
+    {
+      "id": "backtest-data-legacy",
+      "kind": "other",
+      "path": ".backtest-data/{duka,histdata,mt5}",
+      "modules": [],
+      "clock": "unknown",
+      "availability": "n/a",
+      "status": "excluded",
+      "reason": "unknown provenance and timestamps; independent-source admission failed (docs/research/phase-12-1-independent-data-protocol.md, phase-12-2-source-admission.md)",
+      "facts": {
+        "present": true,
+        "subfolders": [
+          "duka",
+          "histdata",
+          "mt5"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,3520 @@
+{
+  "_meta": {
+    "notice": "OFFLINE RESEARCH SIMULATION on demo-feed history. Not verified real-world trading performance, not a live signal, not the public track record.",
+    "provenance": "MetaQuotes-Demo (MT5 build 6368) XAUUSD history fetched 2026-12-04; bars are BID-based; spread fields are not a cost series"
+  },
+  "purpose": "P2 descriptive census of the Technical, Regime, Volume and Microstructure analyzers over XAUUSD development bars. Counts and coverage only: no hypothesis, forward return, outcome or backtest.",
+  "cut": {
+    "epoch": 1715472000,
+    "utc": "2024-05-12T00:00:00.000Z",
+    "source": "research/reports/oos-seal.json"
+  },
+  "regimeConstants": {
+    "adxWeakBelow": 20,
+    "adxStrongAtOrAbove": 25,
+    "volatilityWindow": 500,
+    "volatilityMinValues": 100,
+    "spreadToAtrFlag": 0.5,
+    "clockCaveatBeforeEpoch": 1609459200
+  },
+  "lookRegister": [
+    {
+      "id": "deep-p2-census-v1",
+      "date": "2026-12-08",
+      "data": "XAUUSD M15/M30/H1/H4/D1/W1 development bars (closed at or before the cut)",
+      "what": "label counts per year and coverage of missing values",
+      "hypothesisTested": false,
+      "outcomesComputed": false,
+      "note": "The 2010-2024 history had already been used for three strategy families (docs/research/book-strategies-evaluation.md); this look relates no label to any later price and adds no test."
+    }
+  ],
+  "timeframes": {
+    "M15": {
+      "tf": "15m",
+      "developmentBars": 40001,
+      "droppedAfterCut": 59999,
+      "firstBarUtc": "2022-08-31T14:30:00.000Z",
+      "lastBarCloseUtc": "2024-05-10T21:00:00.000Z",
+      "byYear": {
+        "2022": {
+          "bars": 7905,
+          "adxBand": {
+            "not-computable": 27,
+            "strong": 3719,
+            "developing": 1593,
+            "range-or-weak": 2566
+          },
+          "volatilityRankAvailable": 7792,
+          "clockUncertain": 0,
+          "tickVolumeRecorded": 7905,
+          "spreadRecorded": 7709,
+          "spreadAboveHalfAtr": 0
+        },
+        "2023": {
+          "bars": 23559,
+          "adxBand": {
+            "strong": 10295,
+            "developing": 4678,
+            "range-or-weak": 8586
+          },
+          "volatilityRankAvailable": 23559,
+          "clockUncertain": 0,
+          "tickVolumeRecorded": 23559,
+          "spreadRecorded": 23198,
+          "spreadAboveHalfAtr": 0
+        },
+        "2024": {
+          "bars": 8537,
+          "adxBand": {
+            "range-or-weak": 3240,
+            "developing": 1538,
+            "strong": 3759
+          },
+          "volatilityRankAvailable": 8537,
+          "clockUncertain": 0,
+          "tickVolumeRecorded": 8537,
+          "spreadRecorded": 8529,
+          "spreadAboveHalfAtr": 0
+        }
+      },
+      "sessionMixH1AndBelow": {
+        "london+newYork": 7117,
+        "newYork": 8469,
+        "off-hours": 2784,
+        "asia": 13048,
+        "asia+london": 2648,
+        "london": 5935
+      },
+      "spreadCensus": {
+        "byYear": {
+          "2022": {
+            "bars": 7905,
+            "recorded": 7709,
+            "recordedShare": 0.9752,
+            "median": 0.04
+          },
+          "2023": {
+            "bars": 23559,
+            "recorded": 23198,
+            "recordedShare": 0.9847,
+            "median": 0.07
+          },
+          "2024": {
+            "bars": 8537,
+            "recorded": 8529,
+            "recordedShare": 0.9991,
+            "median": 0.13
+          }
+        },
+        "byUtcHour": {
+          "10": {
+            "recorded": 1725,
+            "median": 0.06
+          },
+          "11": {
+            "recorded": 1726,
+            "median": 0.06
+          },
+          "12": {
+            "recorded": 1726,
+            "median": 0.06
+          },
+          "13": {
+            "recorded": 1721,
+            "median": 0.06
+          },
+          "14": {
+            "recorded": 1710,
+            "median": 0.06
+          },
+          "15": {
+            "recorded": 1728,
+            "median": 0.06
+          },
+          "16": {
+            "recorded": 1733,
+            "median": 0.07
+          },
+          "17": {
+            "recorded": 1737,
+            "median": 0.07
+          },
+          "18": {
+            "recorded": 1720,
+            "median": 0.07
+          },
+          "19": {
+            "recorded": 1682,
+            "median": 0.07
+          },
+          "20": {
+            "recorded": 1619,
+            "median": 0.08
+          },
+          "21": {
+            "recorded": 641,
+            "median": 0.08
+          },
+          "22": {
+            "recorded": 984,
+            "median": 0.09
+          },
+          "23": {
+            "recorded": 1686,
+            "median": 0.1
+          },
+          "00": {
+            "recorded": 1731,
+            "median": 0.08
+          },
+          "01": {
+            "recorded": 1737,
+            "median": 0.07
+          },
+          "02": {
+            "recorded": 1730,
+            "median": 0.07
+          },
+          "03": {
+            "recorded": 1728,
+            "median": 0.07
+          },
+          "04": {
+            "recorded": 1728,
+            "median": 0.06
+          },
+          "05": {
+            "recorded": 1731,
+            "median": 0.07
+          },
+          "06": {
+            "recorded": 1735,
+            "median": 0.07
+          },
+          "07": {
+            "recorded": 1730,
+            "median": 0.06
+          },
+          "08": {
+            "recorded": 1720,
+            "median": 0.06
+          },
+          "09": {
+            "recorded": 1728,
+            "median": 0.06
+          }
+        }
+      },
+      "clockUncertainBars": 0,
+      "exampleAtLastDevelopmentBar": {
+        "technical": {
+          "module": "technical",
+          "asOfUtc": "2024-05-10T21:00:00.000Z",
+          "status": "ok",
+          "facts": {
+            "tf": "15m",
+            "barOpenUtc": "2024-05-10T20:45:00.000Z",
+            "barCloseUtc": "2024-05-10T21:00:00.000Z",
+            "close": 2360.47,
+            "ema20": 2364.878416,
+            "ema50": 2364.420156,
+            "ema20MinusEma50InAtr": 0.1641,
+            "closeMinusEma50InAtr": -1.4143,
+            "rsi14": 35.1483,
+            "macdLine": -1.26102,
+            "macdHist": -0.688033,
+            "stochK14": 7.5288,
+            "roc10Pct": -0.3689,
+            "bollPctB": 0.0297,
+            "bollBandwidth": 0.004824,
+            "adx14": 18.124,
+            "plusDi14": 13.6005,
+            "minusDi14": 27.8857,
+            "atr14": 2.792973,
+            "atrPctOfClose": 0.118323,
+            "trailingReturnPct": {
+              "bars1": -0.0432,
+              "bars5": -0.1003,
+              "bars20": -0.1844
+            },
+            "structure": {
+              "highs": "HH",
+              "lows": "HL",
+              "lastConfirmedHighUtc": "2024-05-10T18:00:00.000Z",
+              "lastConfirmedLowUtc": "2024-05-10T19:30:00.000Z"
+            },
+            "holesInLast50Bars": 0
+          },
+          "missing": [],
+          "caveats": [
+            "bid-side OHLC from a MetaQuotes demo feed; bar times converted from the broker server clock",
+            "formula values only: no reading of them is a forecast"
+          ],
+          "conventions": [
+            {
+              "name": "EMA 20/50 order and distance in ATR",
+              "source": "Moving Averages; Murphy ch. 9, pdf pp. 188-201 (lengths are Murphy's/engine's, no evidence for them)",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            },
+            {
+              "name": "RSI(14), stochastic %K(14), ROC(10), MACD(12,26,9)",
+              "source": "Oscillators; Murphy ch. 10, pdf pp. 214-239 (formulas); extremes and divergence are predictive claims and are NOT used",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            },
+            {
+              "name": "Bollinger(20, 2): %b and bandwidth",
+              "source": "Moving Averages; Murphy ch. 9, pdf p. 199 (the '95% inside 2 sd' holds only for normal data; Aronson ch. 6 pp. 302-306: returns are heavier-tailed)",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            },
+            {
+              "name": "Swing structure HH/LH/HL/LL from confirmed 2-bar pivots",
+              "source": "Trend and Market Structure; Murphy ch. 4, pdf pp. 62-67; Aronson ch. 1 p. 16 (a trend is objective only once programmed; random series produce the same look, ch. 2 pp. 83-86)",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "descriptive label only"
+            },
+            {
+              "name": "ADX(14), +DI, -DI, ATR(14)",
+              "source": "Wilder's definitions as restated in docs/STRATEGY_RULES.md (Lien ch. 8, Table 8.2); the vault's Lien notes cover ch. 8 pp. 91-100 only",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            }
+          ]
+        },
+        "regime": {
+          "module": "regime",
+          "asOfUtc": "2024-05-10T21:00:00.000Z",
+          "status": "partial",
+          "facts": {
+            "tf": "15m",
+            "trend": {
+              "adx14": 18.124,
+              "band": "range-or-weak",
+              "diDirection": null
+            },
+            "volatilityPercentile": {
+              "value": 46.2,
+              "window": 500,
+              "values": 500
+            },
+            "session": {
+              "names": [
+                "newYork"
+              ],
+              "londonLocalHour": 21,
+              "newYorkLocalHour": 16,
+              "usDst": true,
+              "euDst": true
+            },
+            "spread": {
+              "recorded": true,
+              "value": 0.13,
+              "toAtr": 0.0465,
+              "aboveHalfAtr": false
+            },
+            "news": {
+              "status": "unknown",
+              "reason": "no historical event calendar exists in the development data"
+            },
+            "clock": {
+              "uncertainByUpTo1Hour": false,
+              "reason": null
+            }
+          },
+          "missing": [
+            "news regime: no historical event calendar in the development data (unknown, not calm)"
+          ],
+          "caveats": [
+            "descriptive labels only; no label is tested against later prices",
+            "session labels use the bar's open time; D1/H4/W1 bars span sessions and carry none"
+          ],
+          "conventions": [
+            {
+              "name": "ADX bands: below 20 range/weak, 20-25 developing, 25 and above strong",
+              "source": "docs/STRATEGY_RULES.md 'Trend vs range filter' (Lien ch. 8, Table 8.2; the vault's Lien notes cover ch. 8 pp. 91-100 only). Murphy ch. 9 and Wilder disagree on how often markets trend (a third to a half; about 30%): Moving Averages, Trend and Market Structure",
+              "tag": "Opinion · predictive claim",
+              "evidence": "none in the source",
+              "use": "descriptive label only"
+            },
+            {
+              "name": "Volatility percentile of ATR% (trailing 500 bars)",
+              "source": "engine-defined descriptive statistic; the vault's Volatility note (Harris ch. 20, cut off at 20.1.3) records no volatility measure",
+              "tag": "Interpretation",
+              "evidence": "none in the source",
+              "use": "descriptive label only"
+            },
+            {
+              "name": "Sessions in each centre's own local time (Tokyo 09-18 JST, London 08-17, New York 08-17)",
+              "source": "Market Sessions and Trading Hours; Lien ch. 1 and 5 give sessions in New York time and do not discuss daylight saving; the per-centre local times and their DST are this engine's restatement (Interpretation). Lien's data are FX, not gold",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "descriptive label only"
+            },
+            {
+              "name": "Spread above 0.5 ATR",
+              "source": "docs/STRATEGY_RULES.md 'Costs and liquidity' (Harris on spreads as the price of immediacy); a restated live-engine constant",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "restated live-engine constant"
+            }
+          ]
+        },
+        "volume": {
+          "module": "volume",
+          "asOfUtc": "2024-05-10T21:00:00.000Z",
+          "status": "partial",
+          "facts": {
+            "tf": "15m",
+            "kind": "broker tick count (MetaQuotes demo server); not traded volume",
+            "tickVolume": 388,
+            "tickVolumeRecorded": true,
+            "relativeToPrev20": 0.6511,
+            "upVolumeShare20": 0.5211,
+            "signedTickSum20": 482,
+            "corrAbsChangeTickVolume100": {
+              "value": 0.5503,
+              "n": 100
+            }
+          },
+          "missing": [
+            "traded volume, order-flow volume and volume profile: not in the data"
+          ],
+          "caveats": [
+            "a demo server's tick count depends on that server's quote stream; it says nothing about market-wide participation",
+            "the up-volume share and signed sum are arithmetic, not a confirmation or divergence reading"
+          ],
+          "conventions": [
+            {
+              "name": "Tick volume relative to the previous 20 bars; up-volume share and signed sum over 20 bars",
+              "source": "Volume and Open Interest; Murphy ch. 7, pdf pp. 154-163 (OBV listed with its own flaws: a tiny up-close counts as a full up-day); Harris ch. 8 pdf p. 39 and ch. 20 pdf p. 78 (cautions)",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            },
+            {
+              "name": "Correlation of |close change| with tick volume over 100 bars",
+              "source": "Volume and Open Interest; Harris ch. 20, pdf p. 78: volume and volatility are 'often correlated' but 'the relation ... is not simple'",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            }
+          ]
+        },
+        "microstructure": {
+          "module": "microstructure",
+          "asOfUtc": "2024-05-10T21:00:00.000Z",
+          "status": "partial",
+          "facts": {
+            "tf": "15m",
+            "spreadRecorded": true,
+            "spread": 0.13,
+            "spreadToAtr": 0.0465,
+            "recordedShareTrailing": {
+              "value": 1,
+              "window": 500
+            },
+            "spreadToTrailingMedian": 1.8571
+          },
+          "missing": [
+            "ticks, depth, fills, slippage and realised spread: not in the development data"
+          ],
+          "caveats": [
+            "a per-bar quoted spread from a demo server: not a cost series, not a realised spread, and not representative of a retail account"
+          ],
+          "conventions": [
+            {
+              "name": "Quoted spread as a level, as a share of ATR, and against its trailing median",
+              "source": "Bid-Ask Spread; Harris ch. 4 pdf p. 28 (definition), ch. 14 pdf p. 59 (spread as the price of immediacy; adverse selection, volatility and activity as determinants), ch. 13 pdf p. 58 (quoted vs realised); Transaction Costs. The vault: any XAUUSD spread numbers must come from elsewhere",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "descriptive label only"
+            }
+          ]
+        }
+      }
+    },
+    "M30": {
+      "tf": "30m",
+      "developmentBars": 69985,
+      "droppedAfterCut": 30015,
+      "firstBarUtc": "2018-06-05T10:00:00.000Z",
+      "lastBarCloseUtc": "2024-05-10T21:00:00.000Z",
+      "byYear": {
+        "2018": {
+          "bars": 6766,
+          "adxBand": {
+            "not-computable": 27,
+            "strong": 2976,
+            "developing": 1421,
+            "range-or-weak": 2342
+          },
+          "volatilityRankAvailable": 6653,
+          "clockUncertain": 220,
+          "tickVolumeRecorded": 6766,
+          "spreadRecorded": 6766,
+          "spreadAboveHalfAtr": 1
+        },
+        "2019": {
+          "bars": 11739,
+          "adxBand": {
+            "range-or-weak": 4243,
+            "developing": 2270,
+            "strong": 5226
+          },
+          "volatilityRankAvailable": 11739,
+          "clockUncertain": 880,
+          "tickVolumeRecorded": 11739,
+          "spreadRecorded": 11733,
+          "spreadAboveHalfAtr": 0
+        },
+        "2020": {
+          "bars": 11808,
+          "adxBand": {
+            "developing": 2452,
+            "range-or-weak": 4114,
+            "strong": 5242
+          },
+          "volatilityRankAvailable": 11808,
+          "clockUncertain": 890,
+          "tickVolumeRecorded": 11808,
+          "spreadRecorded": 11791,
+          "spreadAboveHalfAtr": 0
+        },
+        "2021": {
+          "bars": 11795,
+          "adxBand": {
+            "range-or-weak": 3922,
+            "developing": 2328,
+            "strong": 5545
+          },
+          "volatilityRankAvailable": 11795,
+          "clockUncertain": 0,
+          "tickVolumeRecorded": 11795,
+          "spreadRecorded": 9862,
+          "spreadAboveHalfAtr": 0
+        },
+        "2022": {
+          "bars": 11827,
+          "adxBand": {
+            "strong": 5461,
+            "developing": 2491,
+            "range-or-weak": 3875
+          },
+          "volatilityRankAvailable": 11827,
+          "clockUncertain": 0,
+          "tickVolumeRecorded": 11827,
+          "spreadRecorded": 9130,
+          "spreadAboveHalfAtr": 0
+        },
+        "2023": {
+          "bars": 11781,
+          "adxBand": {
+            "strong": 5379,
+            "developing": 2489,
+            "range-or-weak": 3913
+          },
+          "volatilityRankAvailable": 11781,
+          "clockUncertain": 0,
+          "tickVolumeRecorded": 11781,
+          "spreadRecorded": 11490,
+          "spreadAboveHalfAtr": 0
+        },
+        "2024": {
+          "bars": 4269,
+          "adxBand": {
+            "range-or-weak": 1571,
+            "developing": 828,
+            "strong": 1870
+          },
+          "volatilityRankAvailable": 4269,
+          "clockUncertain": 0,
+          "tickVolumeRecorded": 4269,
+          "spreadRecorded": 4261,
+          "spreadAboveHalfAtr": 0
+        }
+      },
+      "sessionMixH1AndBelow": {
+        "london": 10256,
+        "london+newYork": 12461,
+        "newYork": 14698,
+        "off-hours": 5046,
+        "asia": 22676,
+        "asia+london": 4848
+      },
+      "spreadCensus": {
+        "byYear": {
+          "2018": {
+            "bars": 6766,
+            "recorded": 6766,
+            "recordedShare": 1,
+            "median": 0.18
+          },
+          "2019": {
+            "bars": 11739,
+            "recorded": 11733,
+            "recordedShare": 0.9995,
+            "median": 0.18
+          },
+          "2020": {
+            "bars": 11808,
+            "recorded": 11791,
+            "recordedShare": 0.9986,
+            "median": 0.05
+          },
+          "2021": {
+            "bars": 11795,
+            "recorded": 9862,
+            "recordedShare": 0.8361,
+            "median": 0.05
+          },
+          "2022": {
+            "bars": 11827,
+            "recorded": 9130,
+            "recordedShare": 0.772,
+            "median": 0.05
+          },
+          "2023": {
+            "bars": 11781,
+            "recorded": 11490,
+            "recordedShare": 0.9753,
+            "median": 0.06
+          },
+          "2024": {
+            "bars": 4269,
+            "recorded": 4261,
+            "recordedShare": 0.9981,
+            "median": 0.09
+          }
+        },
+        "byUtcHour": {
+          "10": {
+            "recorded": 2809,
+            "median": 0.07
+          },
+          "11": {
+            "recorded": 2809,
+            "median": 0.07
+          },
+          "12": {
+            "recorded": 2802,
+            "median": 0.06
+          },
+          "13": {
+            "recorded": 2797,
+            "median": 0.06
+          },
+          "14": {
+            "recorded": 2795,
+            "median": 0.06
+          },
+          "15": {
+            "recorded": 2811,
+            "median": 0.06
+          },
+          "16": {
+            "recorded": 2829,
+            "median": 0.07
+          },
+          "17": {
+            "recorded": 2815,
+            "median": 0.07
+          },
+          "18": {
+            "recorded": 2801,
+            "median": 0.07
+          },
+          "19": {
+            "recorded": 2750,
+            "median": 0.07
+          },
+          "20": {
+            "recorded": 2745,
+            "median": 0.08
+          },
+          "21": {
+            "recorded": 980,
+            "median": 0.08
+          },
+          "22": {
+            "recorded": 1886,
+            "median": 0.12
+          },
+          "23": {
+            "recorded": 2915,
+            "median": 0.1
+          },
+          "00": {
+            "recorded": 2900,
+            "median": 0.08
+          },
+          "01": {
+            "recorded": 2865,
+            "median": 0.07
+          },
+          "02": {
+            "recorded": 2852,
+            "median": 0.07
+          },
+          "03": {
+            "recorded": 2870,
+            "median": 0.07
+          },
+          "04": {
+            "recorded": 2875,
+            "median": 0.06
+          },
+          "05": {
+            "recorded": 2867,
+            "median": 0.07
+          },
+          "06": {
+            "recorded": 2827,
+            "median": 0.07
+          },
+          "07": {
+            "recorded": 2811,
+            "median": 0.06
+          },
+          "08": {
+            "recorded": 2806,
+            "median": 0.06
+          },
+          "09": {
+            "recorded": 2816,
+            "median": 0.07
+          }
+        }
+      },
+      "clockUncertainBars": 1990,
+      "exampleAtLastDevelopmentBar": {
+        "technical": {
+          "module": "technical",
+          "asOfUtc": "2024-05-10T21:00:00.000Z",
+          "status": "ok",
+          "facts": {
+            "tf": "30m",
+            "barOpenUtc": "2024-05-10T20:30:00.000Z",
+            "barCloseUtc": "2024-05-10T21:00:00.000Z",
+            "close": 2360.47,
+            "ema20": 2364.8771,
+            "ema50": 2357.61423,
+            "ema20MinusEma50InAtr": 1.5602,
+            "closeMinusEma50InAtr": 0.6135,
+            "rsi14": 43.4597,
+            "macdLine": 0.89454,
+            "macdHist": -1.324685,
+            "stochK14": 23.6196,
+            "roc10Pct": -0.1844,
+            "bollPctB": 0.0978,
+            "bollBandwidth": 0.005877,
+            "adx14": 33.8924,
+            "plusDi14": 18.8475,
+            "minusDi14": 21.3766,
+            "atr14": 4.654987,
+            "atrPctOfClose": 0.197206,
+            "trailingReturnPct": {
+              "bars1": -0.1328,
+              "bars5": -0.3689,
+              "bars20": -0.6013
+            },
+            "structure": {
+              "highs": "LH",
+              "lows": "LL",
+              "lastConfirmedHighUtc": "2024-05-10T18:00:00.000Z",
+              "lastConfirmedLowUtc": "2024-05-10T15:00:00.000Z"
+            },
+            "holesInLast50Bars": 1
+          },
+          "missing": [],
+          "caveats": [
+            "bid-side OHLC from a MetaQuotes demo feed; bar times converted from the broker server clock",
+            "formula values only: no reading of them is a forecast"
+          ],
+          "conventions": [
+            {
+              "name": "EMA 20/50 order and distance in ATR",
+              "source": "Moving Averages; Murphy ch. 9, pdf pp. 188-201 (lengths are Murphy's/engine's, no evidence for them)",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            },
+            {
+              "name": "RSI(14), stochastic %K(14), ROC(10), MACD(12,26,9)",
+              "source": "Oscillators; Murphy ch. 10, pdf pp. 214-239 (formulas); extremes and divergence are predictive claims and are NOT used",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            },
+            {
+              "name": "Bollinger(20, 2): %b and bandwidth",
+              "source": "Moving Averages; Murphy ch. 9, pdf p. 199 (the '95% inside 2 sd' holds only for normal data; Aronson ch. 6 pp. 302-306: returns are heavier-tailed)",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            },
+            {
+              "name": "Swing structure HH/LH/HL/LL from confirmed 2-bar pivots",
+              "source": "Trend and Market Structure; Murphy ch. 4, pdf pp. 62-67; Aronson ch. 1 p. 16 (a trend is objective only once programmed; random series produce the same look, ch. 2 pp. 83-86)",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "descriptive label only"
+            },
+            {
+              "name": "ADX(14), +DI, -DI, ATR(14)",
+              "source": "Wilder's definitions as restated in docs/STRATEGY_RULES.md (Lien ch. 8, Table 8.2); the vault's Lien notes cover ch. 8 pp. 91-100 only",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            }
+          ]
+        },
+        "regime": {
+          "module": "regime",
+          "asOfUtc": "2024-05-10T21:00:00.000Z",
+          "status": "partial",
+          "facts": {
+            "tf": "30m",
+            "trend": {
+              "adx14": 33.8924,
+              "band": "strong",
+              "diDirection": "-DI above +DI"
+            },
+            "volatilityPercentile": {
+              "value": 61.8,
+              "window": 500,
+              "values": 500
+            },
+            "session": {
+              "names": [
+                "newYork"
+              ],
+              "londonLocalHour": 21,
+              "newYorkLocalHour": 16,
+              "usDst": true,
+              "euDst": true
+            },
+            "spread": {
+              "recorded": true,
+              "value": 0.13,
+              "toAtr": 0.0279,
+              "aboveHalfAtr": false
+            },
+            "news": {
+              "status": "unknown",
+              "reason": "no historical event calendar exists in the development data"
+            },
+            "clock": {
+              "uncertainByUpTo1Hour": false,
+              "reason": null
+            }
+          },
+          "missing": [
+            "news regime: no historical event calendar in the development data (unknown, not calm)"
+          ],
+          "caveats": [
+            "descriptive labels only; no label is tested against later prices",
+            "session labels use the bar's open time; D1/H4/W1 bars span sessions and carry none"
+          ],
+          "conventions": [
+            {
+              "name": "ADX bands: below 20 range/weak, 20-25 developing, 25 and above strong",
+              "source": "docs/STRATEGY_RULES.md 'Trend vs range filter' (Lien ch. 8, Table 8.2; the vault's Lien notes cover ch. 8 pp. 91-100 only). Murphy ch. 9 and Wilder disagree on how often markets trend (a third to a half; about 30%): Moving Averages, Trend and Market Structure",
+              "tag": "Opinion · predictive claim",
+              "evidence": "none in the source",
+              "use": "descriptive label only"
+            },
+            {
+              "name": "Volatility percentile of ATR% (trailing 500 bars)",
+              "source": "engine-defined descriptive statistic; the vault's Volatility note (Harris ch. 20, cut off at 20.1.3) records no volatility measure",
+              "tag": "Interpretation",
+              "evidence": "none in the source",
+              "use": "descriptive label only"
+            },
+            {
+              "name": "Sessions in each centre's own local time (Tokyo 09-18 JST, London 08-17, New York 08-17)",
+              "source": "Market Sessions and Trading Hours; Lien ch. 1 and 5 give sessions in New York time and do not discuss daylight saving; the per-centre local times and their DST are this engine's restatement (Interpretation). Lien's data are FX, not gold",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "descriptive label only"
+            },
+            {
+              "name": "Spread above 0.5 ATR",
+              "source": "docs/STRATEGY_RULES.md 'Costs and liquidity' (Harris on spreads as the price of immediacy); a restated live-engine constant",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "restated live-engine constant"
+            }
+          ]
+        },
+        "volume": {
+          "module": "volume",
+          "asOfUtc": "2024-05-10T21:00:00.000Z",
+          "status": "partial",
+          "facts": {
+            "tf": "30m",
+            "kind": "broker tick count (MetaQuotes demo server); not traded volume",
+            "tickVolume": 616,
+            "tickVolumeRecorded": true,
+            "relativeToPrev20": 0.3359,
+            "upVolumeShare20": 0.2986,
+            "signedTickSum20": -8622,
+            "corrAbsChangeTickVolume100": {
+              "value": 0.5929,
+              "n": 100
+            }
+          },
+          "missing": [
+            "traded volume, order-flow volume and volume profile: not in the data"
+          ],
+          "caveats": [
+            "a demo server's tick count depends on that server's quote stream; it says nothing about market-wide participation",
+            "the up-volume share and signed sum are arithmetic, not a confirmation or divergence reading"
+          ],
+          "conventions": [
+            {
+              "name": "Tick volume relative to the previous 20 bars; up-volume share and signed sum over 20 bars",
+              "source": "Volume and Open Interest; Murphy ch. 7, pdf pp. 154-163 (OBV listed with its own flaws: a tiny up-close counts as a full up-day); Harris ch. 8 pdf p. 39 and ch. 20 pdf p. 78 (cautions)",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            },
+            {
+              "name": "Correlation of |close change| with tick volume over 100 bars",
+              "source": "Volume and Open Interest; Harris ch. 20, pdf p. 78: volume and volatility are 'often correlated' but 'the relation ... is not simple'",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            }
+          ]
+        },
+        "microstructure": {
+          "module": "microstructure",
+          "asOfUtc": "2024-05-10T21:00:00.000Z",
+          "status": "partial",
+          "facts": {
+            "tf": "30m",
+            "spreadRecorded": true,
+            "spread": 0.13,
+            "spreadToAtr": 0.0279,
+            "recordedShareTrailing": {
+              "value": 1,
+              "window": 500
+            },
+            "spreadToTrailingMedian": 2.6
+          },
+          "missing": [
+            "ticks, depth, fills, slippage and realised spread: not in the development data"
+          ],
+          "caveats": [
+            "a per-bar quoted spread from a demo server: not a cost series, not a realised spread, and not representative of a retail account"
+          ],
+          "conventions": [
+            {
+              "name": "Quoted spread as a level, as a share of ATR, and against its trailing median",
+              "source": "Bid-Ask Spread; Harris ch. 4 pdf p. 28 (definition), ch. 14 pdf p. 59 (spread as the price of immediacy; adverse selection, volatility and activity as determinants), ch. 13 pdf p. 58 (quoted vs realised); Transaction Costs. The vault: any XAUUSD spread numbers must come from elsewhere",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "descriptive label only"
+            }
+          ]
+        }
+      }
+    },
+    "H1": {
+      "tf": "1H",
+      "developmentBars": 84979,
+      "droppedAfterCut": 15021,
+      "firstBarUtc": "2009-11-02T09:00:00.000Z",
+      "lastBarCloseUtc": "2024-05-10T21:00:00.000Z",
+      "byYear": {
+        "2009": {
+          "bars": 939,
+          "adxBand": {
+            "not-computable": 27,
+            "strong": 508,
+            "developing": 203,
+            "range-or-weak": 201
+          },
+          "volatilityRankAvailable": 826,
+          "clockUncertain": 0,
+          "tickVolumeRecorded": 939,
+          "spreadRecorded": 0,
+          "spreadAboveHalfAtr": 0
+        },
+        "2010": {
+          "bars": 5634,
+          "adxBand": {
+            "strong": 2804,
+            "developing": 1182,
+            "range-or-weak": 1648
+          },
+          "volatilityRankAvailable": 5634,
+          "clockUncertain": 333,
+          "tickVolumeRecorded": 5634,
+          "spreadRecorded": 838,
+          "spreadAboveHalfAtr": 0
+        },
+        "2011": {
+          "bars": 5726,
+          "adxBand": {
+            "strong": 2799,
+            "developing": 1162,
+            "range-or-weak": 1765
+          },
+          "volatilityRankAvailable": 5726,
+          "clockUncertain": 331,
+          "tickVolumeRecorded": 5726,
+          "spreadRecorded": 5081,
+          "spreadAboveHalfAtr": 0
+        },
+        "2012": {
+          "bars": 5847,
+          "adxBand": {
+            "developing": 1272,
+            "strong": 2754,
+            "range-or-weak": 1821
+          },
+          "volatilityRankAvailable": 5847,
+          "clockUncertain": 322,
+          "tickVolumeRecorded": 5847,
+          "spreadRecorded": 5464,
+          "spreadAboveHalfAtr": 1
+        },
+        "2013": {
+          "bars": 5874,
+          "adxBand": {
+            "strong": 3116,
+            "developing": 1151,
+            "range-or-weak": 1607
+          },
+          "volatilityRankAvailable": 5874,
+          "clockUncertain": 431,
+          "tickVolumeRecorded": 5874,
+          "spreadRecorded": 5859,
+          "spreadAboveHalfAtr": 1
+        },
+        "2014": {
+          "bars": 5872,
+          "adxBand": {
+            "strong": 3072,
+            "developing": 973,
+            "range-or-weak": 1827
+          },
+          "volatilityRankAvailable": 5872,
+          "clockUncertain": 452,
+          "tickVolumeRecorded": 5872,
+          "spreadRecorded": 5743,
+          "spreadAboveHalfAtr": 9
+        },
+        "2015": {
+          "bars": 5843,
+          "adxBand": {
+            "developing": 1196,
+            "strong": 2982,
+            "range-or-weak": 1665
+          },
+          "volatilityRankAvailable": 5843,
+          "clockUncertain": 436,
+          "tickVolumeRecorded": 5843,
+          "spreadRecorded": 5838,
+          "spreadAboveHalfAtr": 3
+        },
+        "2016": {
+          "bars": 5889,
+          "adxBand": {
+            "strong": 2986,
+            "developing": 1119,
+            "range-or-weak": 1784
+          },
+          "volatilityRankAvailable": 5889,
+          "clockUncertain": 308,
+          "tickVolumeRecorded": 5889,
+          "spreadRecorded": 5858,
+          "spreadAboveHalfAtr": 0
+        },
+        "2017": {
+          "bars": 5861,
+          "adxBand": {
+            "strong": 3334,
+            "developing": 1103,
+            "range-or-weak": 1424
+          },
+          "volatilityRankAvailable": 5861,
+          "clockUncertain": 330,
+          "tickVolumeRecorded": 5861,
+          "spreadRecorded": 5859,
+          "spreadAboveHalfAtr": 0
+        },
+        "2018": {
+          "bars": 5873,
+          "adxBand": {
+            "strong": 2861,
+            "developing": 1075,
+            "range-or-weak": 1937
+          },
+          "volatilityRankAvailable": 5873,
+          "clockUncertain": 330,
+          "tickVolumeRecorded": 5873,
+          "spreadRecorded": 5869,
+          "spreadAboveHalfAtr": 0
+        },
+        "2019": {
+          "bars": 5871,
+          "adxBand": {
+            "range-or-weak": 2145,
+            "developing": 1099,
+            "strong": 2627
+          },
+          "volatilityRankAvailable": 5871,
+          "clockUncertain": 440,
+          "tickVolumeRecorded": 5871,
+          "spreadRecorded": 5866,
+          "spreadAboveHalfAtr": 0
+        },
+        "2020": {
+          "bars": 5904,
+          "adxBand": {
+            "strong": 2990,
+            "developing": 1184,
+            "range-or-weak": 1730
+          },
+          "volatilityRankAvailable": 5904,
+          "clockUncertain": 445,
+          "tickVolumeRecorded": 5904,
+          "spreadRecorded": 5894,
+          "spreadAboveHalfAtr": 0
+        },
+        "2021": {
+          "bars": 5900,
+          "adxBand": {
+            "strong": 2789,
+            "developing": 1184,
+            "range-or-weak": 1927
+          },
+          "volatilityRankAvailable": 5900,
+          "clockUncertain": 0,
+          "tickVolumeRecorded": 5900,
+          "spreadRecorded": 4810,
+          "spreadAboveHalfAtr": 0
+        },
+        "2022": {
+          "bars": 5917,
+          "adxBand": {
+            "strong": 2977,
+            "developing": 1271,
+            "range-or-weak": 1669
+          },
+          "volatilityRankAvailable": 5917,
+          "clockUncertain": 0,
+          "tickVolumeRecorded": 5917,
+          "spreadRecorded": 4376,
+          "spreadAboveHalfAtr": 0
+        },
+        "2023": {
+          "bars": 5894,
+          "adxBand": {
+            "strong": 2858,
+            "developing": 1179,
+            "range-or-weak": 1857
+          },
+          "volatilityRankAvailable": 5894,
+          "clockUncertain": 0,
+          "tickVolumeRecorded": 5894,
+          "spreadRecorded": 5650,
+          "spreadAboveHalfAtr": 0
+        },
+        "2024": {
+          "bars": 2135,
+          "adxBand": {
+            "developing": 402,
+            "range-or-weak": 751,
+            "strong": 982
+          },
+          "volatilityRankAvailable": 2135,
+          "clockUncertain": 0,
+          "tickVolumeRecorded": 2135,
+          "spreadRecorded": 2127,
+          "spreadAboveHalfAtr": 0
+        }
+      },
+      "sessionMixH1AndBelow": {
+        "london": 12549,
+        "london+newYork": 15189,
+        "newYork": 17620,
+        "off-hours": 6083,
+        "asia": 27640,
+        "asia+london": 5898
+      },
+      "spreadCensus": {
+        "byYear": {
+          "2009": {
+            "bars": 939,
+            "recorded": 0,
+            "recordedShare": 0,
+            "median": null
+          },
+          "2010": {
+            "bars": 5634,
+            "recorded": 838,
+            "recordedShare": 0.1487,
+            "median": 0.5
+          },
+          "2011": {
+            "bars": 5726,
+            "recorded": 5081,
+            "recordedShare": 0.8874,
+            "median": 0.58
+          },
+          "2012": {
+            "bars": 5847,
+            "recorded": 5464,
+            "recordedShare": 0.9345,
+            "median": 0.4
+          },
+          "2013": {
+            "bars": 5874,
+            "recorded": 5859,
+            "recordedShare": 0.9974,
+            "median": 0.29
+          },
+          "2014": {
+            "bars": 5872,
+            "recorded": 5743,
+            "recordedShare": 0.978,
+            "median": 0.38
+          },
+          "2015": {
+            "bars": 5843,
+            "recorded": 5838,
+            "recordedShare": 0.9991,
+            "median": 0.35
+          },
+          "2016": {
+            "bars": 5889,
+            "recorded": 5858,
+            "recordedShare": 0.9947,
+            "median": 0.24
+          },
+          "2017": {
+            "bars": 5861,
+            "recorded": 5859,
+            "recordedShare": 0.9997,
+            "median": 0.24
+          },
+          "2018": {
+            "bars": 5873,
+            "recorded": 5869,
+            "recordedShare": 0.9993,
+            "median": 0.15
+          },
+          "2019": {
+            "bars": 5871,
+            "recorded": 5866,
+            "recordedShare": 0.9991,
+            "median": 0.16
+          },
+          "2020": {
+            "bars": 5904,
+            "recorded": 5894,
+            "recordedShare": 0.9983,
+            "median": 0.05
+          },
+          "2021": {
+            "bars": 5900,
+            "recorded": 4810,
+            "recordedShare": 0.8153,
+            "median": 0.05
+          },
+          "2022": {
+            "bars": 5917,
+            "recorded": 4376,
+            "recordedShare": 0.7396,
+            "median": 0.05
+          },
+          "2023": {
+            "bars": 5894,
+            "recorded": 5650,
+            "recordedShare": 0.9586,
+            "median": 0.06
+          },
+          "2024": {
+            "bars": 2135,
+            "recorded": 2127,
+            "recordedShare": 0.9963,
+            "median": 0.05
+          }
+        },
+        "byUtcHour": {
+          "10": {
+            "recorded": 3280,
+            "median": 0.24
+          },
+          "11": {
+            "recorded": 3279,
+            "median": 0.24
+          },
+          "12": {
+            "recorded": 3279,
+            "median": 0.24
+          },
+          "13": {
+            "recorded": 3280,
+            "median": 0.24
+          },
+          "14": {
+            "recorded": 3271,
+            "median": 0.24
+          },
+          "15": {
+            "recorded": 3282,
+            "median": 0.24
+          },
+          "16": {
+            "recorded": 3293,
+            "median": 0.24
+          },
+          "17": {
+            "recorded": 3275,
+            "median": 0.24
+          },
+          "18": {
+            "recorded": 3244,
+            "median": 0.24
+          },
+          "19": {
+            "recorded": 3192,
+            "median": 0.24
+          },
+          "20": {
+            "recorded": 3067,
+            "median": 0.24
+          },
+          "21": {
+            "recorded": 1067,
+            "median": 0.23
+          },
+          "22": {
+            "recorded": 2127,
+            "median": 0.24
+          },
+          "23": {
+            "recorded": 3294,
+            "median": 0.24
+          },
+          "00": {
+            "recorded": 3308,
+            "median": 0.24
+          },
+          "01": {
+            "recorded": 3292,
+            "median": 0.24
+          },
+          "02": {
+            "recorded": 3287,
+            "median": 0.24
+          },
+          "03": {
+            "recorded": 3283,
+            "median": 0.24
+          },
+          "04": {
+            "recorded": 3290,
+            "median": 0.24
+          },
+          "05": {
+            "recorded": 3302,
+            "median": 0.24
+          },
+          "06": {
+            "recorded": 3287,
+            "median": 0.24
+          },
+          "07": {
+            "recorded": 3286,
+            "median": 0.24
+          },
+          "08": {
+            "recorded": 3280,
+            "median": 0.24
+          },
+          "09": {
+            "recorded": 3287,
+            "median": 0.24
+          }
+        }
+      },
+      "clockUncertainBars": 4158,
+      "exampleAtLastDevelopmentBar": {
+        "technical": {
+          "module": "technical",
+          "asOfUtc": "2024-05-10T21:00:00.000Z",
+          "status": "ok",
+          "facts": {
+            "tf": "1H",
+            "barOpenUtc": "2024-05-10T20:00:00.000Z",
+            "barCloseUtc": "2024-05-10T21:00:00.000Z",
+            "close": 2360.47,
+            "ema20": 2360.525531,
+            "ema50": 2345.681825,
+            "ema20MinusEma50InAtr": 2.1634,
+            "closeMinusEma50InAtr": 2.1553,
+            "rsi14": 54.5785,
+            "macdLine": 7.11727,
+            "macdHist": -2.132288,
+            "stochK14": 17.7419,
+            "roc10Pct": -0.6013,
+            "bollPctB": 0.389,
+            "bollBandwidth": 0.012354,
+            "adx14": 44.0731,
+            "plusDi14": 22.7545,
+            "minusDi14": 17.8707,
+            "atr14": 6.861185,
+            "atrPctOfClose": 0.29067,
+            "trailingReturnPct": {
+              "bars1": -0.1197,
+              "bars5": -0.1844,
+              "bars20": 0.5495
+            },
+            "structure": {
+              "highs": "LH",
+              "lows": "HL",
+              "lastConfirmedHighUtc": "2024-05-10T18:00:00.000Z",
+              "lastConfirmedLowUtc": "2024-05-10T15:00:00.000Z"
+            },
+            "holesInLast50Bars": 2
+          },
+          "missing": [],
+          "caveats": [
+            "bid-side OHLC from a MetaQuotes demo feed; bar times converted from the broker server clock",
+            "formula values only: no reading of them is a forecast"
+          ],
+          "conventions": [
+            {
+              "name": "EMA 20/50 order and distance in ATR",
+              "source": "Moving Averages; Murphy ch. 9, pdf pp. 188-201 (lengths are Murphy's/engine's, no evidence for them)",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            },
+            {
+              "name": "RSI(14), stochastic %K(14), ROC(10), MACD(12,26,9)",
+              "source": "Oscillators; Murphy ch. 10, pdf pp. 214-239 (formulas); extremes and divergence are predictive claims and are NOT used",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            },
+            {
+              "name": "Bollinger(20, 2): %b and bandwidth",
+              "source": "Moving Averages; Murphy ch. 9, pdf p. 199 (the '95% inside 2 sd' holds only for normal data; Aronson ch. 6 pp. 302-306: returns are heavier-tailed)",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            },
+            {
+              "name": "Swing structure HH/LH/HL/LL from confirmed 2-bar pivots",
+              "source": "Trend and Market Structure; Murphy ch. 4, pdf pp. 62-67; Aronson ch. 1 p. 16 (a trend is objective only once programmed; random series produce the same look, ch. 2 pp. 83-86)",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "descriptive label only"
+            },
+            {
+              "name": "ADX(14), +DI, -DI, ATR(14)",
+              "source": "Wilder's definitions as restated in docs/STRATEGY_RULES.md (Lien ch. 8, Table 8.2); the vault's Lien notes cover ch. 8 pp. 91-100 only",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            }
+          ]
+        },
+        "regime": {
+          "module": "regime",
+          "asOfUtc": "2024-05-10T21:00:00.000Z",
+          "status": "partial",
+          "facts": {
+            "tf": "1H",
+            "trend": {
+              "adx14": 44.0731,
+              "band": "strong",
+              "diDirection": "+DI above -DI"
+            },
+            "volatilityPercentile": {
+              "value": 36.4,
+              "window": 500,
+              "values": 500
+            },
+            "session": {
+              "names": [
+                "newYork"
+              ],
+              "londonLocalHour": 21,
+              "newYorkLocalHour": 16,
+              "usDst": true,
+              "euDst": true
+            },
+            "spread": {
+              "recorded": true,
+              "value": 0.13,
+              "toAtr": 0.0189,
+              "aboveHalfAtr": false
+            },
+            "news": {
+              "status": "unknown",
+              "reason": "no historical event calendar exists in the development data"
+            },
+            "clock": {
+              "uncertainByUpTo1Hour": false,
+              "reason": null
+            }
+          },
+          "missing": [
+            "news regime: no historical event calendar in the development data (unknown, not calm)"
+          ],
+          "caveats": [
+            "descriptive labels only; no label is tested against later prices",
+            "session labels use the bar's open time; D1/H4/W1 bars span sessions and carry none"
+          ],
+          "conventions": [
+            {
+              "name": "ADX bands: below 20 range/weak, 20-25 developing, 25 and above strong",
+              "source": "docs/STRATEGY_RULES.md 'Trend vs range filter' (Lien ch. 8, Table 8.2; the vault's Lien notes cover ch. 8 pp. 91-100 only). Murphy ch. 9 and Wilder disagree on how often markets trend (a third to a half; about 30%): Moving Averages, Trend and Market Structure",
+              "tag": "Opinion · predictive claim",
+              "evidence": "none in the source",
+              "use": "descriptive label only"
+            },
+            {
+              "name": "Volatility percentile of ATR% (trailing 500 bars)",
+              "source": "engine-defined descriptive statistic; the vault's Volatility note (Harris ch. 20, cut off at 20.1.3) records no volatility measure",
+              "tag": "Interpretation",
+              "evidence": "none in the source",
+              "use": "descriptive label only"
+            },
+            {
+              "name": "Sessions in each centre's own local time (Tokyo 09-18 JST, London 08-17, New York 08-17)",
+              "source": "Market Sessions and Trading Hours; Lien ch. 1 and 5 give sessions in New York time and do not discuss daylight saving; the per-centre local times and their DST are this engine's restatement (Interpretation). Lien's data are FX, not gold",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "descriptive label only"
+            },
+            {
+              "name": "Spread above 0.5 ATR",
+              "source": "docs/STRATEGY_RULES.md 'Costs and liquidity' (Harris on spreads as the price of immediacy); a restated live-engine constant",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "restated live-engine constant"
+            }
+          ]
+        },
+        "volume": {
+          "module": "volume",
+          "asOfUtc": "2024-05-10T21:00:00.000Z",
+          "status": "partial",
+          "facts": {
+            "tf": "1H",
+            "kind": "broker tick count (MetaQuotes demo server); not traded volume",
+            "tickVolume": 1078,
+            "tickVolumeRecorded": true,
+            "relativeToPrev20": 0.3098,
+            "upVolumeShare20": 0.6187,
+            "signedTickSum20": 16316,
+            "corrAbsChangeTickVolume100": {
+              "value": 0.5256,
+              "n": 100
+            }
+          },
+          "missing": [
+            "traded volume, order-flow volume and volume profile: not in the data"
+          ],
+          "caveats": [
+            "a demo server's tick count depends on that server's quote stream; it says nothing about market-wide participation",
+            "the up-volume share and signed sum are arithmetic, not a confirmation or divergence reading"
+          ],
+          "conventions": [
+            {
+              "name": "Tick volume relative to the previous 20 bars; up-volume share and signed sum over 20 bars",
+              "source": "Volume and Open Interest; Murphy ch. 7, pdf pp. 154-163 (OBV listed with its own flaws: a tiny up-close counts as a full up-day); Harris ch. 8 pdf p. 39 and ch. 20 pdf p. 78 (cautions)",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            },
+            {
+              "name": "Correlation of |close change| with tick volume over 100 bars",
+              "source": "Volume and Open Interest; Harris ch. 20, pdf p. 78: volume and volatility are 'often correlated' but 'the relation ... is not simple'",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            }
+          ]
+        },
+        "microstructure": {
+          "module": "microstructure",
+          "asOfUtc": "2024-05-10T21:00:00.000Z",
+          "status": "partial",
+          "facts": {
+            "tf": "1H",
+            "spreadRecorded": true,
+            "spread": 0.13,
+            "spreadToAtr": 0.0189,
+            "recordedShareTrailing": {
+              "value": 0.998,
+              "window": 500
+            },
+            "spreadToTrailingMedian": 2.6
+          },
+          "missing": [
+            "ticks, depth, fills, slippage and realised spread: not in the development data"
+          ],
+          "caveats": [
+            "a per-bar quoted spread from a demo server: not a cost series, not a realised spread, and not representative of a retail account"
+          ],
+          "conventions": [
+            {
+              "name": "Quoted spread as a level, as a share of ATR, and against its trailing median",
+              "source": "Bid-Ask Spread; Harris ch. 4 pdf p. 28 (definition), ch. 14 pdf p. 59 (spread as the price of immediacy; adverse selection, volatility and activity as determinants), ch. 13 pdf p. 58 (quoted vs realised); Transaction Costs. The vault: any XAUUSD spread numbers must come from elsewhere",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "descriptive label only"
+            }
+          ]
+        }
+      }
+    },
+    "H4": {
+      "tf": "4H",
+      "developmentBars": 30471,
+      "droppedAfterCut": 3979,
+      "firstBarUtc": "2004-06-11T01:00:00.000Z",
+      "lastBarCloseUtc": "2024-05-10T21:00:00.000Z",
+      "byYear": {
+        "2004": {
+          "bars": 816,
+          "adxBand": {
+            "not-computable": 27,
+            "developing": 185,
+            "range-or-weak": 272,
+            "strong": 332
+          },
+          "volatilityRankAvailable": 703,
+          "clockUncertain": 29,
+          "tickVolumeRecorded": 816,
+          "spreadRecorded": 0,
+          "spreadAboveHalfAtr": 0
+        },
+        "2005": {
+          "bars": 1476,
+          "adxBand": {
+            "strong": 894,
+            "developing": 369,
+            "range-or-weak": 213
+          },
+          "volatilityRankAvailable": 1476,
+          "clockUncertain": 83,
+          "tickVolumeRecorded": 1476,
+          "spreadRecorded": 0,
+          "spreadAboveHalfAtr": 0
+        },
+        "2006": {
+          "bars": 1469,
+          "adxBand": {
+            "range-or-weak": 367,
+            "developing": 370,
+            "strong": 732
+          },
+          "volatilityRankAvailable": 1469,
+          "clockUncertain": 90,
+          "tickVolumeRecorded": 1469,
+          "spreadRecorded": 0,
+          "spreadAboveHalfAtr": 0
+        },
+        "2007": {
+          "bars": 1535,
+          "adxBand": {
+            "strong": 957,
+            "developing": 283,
+            "range-or-weak": 295
+          },
+          "volatilityRankAvailable": 1535,
+          "clockUncertain": 90,
+          "tickVolumeRecorded": 1535,
+          "spreadRecorded": 0,
+          "spreadAboveHalfAtr": 0
+        },
+        "2008": {
+          "bars": 1540,
+          "adxBand": {
+            "strong": 930,
+            "developing": 268,
+            "range-or-weak": 342
+          },
+          "volatilityRankAvailable": 1540,
+          "clockUncertain": 119,
+          "tickVolumeRecorded": 1540,
+          "spreadRecorded": 0,
+          "spreadAboveHalfAtr": 0
+        },
+        "2009": {
+          "bars": 1538,
+          "adxBand": {
+            "range-or-weak": 284,
+            "developing": 310,
+            "strong": 944
+          },
+          "volatilityRankAvailable": 1538,
+          "clockUncertain": 120,
+          "tickVolumeRecorded": 1538,
+          "spreadRecorded": 0,
+          "spreadAboveHalfAtr": 0
+        },
+        "2010": {
+          "bars": 1528,
+          "adxBand": {
+            "developing": 339,
+            "range-or-weak": 341,
+            "strong": 848
+          },
+          "volatilityRankAvailable": 1528,
+          "clockUncertain": 90,
+          "tickVolumeRecorded": 1528,
+          "spreadRecorded": 219,
+          "spreadAboveHalfAtr": 0
+        },
+        "2011": {
+          "bars": 1525,
+          "adxBand": {
+            "strong": 813,
+            "developing": 323,
+            "range-or-weak": 389
+          },
+          "volatilityRankAvailable": 1525,
+          "clockUncertain": 90,
+          "tickVolumeRecorded": 1525,
+          "spreadRecorded": 1346,
+          "spreadAboveHalfAtr": 0
+        },
+        "2012": {
+          "bars": 1537,
+          "adxBand": {
+            "strong": 844,
+            "developing": 334,
+            "range-or-weak": 359
+          },
+          "volatilityRankAvailable": 1537,
+          "clockUncertain": 90,
+          "tickVolumeRecorded": 1537,
+          "spreadRecorded": 1426,
+          "spreadAboveHalfAtr": 0
+        },
+        "2013": {
+          "bars": 1544,
+          "adxBand": {
+            "range-or-weak": 383,
+            "developing": 325,
+            "strong": 836
+          },
+          "volatilityRankAvailable": 1544,
+          "clockUncertain": 114,
+          "tickVolumeRecorded": 1544,
+          "spreadRecorded": 1534,
+          "spreadAboveHalfAtr": 0
+        },
+        "2014": {
+          "bars": 1539,
+          "adxBand": {
+            "developing": 352,
+            "range-or-weak": 422,
+            "strong": 765
+          },
+          "volatilityRankAvailable": 1539,
+          "clockUncertain": 120,
+          "tickVolumeRecorded": 1539,
+          "spreadRecorded": 1498,
+          "spreadAboveHalfAtr": 2
+        },
+        "2015": {
+          "bars": 1532,
+          "adxBand": {
+            "range-or-weak": 491,
+            "developing": 258,
+            "strong": 783
+          },
+          "volatilityRankAvailable": 1532,
+          "clockUncertain": 119,
+          "tickVolumeRecorded": 1532,
+          "spreadRecorded": 1528,
+          "spreadAboveHalfAtr": 0
+        },
+        "2016": {
+          "bars": 1542,
+          "adxBand": {
+            "developing": 333,
+            "strong": 881,
+            "range-or-weak": 328
+          },
+          "volatilityRankAvailable": 1542,
+          "clockUncertain": 84,
+          "tickVolumeRecorded": 1542,
+          "spreadRecorded": 1528,
+          "spreadAboveHalfAtr": 0
+        },
+        "2017": {
+          "bars": 1534,
+          "adxBand": {
+            "strong": 929,
+            "developing": 264,
+            "range-or-weak": 341
+          },
+          "volatilityRankAvailable": 1534,
+          "clockUncertain": 90,
+          "tickVolumeRecorded": 1534,
+          "spreadRecorded": 1533,
+          "spreadAboveHalfAtr": 0
+        },
+        "2018": {
+          "bars": 1539,
+          "adxBand": {
+            "strong": 707,
+            "developing": 278,
+            "range-or-weak": 554
+          },
+          "volatilityRankAvailable": 1539,
+          "clockUncertain": 90,
+          "tickVolumeRecorded": 1539,
+          "spreadRecorded": 1536,
+          "spreadAboveHalfAtr": 0
+        },
+        "2019": {
+          "bars": 1540,
+          "adxBand": {
+            "strong": 671,
+            "developing": 304,
+            "range-or-weak": 565
+          },
+          "volatilityRankAvailable": 1540,
+          "clockUncertain": 120,
+          "tickVolumeRecorded": 1540,
+          "spreadRecorded": 1538,
+          "spreadAboveHalfAtr": 0
+        },
+        "2020": {
+          "bars": 1547,
+          "adxBand": {
+            "strong": 737,
+            "developing": 357,
+            "range-or-weak": 453
+          },
+          "volatilityRankAvailable": 1547,
+          "clockUncertain": 120,
+          "tickVolumeRecorded": 1547,
+          "spreadRecorded": 1542,
+          "spreadAboveHalfAtr": 0
+        },
+        "2021": {
+          "bars": 1542,
+          "adxBand": {
+            "range-or-weak": 507,
+            "developing": 367,
+            "strong": 668
+          },
+          "volatilityRankAvailable": 1542,
+          "clockUncertain": 0,
+          "tickVolumeRecorded": 1542,
+          "spreadRecorded": 1213,
+          "spreadAboveHalfAtr": 0
+        },
+        "2022": {
+          "bars": 1548,
+          "adxBand": {
+            "range-or-weak": 447,
+            "developing": 412,
+            "strong": 689
+          },
+          "volatilityRankAvailable": 1548,
+          "clockUncertain": 0,
+          "tickVolumeRecorded": 1548,
+          "spreadRecorded": 999,
+          "spreadAboveHalfAtr": 0
+        },
+        "2023": {
+          "bars": 1542,
+          "adxBand": {
+            "strong": 768,
+            "developing": 349,
+            "range-or-weak": 425
+          },
+          "volatilityRankAvailable": 1542,
+          "clockUncertain": 0,
+          "tickVolumeRecorded": 1542,
+          "spreadRecorded": 1350,
+          "spreadAboveHalfAtr": 0
+        },
+        "2024": {
+          "bars": 558,
+          "adxBand": {
+            "developing": 120,
+            "range-or-weak": 239,
+            "strong": 199
+          },
+          "volatilityRankAvailable": 558,
+          "clockUncertain": 0,
+          "tickVolumeRecorded": 558,
+          "spreadRecorded": 550,
+          "spreadAboveHalfAtr": 0
+        }
+      },
+      "sessionMixH1AndBelow": null,
+      "spreadCensus": {
+        "byYear": {
+          "2004": {
+            "bars": 816,
+            "recorded": 0,
+            "recordedShare": 0,
+            "median": null
+          },
+          "2005": {
+            "bars": 1476,
+            "recorded": 0,
+            "recordedShare": 0,
+            "median": null
+          },
+          "2006": {
+            "bars": 1469,
+            "recorded": 0,
+            "recordedShare": 0,
+            "median": null
+          },
+          "2007": {
+            "bars": 1535,
+            "recorded": 0,
+            "recordedShare": 0,
+            "median": null
+          },
+          "2008": {
+            "bars": 1540,
+            "recorded": 0,
+            "recordedShare": 0,
+            "median": null
+          },
+          "2009": {
+            "bars": 1538,
+            "recorded": 0,
+            "recordedShare": 0,
+            "median": null
+          },
+          "2010": {
+            "bars": 1528,
+            "recorded": 219,
+            "recordedShare": 0.1433,
+            "median": 0.47
+          },
+          "2011": {
+            "bars": 1525,
+            "recorded": 1346,
+            "recordedShare": 0.8826,
+            "median": 0.5
+          },
+          "2012": {
+            "bars": 1537,
+            "recorded": 1426,
+            "recordedShare": 0.9278,
+            "median": 0.37
+          },
+          "2013": {
+            "bars": 1544,
+            "recorded": 1534,
+            "recordedShare": 0.9935,
+            "median": 0.25
+          },
+          "2014": {
+            "bars": 1539,
+            "recorded": 1498,
+            "recordedShare": 0.9734,
+            "median": 0.35
+          },
+          "2015": {
+            "bars": 1532,
+            "recorded": 1528,
+            "recordedShare": 0.9974,
+            "median": 0.32
+          },
+          "2016": {
+            "bars": 1542,
+            "recorded": 1528,
+            "recordedShare": 0.9909,
+            "median": 0.24
+          },
+          "2017": {
+            "bars": 1534,
+            "recorded": 1533,
+            "recordedShare": 0.9993,
+            "median": 0.24
+          },
+          "2018": {
+            "bars": 1539,
+            "recorded": 1536,
+            "recordedShare": 0.9981,
+            "median": 0.15
+          },
+          "2019": {
+            "bars": 1540,
+            "recorded": 1538,
+            "recordedShare": 0.9987,
+            "median": 0.15
+          },
+          "2020": {
+            "bars": 1547,
+            "recorded": 1542,
+            "recordedShare": 0.9968,
+            "median": 0.05
+          },
+          "2021": {
+            "bars": 1542,
+            "recorded": 1213,
+            "recordedShare": 0.7866,
+            "median": 0.05
+          },
+          "2022": {
+            "bars": 1548,
+            "recorded": 999,
+            "recordedShare": 0.6453,
+            "median": 0.05
+          },
+          "2023": {
+            "bars": 1542,
+            "recorded": 1350,
+            "recordedShare": 0.8755,
+            "median": 0.045
+          },
+          "2024": {
+            "bars": 558,
+            "recorded": 550,
+            "recordedShare": 0.9857,
+            "median": 0.05
+          }
+        },
+        "byUtcHour": {}
+      },
+      "clockUncertainBars": 1658,
+      "exampleAtLastDevelopmentBar": {
+        "technical": {
+          "module": "technical",
+          "asOfUtc": "2024-05-10T21:00:00.000Z",
+          "status": "ok",
+          "facts": {
+            "tf": "4H",
+            "barOpenUtc": "2024-05-10T17:00:00.000Z",
+            "barCloseUtc": "2024-05-10T21:00:00.000Z",
+            "close": 2360.47,
+            "ema20": 2338.069719,
+            "ema50": 2327.20997,
+            "ema20MinusEma50InAtr": 0.8222,
+            "closeMinusEma50InAtr": 2.5181,
+            "rsi14": 66.1233,
+            "macdLine": 13.396096,
+            "macdHist": 4.671562,
+            "stochK14": 75.0664,
+            "roc10Pct": 1.9866,
+            "bollPctB": 0.8416,
+            "bollBandwidth": 0.037744,
+            "adx14": 29.2454,
+            "plusDi14": 29.8629,
+            "minusDi14": 9.3043,
+            "atr14": 13.208378,
+            "atrPctOfClose": 0.559566,
+            "trailingReturnPct": {
+              "bars1": -0.3277,
+              "bars5": 0.5495,
+              "bars20": 1.9201
+            },
+            "structure": {
+              "highs": "HH",
+              "lows": "HL",
+              "lastConfirmedHighUtc": "2024-05-10T09:00:00.000Z",
+              "lastConfirmedLowUtc": "2024-05-09T09:00:00.000Z"
+            },
+            "holesInLast50Bars": 0
+          },
+          "missing": [],
+          "caveats": [
+            "bid-side OHLC from a MetaQuotes demo feed; bar times converted from the broker server clock",
+            "formula values only: no reading of them is a forecast"
+          ],
+          "conventions": [
+            {
+              "name": "EMA 20/50 order and distance in ATR",
+              "source": "Moving Averages; Murphy ch. 9, pdf pp. 188-201 (lengths are Murphy's/engine's, no evidence for them)",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            },
+            {
+              "name": "RSI(14), stochastic %K(14), ROC(10), MACD(12,26,9)",
+              "source": "Oscillators; Murphy ch. 10, pdf pp. 214-239 (formulas); extremes and divergence are predictive claims and are NOT used",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            },
+            {
+              "name": "Bollinger(20, 2): %b and bandwidth",
+              "source": "Moving Averages; Murphy ch. 9, pdf p. 199 (the '95% inside 2 sd' holds only for normal data; Aronson ch. 6 pp. 302-306: returns are heavier-tailed)",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            },
+            {
+              "name": "Swing structure HH/LH/HL/LL from confirmed 2-bar pivots",
+              "source": "Trend and Market Structure; Murphy ch. 4, pdf pp. 62-67; Aronson ch. 1 p. 16 (a trend is objective only once programmed; random series produce the same look, ch. 2 pp. 83-86)",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "descriptive label only"
+            },
+            {
+              "name": "ADX(14), +DI, -DI, ATR(14)",
+              "source": "Wilder's definitions as restated in docs/STRATEGY_RULES.md (Lien ch. 8, Table 8.2); the vault's Lien notes cover ch. 8 pp. 91-100 only",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            }
+          ]
+        },
+        "regime": {
+          "module": "regime",
+          "asOfUtc": "2024-05-10T21:00:00.000Z",
+          "status": "partial",
+          "facts": {
+            "tf": "4H",
+            "trend": {
+              "adx14": 29.2454,
+              "band": "strong",
+              "diDirection": "+DI above -DI"
+            },
+            "volatilityPercentile": {
+              "value": 65.4,
+              "window": 500,
+              "values": 500
+            },
+            "session": {
+              "names": null,
+              "londonLocalHour": null,
+              "newYorkLocalHour": null,
+              "usDst": true,
+              "euDst": true
+            },
+            "spread": {
+              "recorded": true,
+              "value": 0.05,
+              "toAtr": 0.0038,
+              "aboveHalfAtr": false
+            },
+            "news": {
+              "status": "unknown",
+              "reason": "no historical event calendar exists in the development data"
+            },
+            "clock": {
+              "uncertainByUpTo1Hour": false,
+              "reason": null
+            }
+          },
+          "missing": [
+            "news regime: no historical event calendar in the development data (unknown, not calm)"
+          ],
+          "caveats": [
+            "descriptive labels only; no label is tested against later prices",
+            "session labels use the bar's open time; D1/H4/W1 bars span sessions and carry none"
+          ],
+          "conventions": [
+            {
+              "name": "ADX bands: below 20 range/weak, 20-25 developing, 25 and above strong",
+              "source": "docs/STRATEGY_RULES.md 'Trend vs range filter' (Lien ch. 8, Table 8.2; the vault's Lien notes cover ch. 8 pp. 91-100 only). Murphy ch. 9 and Wilder disagree on how often markets trend (a third to a half; about 30%): Moving Averages, Trend and Market Structure",
+              "tag": "Opinion · predictive claim",
+              "evidence": "none in the source",
+              "use": "descriptive label only"
+            },
+            {
+              "name": "Volatility percentile of ATR% (trailing 500 bars)",
+              "source": "engine-defined descriptive statistic; the vault's Volatility note (Harris ch. 20, cut off at 20.1.3) records no volatility measure",
+              "tag": "Interpretation",
+              "evidence": "none in the source",
+              "use": "descriptive label only"
+            },
+            {
+              "name": "Sessions in each centre's own local time (Tokyo 09-18 JST, London 08-17, New York 08-17)",
+              "source": "Market Sessions and Trading Hours; Lien ch. 1 and 5 give sessions in New York time and do not discuss daylight saving; the per-centre local times and their DST are this engine's restatement (Interpretation). Lien's data are FX, not gold",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "descriptive label only"
+            },
+            {
+              "name": "Spread above 0.5 ATR",
+              "source": "docs/STRATEGY_RULES.md 'Costs and liquidity' (Harris on spreads as the price of immediacy); a restated live-engine constant",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "restated live-engine constant"
+            }
+          ]
+        },
+        "volume": {
+          "module": "volume",
+          "asOfUtc": "2024-05-10T21:00:00.000Z",
+          "status": "partial",
+          "facts": {
+            "tf": "4H",
+            "kind": "broker tick count (MetaQuotes demo server); not traded volume",
+            "tickVolume": 8033,
+            "tickVolumeRecorded": true,
+            "relativeToPrev20": 0.6689,
+            "upVolumeShare20": 0.6659,
+            "signedTickSum20": 86243,
+            "corrAbsChangeTickVolume100": {
+              "value": 0.1099,
+              "n": 100
+            }
+          },
+          "missing": [
+            "traded volume, order-flow volume and volume profile: not in the data"
+          ],
+          "caveats": [
+            "a demo server's tick count depends on that server's quote stream; it says nothing about market-wide participation",
+            "the up-volume share and signed sum are arithmetic, not a confirmation or divergence reading"
+          ],
+          "conventions": [
+            {
+              "name": "Tick volume relative to the previous 20 bars; up-volume share and signed sum over 20 bars",
+              "source": "Volume and Open Interest; Murphy ch. 7, pdf pp. 154-163 (OBV listed with its own flaws: a tiny up-close counts as a full up-day); Harris ch. 8 pdf p. 39 and ch. 20 pdf p. 78 (cautions)",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            },
+            {
+              "name": "Correlation of |close change| with tick volume over 100 bars",
+              "source": "Volume and Open Interest; Harris ch. 20, pdf p. 78: volume and volatility are 'often correlated' but 'the relation ... is not simple'",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            }
+          ]
+        },
+        "microstructure": {
+          "module": "microstructure",
+          "asOfUtc": "2024-05-10T21:00:00.000Z",
+          "status": "partial",
+          "facts": {
+            "tf": "4H",
+            "spreadRecorded": true,
+            "spread": 0.05,
+            "spreadToAtr": 0.0038,
+            "recordedShareTrailing": {
+              "value": 0.988,
+              "window": 500
+            },
+            "spreadToTrailingMedian": 1
+          },
+          "missing": [
+            "ticks, depth, fills, slippage and realised spread: not in the development data"
+          ],
+          "caveats": [
+            "a per-bar quoted spread from a demo server: not a cost series, not a realised spread, and not representative of a retail account"
+          ],
+          "conventions": [
+            {
+              "name": "Quoted spread as a level, as a share of ATR, and against its trailing median",
+              "source": "Bid-Ask Spread; Harris ch. 4 pdf p. 28 (definition), ch. 14 pdf p. 59 (spread as the price of immediacy; adverse selection, volatility and activity as determinants), ch. 13 pdf p. 58 (quoted vs realised); Transaction Costs. The vault: any XAUUSD spread numbers must come from elsewhere",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "descriptive label only"
+            }
+          ]
+        }
+      }
+    },
+    "D1": {
+      "tf": "1D",
+      "developmentBars": 5114,
+      "droppedAfterCut": 664,
+      "firstBarUtc": "2004-06-10T21:00:00.000Z",
+      "lastBarCloseUtc": "2024-05-10T21:00:00.000Z",
+      "byYear": {
+        "2004": {
+          "bars": 140,
+          "adxBand": {
+            "not-computable": 27,
+            "strong": 32,
+            "developing": 27,
+            "range-or-weak": 54
+          },
+          "volatilityRankAvailable": 27,
+          "clockUncertain": 5,
+          "tickVolumeRecorded": 140,
+          "spreadRecorded": 0,
+          "spreadAboveHalfAtr": 0
+        },
+        "2005": {
+          "bars": 252,
+          "adxBand": {
+            "developing": 62,
+            "strong": 110,
+            "range-or-weak": 80
+          },
+          "volatilityRankAvailable": 252,
+          "clockUncertain": 14,
+          "tickVolumeRecorded": 252,
+          "spreadRecorded": 0,
+          "spreadAboveHalfAtr": 0
+        },
+        "2006": {
+          "bars": 251,
+          "adxBand": {
+            "strong": 100,
+            "developing": 61,
+            "range-or-weak": 90
+          },
+          "volatilityRankAvailable": 251,
+          "clockUncertain": 15,
+          "tickVolumeRecorded": 251,
+          "spreadRecorded": 0,
+          "spreadAboveHalfAtr": 0
+        },
+        "2007": {
+          "bars": 257,
+          "adxBand": {
+            "range-or-weak": 99,
+            "developing": 50,
+            "strong": 108
+          },
+          "volatilityRankAvailable": 257,
+          "clockUncertain": 15,
+          "tickVolumeRecorded": 257,
+          "spreadRecorded": 0,
+          "spreadAboveHalfAtr": 0
+        },
+        "2008": {
+          "bars": 258,
+          "adxBand": {
+            "range-or-weak": 72,
+            "developing": 71,
+            "strong": 115
+          },
+          "volatilityRankAvailable": 258,
+          "clockUncertain": 20,
+          "tickVolumeRecorded": 258,
+          "spreadRecorded": 0,
+          "spreadAboveHalfAtr": 0
+        },
+        "2009": {
+          "bars": 257,
+          "adxBand": {
+            "developing": 53,
+            "range-or-weak": 86,
+            "strong": 118
+          },
+          "volatilityRankAvailable": 257,
+          "clockUncertain": 20,
+          "tickVolumeRecorded": 257,
+          "spreadRecorded": 0,
+          "spreadAboveHalfAtr": 0
+        },
+        "2010": {
+          "bars": 256,
+          "adxBand": {
+            "strong": 46,
+            "developing": 59,
+            "range-or-weak": 151
+          },
+          "volatilityRankAvailable": 256,
+          "clockUncertain": 15,
+          "tickVolumeRecorded": 256,
+          "spreadRecorded": 35,
+          "spreadAboveHalfAtr": 0
+        },
+        "2011": {
+          "bars": 256,
+          "adxBand": {
+            "range-or-weak": 123,
+            "developing": 39,
+            "strong": 94
+          },
+          "volatilityRankAvailable": 256,
+          "clockUncertain": 15,
+          "tickVolumeRecorded": 256,
+          "spreadRecorded": 222,
+          "spreadAboveHalfAtr": 0
+        },
+        "2012": {
+          "bars": 257,
+          "adxBand": {
+            "strong": 113,
+            "developing": 61,
+            "range-or-weak": 83
+          },
+          "volatilityRankAvailable": 257,
+          "clockUncertain": 15,
+          "tickVolumeRecorded": 257,
+          "spreadRecorded": 235,
+          "spreadAboveHalfAtr": 0
+        },
+        "2013": {
+          "bars": 258,
+          "adxBand": {
+            "strong": 172,
+            "developing": 51,
+            "range-or-weak": 35
+          },
+          "volatilityRankAvailable": 258,
+          "clockUncertain": 19,
+          "tickVolumeRecorded": 258,
+          "spreadRecorded": 249,
+          "spreadAboveHalfAtr": 0
+        },
+        "2014": {
+          "bars": 258,
+          "adxBand": {
+            "strong": 87,
+            "developing": 63,
+            "range-or-weak": 108
+          },
+          "volatilityRankAvailable": 258,
+          "clockUncertain": 20,
+          "tickVolumeRecorded": 258,
+          "spreadRecorded": 244,
+          "spreadAboveHalfAtr": 0
+        },
+        "2015": {
+          "bars": 258,
+          "adxBand": {
+            "range-or-weak": 114,
+            "developing": 44,
+            "strong": 100
+          },
+          "volatilityRankAvailable": 258,
+          "clockUncertain": 20,
+          "tickVolumeRecorded": 258,
+          "spreadRecorded": 255,
+          "spreadAboveHalfAtr": 0
+        },
+        "2016": {
+          "bars": 258,
+          "adxBand": {
+            "range-or-weak": 82,
+            "developing": 62,
+            "strong": 114
+          },
+          "volatilityRankAvailable": 258,
+          "clockUncertain": 14,
+          "tickVolumeRecorded": 258,
+          "spreadRecorded": 250,
+          "spreadAboveHalfAtr": 0
+        },
+        "2017": {
+          "bars": 257,
+          "adxBand": {
+            "strong": 104,
+            "developing": 86,
+            "range-or-weak": 67
+          },
+          "volatilityRankAvailable": 257,
+          "clockUncertain": 15,
+          "tickVolumeRecorded": 257,
+          "spreadRecorded": 256,
+          "spreadAboveHalfAtr": 0
+        },
+        "2018": {
+          "bars": 258,
+          "adxBand": {
+            "developing": 43,
+            "strong": 115,
+            "range-or-weak": 100
+          },
+          "volatilityRankAvailable": 258,
+          "clockUncertain": 15,
+          "tickVolumeRecorded": 258,
+          "spreadRecorded": 256,
+          "spreadAboveHalfAtr": 0
+        },
+        "2019": {
+          "bars": 258,
+          "adxBand": {
+            "strong": 128,
+            "developing": 33,
+            "range-or-weak": 97
+          },
+          "volatilityRankAvailable": 258,
+          "clockUncertain": 20,
+          "tickVolumeRecorded": 258,
+          "spreadRecorded": 257,
+          "spreadAboveHalfAtr": 0
+        },
+        "2020": {
+          "bars": 259,
+          "adxBand": {
+            "strong": 111,
+            "developing": 46,
+            "range-or-weak": 102
+          },
+          "volatilityRankAvailable": 259,
+          "clockUncertain": 20,
+          "tickVolumeRecorded": 259,
+          "spreadRecorded": 256,
+          "spreadAboveHalfAtr": 0
+        },
+        "2021": {
+          "bars": 258,
+          "adxBand": {
+            "range-or-weak": 108,
+            "developing": 56,
+            "strong": 94
+          },
+          "volatilityRankAvailable": 258,
+          "clockUncertain": 0,
+          "tickVolumeRecorded": 258,
+          "spreadRecorded": 199,
+          "spreadAboveHalfAtr": 0
+        },
+        "2022": {
+          "bars": 258,
+          "adxBand": {
+            "range-or-weak": 70,
+            "developing": 59,
+            "strong": 129
+          },
+          "volatilityRankAvailable": 258,
+          "clockUncertain": 0,
+          "tickVolumeRecorded": 258,
+          "spreadRecorded": 114,
+          "spreadAboveHalfAtr": 0
+        },
+        "2023": {
+          "bars": 257,
+          "adxBand": {
+            "strong": 147,
+            "developing": 37,
+            "range-or-weak": 73
+          },
+          "volatilityRankAvailable": 257,
+          "clockUncertain": 0,
+          "tickVolumeRecorded": 257,
+          "spreadRecorded": 140,
+          "spreadAboveHalfAtr": 0
+        },
+        "2024": {
+          "bars": 93,
+          "adxBand": {
+            "strong": 62,
+            "developing": 5,
+            "range-or-weak": 26
+          },
+          "volatilityRankAvailable": 93,
+          "clockUncertain": 0,
+          "tickVolumeRecorded": 93,
+          "spreadRecorded": 85,
+          "spreadAboveHalfAtr": 0
+        }
+      },
+      "sessionMixH1AndBelow": null,
+      "spreadCensus": {
+        "byYear": {
+          "2004": {
+            "bars": 140,
+            "recorded": 0,
+            "recordedShare": 0,
+            "median": null
+          },
+          "2005": {
+            "bars": 252,
+            "recorded": 0,
+            "recordedShare": 0,
+            "median": null
+          },
+          "2006": {
+            "bars": 251,
+            "recorded": 0,
+            "recordedShare": 0,
+            "median": null
+          },
+          "2007": {
+            "bars": 257,
+            "recorded": 0,
+            "recordedShare": 0,
+            "median": null
+          },
+          "2008": {
+            "bars": 258,
+            "recorded": 0,
+            "recordedShare": 0,
+            "median": null
+          },
+          "2009": {
+            "bars": 257,
+            "recorded": 0,
+            "recordedShare": 0,
+            "median": null
+          },
+          "2010": {
+            "bars": 256,
+            "recorded": 35,
+            "recordedShare": 0.1367,
+            "median": 0.4
+          },
+          "2011": {
+            "bars": 256,
+            "recorded": 222,
+            "recordedShare": 0.8672,
+            "median": 0.5
+          },
+          "2012": {
+            "bars": 257,
+            "recorded": 235,
+            "recordedShare": 0.9144,
+            "median": 0.35
+          },
+          "2013": {
+            "bars": 258,
+            "recorded": 249,
+            "recordedShare": 0.9651,
+            "median": 0.17
+          },
+          "2014": {
+            "bars": 258,
+            "recorded": 244,
+            "recordedShare": 0.9457,
+            "median": 0.305
+          },
+          "2015": {
+            "bars": 258,
+            "recorded": 255,
+            "recordedShare": 0.9884,
+            "median": 0.27
+          },
+          "2016": {
+            "bars": 258,
+            "recorded": 250,
+            "recordedShare": 0.969,
+            "median": 0.24
+          },
+          "2017": {
+            "bars": 257,
+            "recorded": 256,
+            "recordedShare": 0.9961,
+            "median": 0.24
+          },
+          "2018": {
+            "bars": 258,
+            "recorded": 256,
+            "recordedShare": 0.9922,
+            "median": 0.14
+          },
+          "2019": {
+            "bars": 258,
+            "recorded": 257,
+            "recordedShare": 0.9961,
+            "median": 0.14
+          },
+          "2020": {
+            "bars": 259,
+            "recorded": 256,
+            "recordedShare": 0.9884,
+            "median": 0.05
+          },
+          "2021": {
+            "bars": 258,
+            "recorded": 199,
+            "recordedShare": 0.7713,
+            "median": 0.05
+          },
+          "2022": {
+            "bars": 258,
+            "recorded": 114,
+            "recordedShare": 0.4419,
+            "median": 0.05
+          },
+          "2023": {
+            "bars": 257,
+            "recorded": 140,
+            "recordedShare": 0.5447,
+            "median": 0.03
+          },
+          "2024": {
+            "bars": 93,
+            "recorded": 85,
+            "recordedShare": 0.914,
+            "median": 0.05
+          }
+        },
+        "byUtcHour": {}
+      },
+      "clockUncertainBars": 277,
+      "exampleAtLastDevelopmentBar": {
+        "technical": {
+          "module": "technical",
+          "asOfUtc": "2024-05-10T21:00:00.000Z",
+          "status": "ok",
+          "facts": {
+            "tf": "1D",
+            "barOpenUtc": "2024-05-09T21:00:00.000Z",
+            "barCloseUtc": "2024-05-10T21:00:00.000Z",
+            "close": 2360.47,
+            "ema20": 2321.124878,
+            "ema50": 2262.449479,
+            "ema20MinusEma50InAtr": 1.5703,
+            "closeMinusEma50InAtr": 2.6233,
+            "rsi14": 60.5999,
+            "macdLine": 16.608561,
+            "macdHist": -4.315646,
+            "stochK14": 82.3162,
+            "roc10Pct": 0.9706,
+            "bollPctB": 0.7014,
+            "bollBandwidth": 0.050791,
+            "adx14": 29.1414,
+            "plusDi14": 25.5731,
+            "minusDi14": 14.722,
+            "atr14": 37.36576,
+            "atrPctOfClose": 1.58298,
+            "trailingReturnPct": {
+              "bars1": 0.6159,
+              "bars5": 2.5547,
+              "bars20": 0.6932
+            },
+            "structure": {
+              "highs": "LH",
+              "lows": "LL",
+              "lastConfirmedHighUtc": "2024-05-05T21:00:00.000Z",
+              "lastConfirmedLowUtc": "2024-05-02T21:00:00.000Z"
+            },
+            "holesInLast50Bars": 0
+          },
+          "missing": [],
+          "caveats": [
+            "bid-side OHLC from a MetaQuotes demo feed; bar times converted from the broker server clock",
+            "formula values only: no reading of them is a forecast"
+          ],
+          "conventions": [
+            {
+              "name": "EMA 20/50 order and distance in ATR",
+              "source": "Moving Averages; Murphy ch. 9, pdf pp. 188-201 (lengths are Murphy's/engine's, no evidence for them)",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            },
+            {
+              "name": "RSI(14), stochastic %K(14), ROC(10), MACD(12,26,9)",
+              "source": "Oscillators; Murphy ch. 10, pdf pp. 214-239 (formulas); extremes and divergence are predictive claims and are NOT used",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            },
+            {
+              "name": "Bollinger(20, 2): %b and bandwidth",
+              "source": "Moving Averages; Murphy ch. 9, pdf p. 199 (the '95% inside 2 sd' holds only for normal data; Aronson ch. 6 pp. 302-306: returns are heavier-tailed)",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            },
+            {
+              "name": "Swing structure HH/LH/HL/LL from confirmed 2-bar pivots",
+              "source": "Trend and Market Structure; Murphy ch. 4, pdf pp. 62-67; Aronson ch. 1 p. 16 (a trend is objective only once programmed; random series produce the same look, ch. 2 pp. 83-86)",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "descriptive label only"
+            },
+            {
+              "name": "ADX(14), +DI, -DI, ATR(14)",
+              "source": "Wilder's definitions as restated in docs/STRATEGY_RULES.md (Lien ch. 8, Table 8.2); the vault's Lien notes cover ch. 8 pp. 91-100 only",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            }
+          ]
+        },
+        "regime": {
+          "module": "regime",
+          "asOfUtc": "2024-05-10T21:00:00.000Z",
+          "status": "partial",
+          "facts": {
+            "tf": "1D",
+            "trend": {
+              "adx14": 29.1414,
+              "band": "strong",
+              "diDirection": "+DI above -DI"
+            },
+            "volatilityPercentile": {
+              "value": 89.2,
+              "window": 500,
+              "values": 500
+            },
+            "session": {
+              "names": null,
+              "londonLocalHour": null,
+              "newYorkLocalHour": null,
+              "usDst": true,
+              "euDst": true
+            },
+            "spread": {
+              "recorded": true,
+              "value": 0.05,
+              "toAtr": 0.0013,
+              "aboveHalfAtr": false
+            },
+            "news": {
+              "status": "unknown",
+              "reason": "no historical event calendar exists in the development data"
+            },
+            "clock": {
+              "uncertainByUpTo1Hour": false,
+              "reason": null
+            }
+          },
+          "missing": [
+            "news regime: no historical event calendar in the development data (unknown, not calm)"
+          ],
+          "caveats": [
+            "descriptive labels only; no label is tested against later prices",
+            "session labels use the bar's open time; D1/H4/W1 bars span sessions and carry none"
+          ],
+          "conventions": [
+            {
+              "name": "ADX bands: below 20 range/weak, 20-25 developing, 25 and above strong",
+              "source": "docs/STRATEGY_RULES.md 'Trend vs range filter' (Lien ch. 8, Table 8.2; the vault's Lien notes cover ch. 8 pp. 91-100 only). Murphy ch. 9 and Wilder disagree on how often markets trend (a third to a half; about 30%): Moving Averages, Trend and Market Structure",
+              "tag": "Opinion · predictive claim",
+              "evidence": "none in the source",
+              "use": "descriptive label only"
+            },
+            {
+              "name": "Volatility percentile of ATR% (trailing 500 bars)",
+              "source": "engine-defined descriptive statistic; the vault's Volatility note (Harris ch. 20, cut off at 20.1.3) records no volatility measure",
+              "tag": "Interpretation",
+              "evidence": "none in the source",
+              "use": "descriptive label only"
+            },
+            {
+              "name": "Sessions in each centre's own local time (Tokyo 09-18 JST, London 08-17, New York 08-17)",
+              "source": "Market Sessions and Trading Hours; Lien ch. 1 and 5 give sessions in New York time and do not discuss daylight saving; the per-centre local times and their DST are this engine's restatement (Interpretation). Lien's data are FX, not gold",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "descriptive label only"
+            },
+            {
+              "name": "Spread above 0.5 ATR",
+              "source": "docs/STRATEGY_RULES.md 'Costs and liquidity' (Harris on spreads as the price of immediacy); a restated live-engine constant",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "restated live-engine constant"
+            }
+          ]
+        },
+        "volume": {
+          "module": "volume",
+          "asOfUtc": "2024-05-10T21:00:00.000Z",
+          "status": "partial",
+          "facts": {
+            "tf": "1D",
+            "kind": "broker tick count (MetaQuotes demo server); not traded volume",
+            "tickVolume": 73168,
+            "tickVolumeRecorded": true,
+            "relativeToPrev20": 0.8482,
+            "upVolumeShare20": 0.5498,
+            "signedTickSum20": -63219,
+            "corrAbsChangeTickVolume100": {
+              "value": -0.1787,
+              "n": 100
+            }
+          },
+          "missing": [
+            "traded volume, order-flow volume and volume profile: not in the data"
+          ],
+          "caveats": [
+            "a demo server's tick count depends on that server's quote stream; it says nothing about market-wide participation",
+            "the up-volume share and signed sum are arithmetic, not a confirmation or divergence reading"
+          ],
+          "conventions": [
+            {
+              "name": "Tick volume relative to the previous 20 bars; up-volume share and signed sum over 20 bars",
+              "source": "Volume and Open Interest; Murphy ch. 7, pdf pp. 154-163 (OBV listed with its own flaws: a tiny up-close counts as a full up-day); Harris ch. 8 pdf p. 39 and ch. 20 pdf p. 78 (cautions)",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            },
+            {
+              "name": "Correlation of |close change| with tick volume over 100 bars",
+              "source": "Volume and Open Interest; Harris ch. 20, pdf p. 78: volume and volatility are 'often correlated' but 'the relation ... is not simple'",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            }
+          ]
+        },
+        "microstructure": {
+          "module": "microstructure",
+          "asOfUtc": "2024-05-10T21:00:00.000Z",
+          "status": "partial",
+          "facts": {
+            "tf": "1D",
+            "spreadRecorded": true,
+            "spread": 0.05,
+            "spreadToAtr": 0.0013,
+            "recordedShareTrailing": {
+              "value": 0.516,
+              "window": 500
+            },
+            "spreadToTrailingMedian": 1.25
+          },
+          "missing": [
+            "ticks, depth, fills, slippage and realised spread: not in the development data"
+          ],
+          "caveats": [
+            "a per-bar quoted spread from a demo server: not a cost series, not a realised spread, and not representative of a retail account"
+          ],
+          "conventions": [
+            {
+              "name": "Quoted spread as a level, as a share of ATR, and against its trailing median",
+              "source": "Bid-Ask Spread; Harris ch. 4 pdf p. 28 (definition), ch. 14 pdf p. 59 (spread as the price of immediacy; adverse selection, volatility and activity as determinants), ch. 13 pdf p. 58 (quoted vs realised); Transaction Costs. The vault: any XAUUSD spread numbers must come from elsewhere",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "descriptive label only"
+            }
+          ]
+        }
+      }
+    },
+    "W1": {
+      "tf": "1W",
+      "developmentBars": 1040,
+      "droppedAfterCut": 134,
+      "firstBarUtc": "2004-06-05T21:00:00.000Z",
+      "lastBarCloseUtc": "2024-05-11T21:00:00.000Z",
+      "byYear": {
+        "2004": {
+          "bars": 30,
+          "adxBand": {
+            "not-computable": 27,
+            "strong": 3
+          },
+          "volatilityRankAvailable": 0,
+          "clockUncertain": 1,
+          "tickVolumeRecorded": 30,
+          "spreadRecorded": 0,
+          "spreadAboveHalfAtr": 0
+        },
+        "2005": {
+          "bars": 53,
+          "adxBand": {
+            "strong": 24,
+            "developing": 7,
+            "range-or-weak": 22
+          },
+          "volatilityRankAvailable": 0,
+          "clockUncertain": 3,
+          "tickVolumeRecorded": 53,
+          "spreadRecorded": 0,
+          "spreadAboveHalfAtr": 0
+        },
+        "2006": {
+          "bars": 52,
+          "adxBand": {
+            "strong": 37,
+            "developing": 3,
+            "range-or-weak": 12
+          },
+          "volatilityRankAvailable": 22,
+          "clockUncertain": 3,
+          "tickVolumeRecorded": 52,
+          "spreadRecorded": 0,
+          "spreadAboveHalfAtr": 0
+        },
+        "2007": {
+          "bars": 52,
+          "adxBand": {
+            "range-or-weak": 37,
+            "developing": 2,
+            "strong": 13
+          },
+          "volatilityRankAvailable": 52,
+          "clockUncertain": 3,
+          "tickVolumeRecorded": 52,
+          "spreadRecorded": 0,
+          "spreadAboveHalfAtr": 0
+        },
+        "2008": {
+          "bars": 52,
+          "adxBand": {
+            "strong": 35,
+            "developing": 15,
+            "range-or-weak": 2
+          },
+          "volatilityRankAvailable": 52,
+          "clockUncertain": 4,
+          "tickVolumeRecorded": 52,
+          "spreadRecorded": 0,
+          "spreadAboveHalfAtr": 0
+        },
+        "2009": {
+          "bars": 52,
+          "adxBand": {
+            "developing": 8,
+            "range-or-weak": 37,
+            "strong": 7
+          },
+          "volatilityRankAvailable": 52,
+          "clockUncertain": 4,
+          "tickVolumeRecorded": 52,
+          "spreadRecorded": 0,
+          "spreadAboveHalfAtr": 0
+        },
+        "2010": {
+          "bars": 52,
+          "adxBand": {
+            "strong": 45,
+            "developing": 7
+          },
+          "volatilityRankAvailable": 52,
+          "clockUncertain": 3,
+          "tickVolumeRecorded": 52,
+          "spreadRecorded": 5,
+          "spreadAboveHalfAtr": 0
+        },
+        "2011": {
+          "bars": 53,
+          "adxBand": {
+            "strong": 47,
+            "developing": 6
+          },
+          "volatilityRankAvailable": 53,
+          "clockUncertain": 3,
+          "tickVolumeRecorded": 53,
+          "spreadRecorded": 42,
+          "spreadAboveHalfAtr": 0
+        },
+        "2012": {
+          "bars": 52,
+          "adxBand": {
+            "developing": 4,
+            "range-or-weak": 48
+          },
+          "volatilityRankAvailable": 52,
+          "clockUncertain": 3,
+          "tickVolumeRecorded": 52,
+          "spreadRecorded": 45,
+          "spreadAboveHalfAtr": 0
+        },
+        "2013": {
+          "bars": 52,
+          "adxBand": {
+            "range-or-weak": 12,
+            "developing": 2,
+            "strong": 38
+          },
+          "volatilityRankAvailable": 52,
+          "clockUncertain": 4,
+          "tickVolumeRecorded": 52,
+          "spreadRecorded": 45,
+          "spreadAboveHalfAtr": 0
+        },
+        "2014": {
+          "bars": 52,
+          "adxBand": {
+            "strong": 16,
+            "developing": 9,
+            "range-or-weak": 27
+          },
+          "volatilityRankAvailable": 52,
+          "clockUncertain": 4,
+          "tickVolumeRecorded": 52,
+          "spreadRecorded": 43,
+          "spreadAboveHalfAtr": 0
+        },
+        "2015": {
+          "bars": 52,
+          "adxBand": {
+            "strong": 1,
+            "developing": 7,
+            "range-or-weak": 44
+          },
+          "volatilityRankAvailable": 52,
+          "clockUncertain": 4,
+          "tickVolumeRecorded": 52,
+          "spreadRecorded": 49,
+          "spreadAboveHalfAtr": 0
+        },
+        "2016": {
+          "bars": 53,
+          "adxBand": {
+            "range-or-weak": 6,
+            "developing": 9,
+            "strong": 38
+          },
+          "volatilityRankAvailable": 53,
+          "clockUncertain": 3,
+          "tickVolumeRecorded": 53,
+          "spreadRecorded": 47,
+          "spreadAboveHalfAtr": 0
+        },
+        "2017": {
+          "bars": 52,
+          "adxBand": {
+            "developing": 4,
+            "range-or-weak": 48
+          },
+          "volatilityRankAvailable": 52,
+          "clockUncertain": 3,
+          "tickVolumeRecorded": 52,
+          "spreadRecorded": 51,
+          "spreadAboveHalfAtr": 0
+        },
+        "2018": {
+          "bars": 52,
+          "adxBand": {
+            "range-or-weak": 10,
+            "developing": 19,
+            "strong": 23
+          },
+          "volatilityRankAvailable": 52,
+          "clockUncertain": 3,
+          "tickVolumeRecorded": 52,
+          "spreadRecorded": 50,
+          "spreadAboveHalfAtr": 0
+        },
+        "2019": {
+          "bars": 52,
+          "adxBand": {
+            "strong": 45,
+            "developing": 7
+          },
+          "volatilityRankAvailable": 52,
+          "clockUncertain": 4,
+          "tickVolumeRecorded": 52,
+          "spreadRecorded": 51,
+          "spreadAboveHalfAtr": 0
+        },
+        "2020": {
+          "bars": 52,
+          "adxBand": {
+            "strong": 49,
+            "developing": 3
+          },
+          "volatilityRankAvailable": 52,
+          "clockUncertain": 4,
+          "tickVolumeRecorded": 52,
+          "spreadRecorded": 49,
+          "spreadAboveHalfAtr": 0
+        },
+        "2021": {
+          "bars": 52,
+          "adxBand": {
+            "developing": 7,
+            "range-or-weak": 45
+          },
+          "volatilityRankAvailable": 52,
+          "clockUncertain": 0,
+          "tickVolumeRecorded": 52,
+          "spreadRecorded": 40,
+          "spreadAboveHalfAtr": 0
+        },
+        "2022": {
+          "bars": 53,
+          "adxBand": {
+            "range-or-weak": 22,
+            "developing": 22,
+            "strong": 9
+          },
+          "volatilityRankAvailable": 53,
+          "clockUncertain": 0,
+          "tickVolumeRecorded": 53,
+          "spreadRecorded": 17,
+          "spreadAboveHalfAtr": 0
+        },
+        "2023": {
+          "bars": 52,
+          "adxBand": {
+            "developing": 18,
+            "range-or-weak": 21,
+            "strong": 13
+          },
+          "volatilityRankAvailable": 52,
+          "clockUncertain": 0,
+          "tickVolumeRecorded": 52,
+          "spreadRecorded": 10,
+          "spreadAboveHalfAtr": 0
+        },
+        "2024": {
+          "bars": 18,
+          "adxBand": {
+            "developing": 9,
+            "strong": 9
+          },
+          "volatilityRankAvailable": 18,
+          "clockUncertain": 0,
+          "tickVolumeRecorded": 18,
+          "spreadRecorded": 12,
+          "spreadAboveHalfAtr": 0
+        }
+      },
+      "sessionMixH1AndBelow": null,
+      "spreadCensus": {
+        "byYear": {
+          "2004": {
+            "bars": 30,
+            "recorded": 0,
+            "recordedShare": 0,
+            "median": null
+          },
+          "2005": {
+            "bars": 53,
+            "recorded": 0,
+            "recordedShare": 0,
+            "median": null
+          },
+          "2006": {
+            "bars": 52,
+            "recorded": 0,
+            "recordedShare": 0,
+            "median": null
+          },
+          "2007": {
+            "bars": 52,
+            "recorded": 0,
+            "recordedShare": 0,
+            "median": null
+          },
+          "2008": {
+            "bars": 52,
+            "recorded": 0,
+            "recordedShare": 0,
+            "median": null
+          },
+          "2009": {
+            "bars": 52,
+            "recorded": 0,
+            "recordedShare": 0,
+            "median": null
+          },
+          "2010": {
+            "bars": 52,
+            "recorded": 5,
+            "recordedShare": 0.0962,
+            "median": 0.37
+          },
+          "2011": {
+            "bars": 53,
+            "recorded": 42,
+            "recordedShare": 0.7925,
+            "median": 0.5
+          },
+          "2012": {
+            "bars": 52,
+            "recorded": 45,
+            "recordedShare": 0.8654,
+            "median": 0.32
+          },
+          "2013": {
+            "bars": 52,
+            "recorded": 45,
+            "recordedShare": 0.8654,
+            "median": 0.12
+          },
+          "2014": {
+            "bars": 52,
+            "recorded": 43,
+            "recordedShare": 0.8269,
+            "median": 0.26
+          },
+          "2015": {
+            "bars": 52,
+            "recorded": 49,
+            "recordedShare": 0.9423,
+            "median": 0.25
+          },
+          "2016": {
+            "bars": 53,
+            "recorded": 47,
+            "recordedShare": 0.8868,
+            "median": 0.24
+          },
+          "2017": {
+            "bars": 52,
+            "recorded": 51,
+            "recordedShare": 0.9808,
+            "median": 0.24
+          },
+          "2018": {
+            "bars": 52,
+            "recorded": 50,
+            "recordedShare": 0.9615,
+            "median": 0.14
+          },
+          "2019": {
+            "bars": 52,
+            "recorded": 51,
+            "recordedShare": 0.9808,
+            "median": 0.14
+          },
+          "2020": {
+            "bars": 52,
+            "recorded": 49,
+            "recordedShare": 0.9423,
+            "median": 0.05
+          },
+          "2021": {
+            "bars": 52,
+            "recorded": 40,
+            "recordedShare": 0.7692,
+            "median": 0.05
+          },
+          "2022": {
+            "bars": 53,
+            "recorded": 17,
+            "recordedShare": 0.3208,
+            "median": 0.05
+          },
+          "2023": {
+            "bars": 52,
+            "recorded": 10,
+            "recordedShare": 0.1923,
+            "median": 0.025
+          },
+          "2024": {
+            "bars": 18,
+            "recorded": 12,
+            "recordedShare": 0.6667,
+            "median": 0.04
+          }
+        },
+        "byUtcHour": {}
+      },
+      "clockUncertainBars": 56,
+      "exampleAtLastDevelopmentBar": {
+        "technical": {
+          "module": "technical",
+          "asOfUtc": "2024-05-11T21:00:00.000Z",
+          "status": "ok",
+          "facts": {
+            "tf": "1W",
+            "barOpenUtc": "2024-05-04T21:00:00.000Z",
+            "barCloseUtc": "2024-05-11T21:00:00.000Z",
+            "close": 2360.47,
+            "ema20": 2194.887268,
+            "ema50": 2074.078709,
+            "ema20MinusEma50InAtr": 1.6898,
+            "closeMinusEma50InAtr": 4.0059,
+            "rsi14": 70.4769,
+            "macdLine": 96.329149,
+            "macdHist": 19.72072,
+            "stochK14": 84.1376,
+            "roc10Pct": 13.3065,
+            "bollPctB": 0.8732,
+            "bollBandwidth": 0.248895,
+            "adx14": 40.9235,
+            "plusDi14": 35.9242,
+            "minusDi14": 9.9049,
+            "atr14": 71.491603,
+            "atrPctOfClose": 3.028702,
+            "trailingReturnPct": {
+              "bars1": 2.5547,
+              "bars5": 1.339,
+              "bars20": 14.9906
+            },
+            "structure": {
+              "highs": "HH",
+              "lows": "LL",
+              "lastConfirmedHighUtc": "2024-04-06T21:00:00.000Z",
+              "lastConfirmedLowUtc": "2024-02-10T22:00:00.000Z"
+            },
+            "holesInLast50Bars": 0
+          },
+          "missing": [],
+          "caveats": [
+            "bid-side OHLC from a MetaQuotes demo feed; bar times converted from the broker server clock",
+            "formula values only: no reading of them is a forecast"
+          ],
+          "conventions": [
+            {
+              "name": "EMA 20/50 order and distance in ATR",
+              "source": "Moving Averages; Murphy ch. 9, pdf pp. 188-201 (lengths are Murphy's/engine's, no evidence for them)",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            },
+            {
+              "name": "RSI(14), stochastic %K(14), ROC(10), MACD(12,26,9)",
+              "source": "Oscillators; Murphy ch. 10, pdf pp. 214-239 (formulas); extremes and divergence are predictive claims and are NOT used",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            },
+            {
+              "name": "Bollinger(20, 2): %b and bandwidth",
+              "source": "Moving Averages; Murphy ch. 9, pdf p. 199 (the '95% inside 2 sd' holds only for normal data; Aronson ch. 6 pp. 302-306: returns are heavier-tailed)",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            },
+            {
+              "name": "Swing structure HH/LH/HL/LL from confirmed 2-bar pivots",
+              "source": "Trend and Market Structure; Murphy ch. 4, pdf pp. 62-67; Aronson ch. 1 p. 16 (a trend is objective only once programmed; random series produce the same look, ch. 2 pp. 83-86)",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "descriptive label only"
+            },
+            {
+              "name": "ADX(14), +DI, -DI, ATR(14)",
+              "source": "Wilder's definitions as restated in docs/STRATEGY_RULES.md (Lien ch. 8, Table 8.2); the vault's Lien notes cover ch. 8 pp. 91-100 only",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            }
+          ]
+        },
+        "regime": {
+          "module": "regime",
+          "asOfUtc": "2024-05-11T21:00:00.000Z",
+          "status": "partial",
+          "facts": {
+            "tf": "1W",
+            "trend": {
+              "adx14": 40.9235,
+              "band": "strong",
+              "diDirection": "+DI above -DI"
+            },
+            "volatilityPercentile": {
+              "value": 56.4,
+              "window": 500,
+              "values": 500
+            },
+            "session": {
+              "names": null,
+              "londonLocalHour": null,
+              "newYorkLocalHour": null,
+              "usDst": true,
+              "euDst": true
+            },
+            "spread": {
+              "recorded": true,
+              "value": 0.05,
+              "toAtr": 0.0007,
+              "aboveHalfAtr": false
+            },
+            "news": {
+              "status": "unknown",
+              "reason": "no historical event calendar exists in the development data"
+            },
+            "clock": {
+              "uncertainByUpTo1Hour": false,
+              "reason": null
+            }
+          },
+          "missing": [
+            "news regime: no historical event calendar in the development data (unknown, not calm)"
+          ],
+          "caveats": [
+            "descriptive labels only; no label is tested against later prices",
+            "session labels use the bar's open time; D1/H4/W1 bars span sessions and carry none"
+          ],
+          "conventions": [
+            {
+              "name": "ADX bands: below 20 range/weak, 20-25 developing, 25 and above strong",
+              "source": "docs/STRATEGY_RULES.md 'Trend vs range filter' (Lien ch. 8, Table 8.2; the vault's Lien notes cover ch. 8 pp. 91-100 only). Murphy ch. 9 and Wilder disagree on how often markets trend (a third to a half; about 30%): Moving Averages, Trend and Market Structure",
+              "tag": "Opinion · predictive claim",
+              "evidence": "none in the source",
+              "use": "descriptive label only"
+            },
+            {
+              "name": "Volatility percentile of ATR% (trailing 500 bars)",
+              "source": "engine-defined descriptive statistic; the vault's Volatility note (Harris ch. 20, cut off at 20.1.3) records no volatility measure",
+              "tag": "Interpretation",
+              "evidence": "none in the source",
+              "use": "descriptive label only"
+            },
+            {
+              "name": "Sessions in each centre's own local time (Tokyo 09-18 JST, London 08-17, New York 08-17)",
+              "source": "Market Sessions and Trading Hours; Lien ch. 1 and 5 give sessions in New York time and do not discuss daylight saving; the per-centre local times and their DST are this engine's restatement (Interpretation). Lien's data are FX, not gold",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "descriptive label only"
+            },
+            {
+              "name": "Spread above 0.5 ATR",
+              "source": "docs/STRATEGY_RULES.md 'Costs and liquidity' (Harris on spreads as the price of immediacy); a restated live-engine constant",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "restated live-engine constant"
+            }
+          ]
+        },
+        "volume": {
+          "module": "volume",
+          "asOfUtc": "2024-05-11T21:00:00.000Z",
+          "status": "partial",
+          "facts": {
+            "tf": "1W",
+            "kind": "broker tick count (MetaQuotes demo server); not traded volume",
+            "tickVolume": 351937,
+            "tickVolumeRecorded": true,
+            "relativeToPrev20": 0.344,
+            "upVolumeShare20": 0.5414,
+            "signedTickSum20": 1588666,
+            "corrAbsChangeTickVolume100": {
+              "value": -0.123,
+              "n": 100
+            }
+          },
+          "missing": [
+            "traded volume, order-flow volume and volume profile: not in the data"
+          ],
+          "caveats": [
+            "a demo server's tick count depends on that server's quote stream; it says nothing about market-wide participation",
+            "the up-volume share and signed sum are arithmetic, not a confirmation or divergence reading"
+          ],
+          "conventions": [
+            {
+              "name": "Tick volume relative to the previous 20 bars; up-volume share and signed sum over 20 bars",
+              "source": "Volume and Open Interest; Murphy ch. 7, pdf pp. 154-163 (OBV listed with its own flaws: a tiny up-close counts as a full up-day); Harris ch. 8 pdf p. 39 and ch. 20 pdf p. 78 (cautions)",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            },
+            {
+              "name": "Correlation of |close change| with tick volume over 100 bars",
+              "source": "Volume and Open Interest; Harris ch. 20, pdf p. 78: volume and volatility are 'often correlated' but 'the relation ... is not simple'",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "formula only"
+            }
+          ]
+        },
+        "microstructure": {
+          "module": "microstructure",
+          "asOfUtc": "2024-05-11T21:00:00.000Z",
+          "status": "partial",
+          "facts": {
+            "tf": "1W",
+            "spreadRecorded": true,
+            "spread": 0.05,
+            "spreadToAtr": 0.0007,
+            "recordedShareTrailing": {
+              "value": 0.772,
+              "window": 500
+            },
+            "spreadToTrailingMedian": 0.3571
+          },
+          "missing": [
+            "ticks, depth, fills, slippage and realised spread: not in the development data"
+          ],
+          "caveats": [
+            "a per-bar quoted spread from a demo server: not a cost series, not a realised spread, and not representative of a retail account"
+          ],
+          "conventions": [
+            {
+              "name": "Quoted spread as a level, as a share of ATR, and against its trailing median",
+              "source": "Bid-Ask Spread; Harris ch. 4 pdf p. 28 (definition), ch. 14 pdf p. 59 (spread as the price of immediacy; adverse selection, volatility and activity as determinants), ch. 13 pdf p. 58 (quoted vs realised); Transaction Costs. The vault: any XAUUSD spread numbers must come from elsewhere",
+              "tag": "Opinion · descriptive",
+              "evidence": "none in the source",
+              "use": "descriptive label only"
+            }
+          ]
+        }
+      }
+    }
+  }
+}
