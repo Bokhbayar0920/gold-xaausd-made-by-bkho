@@ -2,7 +2,7 @@
 
 import { useI18n } from "@/components/i18n/LanguageProvider";
 import { cn } from "@/lib/cn";
-import { pt, type PanelKey } from "@/lib/deep-panel-text";
+import { lbl, pt, val, type PanelKey } from "@/lib/deep-panel-text";
 import { REGISTRY_CLASS, STATUS_CLASS } from "@/lib/deep-research-view";
 
 /** A fixed label of the page in the reader's language (see lib/deep-panel-text.ts). */
@@ -36,4 +36,22 @@ export function Summary({ counts, total, perTimeframe }: { counts: Record<string
   const { lang } = useI18n();
   const parts = (["ok", "partial", "missing", "withheld-terms"] as const).filter((k) => counts[k]).map((k) => `${counts[k]} ${pt(lang, `status.${k}` as PanelKey)}`);
   return <>{parts.join(" · ")}{perTimeframe ? pt(lang, "ofTimeframes", total) : ""}</>;
+}
+
+/** A row label of the page in the reader's language (falls back to the original text). */
+export function Lbl({ text }: { text: string }) {
+  const { lang } = useI18n();
+  return <>{lbl(lang, text)}</>;
+}
+
+/** A value word (yes, no, missing, n/a) or status flag in the reader's language; numbers, dates and report text pass through. */
+export function Val({ text }: { text: string }) {
+  const { lang } = useI18n();
+  return <>{val(lang, text)}</>;
+}
+
+/** "10 admitted · 4 withheld (terms)" with the registry's own states. */
+export function RegistryCounts({ counts }: { counts: Record<string, number> }) {
+  const { lang } = useI18n();
+  return <>{Object.entries(counts).map(([k, v]) => `${v} ${pt(lang, `reg.${k === "withheldTerms" ? "withheld-terms" : k}` as PanelKey)}`).join(" \u00b7 ")}</>;
 }

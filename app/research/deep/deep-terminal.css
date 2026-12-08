@@ -135,7 +135,6 @@
 .dr-stage--flat .dr-legend { position: static; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; max-width: none; margin: 0 14px 14px; pointer-events: auto; }
 .dr-stage--flat .dr-ramp { width: 150px; }
 .dr-stage--flat .dr-legend-range { width: 150px; }
-.dr-stage--flat .dr-legend-line:nth-of-type(n+3) { display: flex; }
 
 /* ---- fullscreen / expanded ---- */
 .dr-term:fullscreen, .dr-term.dr-expanded { overflow: auto; border-radius: 0; background: #070a10; padding: 16px; display: flex; flex-direction: column; }
@@ -164,7 +163,6 @@
   .dr-seg button { min-width: 44px; justify-content: center; }
   .dr-stage { height: clamp(360px, 54vh, 480px); }
   .dr-legend { min-width: 150px; max-width: calc(100% - 24px); padding: 8px 10px; }
-  .dr-legend-line:nth-of-type(n+3) { display: none; }
   .dr3d-small { font-size: 9px; }
   .dr3d-label { font-size: 10.5px; }
   .dr2d-heat-head, .dr2d-heat-row { grid-template-columns: 78px repeat(var(--dr-cols), minmax(0, 1fr)); }

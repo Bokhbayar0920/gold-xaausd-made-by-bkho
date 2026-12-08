@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Panel } from "@/components/ui/Panel";
-import { Badge, L, RegistryBadge, Summary } from "@/components/research/terminal/L";
+import { Badge, L, Lbl, RegistryBadge, RegistryCounts, Summary, Val } from "@/components/research/terminal/L";
 import { cn } from "@/lib/cn";
 import type { DeepAnchor, DeepResearchData } from "@/lib/deep-research-types";
 import type { PanelKey } from "@/lib/deep-panel-text";
@@ -69,8 +69,8 @@ function TfTableView({ table, caption }: { table: TfTable; caption: PanelKey }) 
           <tbody className="divide-y divide-line">
             {table.rows.map((r) => (
               <tr key={r.label}>
-                <th scope="row" className="px-3 py-2 font-normal text-fg-2">{r.label}</th>
-                {r.cells.map((c, i) => <td key={i} className={cn("num px-3 py-2", c.absent ? "text-fg-3" : "text-fg")}>{c.text}</td>)}
+                <th scope="row" className="px-3 py-2 font-normal text-fg-2"><Lbl text={r.label} /></th>
+                {r.cells.map((c, i) => <td key={i} className={cn("num px-3 py-2", c.absent ? "text-fg-3" : "text-fg")}><Val text={c.text} /></td>)}
               </tr>
             ))}
           </tbody>
@@ -86,9 +86,9 @@ function TfTableView({ table, caption }: { table: TfTable; caption: PanelKey }) 
 function SimpleBlock({ v }: { v: SimpleView }) {
   return (
     <>
-      {v.flag ? <p role="note" className="mb-3 border border-risk/50 bg-raised p-3 text-xs font-semibold text-risk">{v.flag}</p> : null}
+      {v.flag ? <p role="note" className="mb-3 border border-risk/50 bg-raised p-3 text-xs font-semibold text-risk"><Val text={v.flag} /></p> : null}
       <dl className="grid gap-x-6 gap-y-2 text-xs sm:grid-cols-2">
-        {v.rows.map((r) => <div key={r.label} className="flex flex-wrap justify-between gap-2 border-b border-line py-1.5"><dt className="text-fg-2">{r.label}</dt><dd className="num text-fg">{r.value}</dd></div>)}
+        {v.rows.map((r) => <div key={r.label} className="flex flex-wrap justify-between gap-2 border-b border-line py-1.5"><dt className="text-fg-2"><Lbl text={r.label} /></dt><dd className="num text-fg"><Val text={r.value} /></dd></div>)}
       </dl>
       <Missing items={v.missing} />
       <Caveats items={v.caveats} />
@@ -147,7 +147,7 @@ export function DeepResearch({ data, index }: { data: DeepResearchData; index: n
           })}
         </ul>
         <dl className="mt-4 grid gap-x-6 gap-y-1 text-xs sm:grid-cols-2">
-          {integrityRows(a, data.meta.cutUtc).map((r) => <div key={r.label} className="flex flex-wrap justify-between gap-2 border-b border-line py-1.5"><dt className="text-fg-2">{r.label}</dt><dd className="num text-fg">{r.value}</dd></div>)}
+          {integrityRows(a, data.meta.cutUtc).map((r) => <div key={r.label} className="flex flex-wrap justify-between gap-2 border-b border-line py-1.5"><dt className="text-fg-2"><Lbl text={r.label} /></dt><dd className="num text-fg"><Val text={r.value} /></dd></div>)}
         </dl>
         <p className={cn("mt-3", small)}>{a.conflicts.length > 0 ? <L k="conflictsFound" a={[a.conflicts.length]} /> : <L k="conflictsNone" />} <L k="missingKinds" a={[missing.length]} /></p>
       </Panel>
@@ -164,11 +164,11 @@ export function DeepResearch({ data, index }: { data: DeepResearchData; index: n
               <h3 className={h3}><L k="pairTitle" a={[b.tf]} /> <Badge status={b.status} /></h3>
               {b.status === "missing" ? <p className={cn("mt-2", small)}><L k="noPair" /></p> : (
                 <>
-                  <p className={cn("mt-2", small)}><L k="commonBars" /> <span className="num text-fg-2">{b.commonBars ?? "n/a"}</span> · <L k="ratio" /> <span className="num text-fg-2">{b.ratio ?? "n/a"}</span></p>
+                  <p className={cn("mt-2", small)}><L k="commonBars" /> <span className="num text-fg-2"><Val text={b.commonBars ?? "n/a"} /></span> · <L k="ratio" /> <span className="num text-fg-2"><Val text={b.ratio ?? "n/a"} /></span></p>
                   <table className="mt-3 w-full border-collapse text-left text-xs">
                     <caption className="sr-only"><L k="corrCaption" a={[b.tf]} /></caption>
                     <thead><tr className="border-b border-line text-fg-3"><th scope="col" className="py-1.5 pr-2 font-semibold"><L k="window" /></th><th scope="col" className="py-1.5 pr-2 font-semibold"><L k="corr" /></th><th scope="col" className="py-1.5 font-semibold"><L k="previousWindow" /></th></tr></thead>
-                    <tbody className="divide-y divide-line">{b.correlations.map((r) => <tr key={r.window}><td className="num py-1.5 pr-2 text-fg-2">{r.window}</td><td className="num py-1.5 pr-2 text-fg">{r.corr}</td><td className="num py-1.5 text-fg-2">{r.previous}</td></tr>)}</tbody>
+                    <tbody className="divide-y divide-line">{b.correlations.map((r) => <tr key={r.window}><td className="num py-1.5 pr-2 text-fg-2">{r.window}</td><td className="num py-1.5 pr-2 text-fg"><Val text={r.corr} /></td><td className="num py-1.5 text-fg-2"><Val text={r.previous} /></td></tr>)}</tbody>
                   </table>
                 </>
               )}
@@ -186,13 +186,13 @@ export function DeepResearch({ data, index }: { data: DeepResearchData; index: n
       <ModulePanel mod="quantitative" a={a}>
         <p role="note" className="mb-3 border border-line bg-raised p-3 text-xs text-fg-2"><L k="approx" /></p>
         <h3 className={h3}><L k="coverage" /></h3>
-        <ul className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-xs text-fg-2">{quant.coverage.map((x) => <li key={x.tf}><span className="text-fg">{x.tf}</span>: <span className="num">{x.bars}</span> <L k="barsSince" /> <span className="num">{x.first}</span></li>)}</ul>
+        <ul className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-xs text-fg-2">{quant.coverage.map((x) => <li key={x.tf}><span className="text-fg">{x.tf}</span>: <span className="num"><Val text={x.bars} /></span> <L k="barsSince" /> <span className="num"><Val text={x.first} /></span></li>)}</ul>
         <h3 className={cn("mt-4", h3)}><L k="corrUncertainty" /></h3>
         <div className="mt-2 overflow-x-auto border border-line bg-raised">
           <table className="w-full min-w-[560px] border-collapse text-left text-xs">
             <caption className="sr-only"><L k="corrUncertaintyCap" /></caption>
             <thead><tr className="border-b border-line text-fg-3">{(["q.timeframe", "q.window", "q.pairs", "q.corr", "q.lag1", "q.neff", "q.interval"] as PanelKey[]).map((h) => <th key={h} scope="col" className="px-3 py-2 font-semibold"><L k={h} /></th>)}</tr></thead>
-            <tbody className="divide-y divide-line">{quant.rows.map((r) => <tr key={`${r.pairTf}-${r.window}`}><td className="num px-3 py-2 text-fg-2">{r.pairTf}</td><td className="num px-3 py-2 text-fg-2">{r.window}</td><td className="num px-3 py-2 text-fg-2">{r.pairs}</td><td className="num px-3 py-2 text-fg">{r.corr}</td><td className="num px-3 py-2 text-fg-2">{r.lag1}</td><td className="num px-3 py-2 text-fg">{r.nEff}</td><td className="num px-3 py-2 text-fg">{r.interval}</td></tr>)}</tbody>
+            <tbody className="divide-y divide-line">{quant.rows.map((r) => <tr key={`${r.pairTf}-${r.window}`}><td className="num px-3 py-2 text-fg-2">{r.pairTf}</td><td className="num px-3 py-2 text-fg-2">{r.window}</td><td className="num px-3 py-2 text-fg-2">{r.pairs}</td><td className="num px-3 py-2 text-fg"><Val text={r.corr} /></td><td className="num px-3 py-2 text-fg-2"><Val text={r.lag1} /></td><td className="num px-3 py-2 text-fg"><Val text={r.nEff} /></td><td className="num px-3 py-2 text-fg"><Val text={r.interval} /></td></tr>)}</tbody>
           </table>
         </div>
         <Missing items={quant.missing} />
@@ -246,7 +246,7 @@ export function DeepResearch({ data, index }: { data: DeepResearchData; index: n
         <ul className="mt-2 list-disc space-y-1.5 pl-5 text-xs text-fg-2">{data.knownAbsent.map((m) => <li key={m}><strong className="text-fg"><L k="missingLabel" /></strong> {m}</li>)}</ul>
       </Panel>
 
-      <Panel id="deep-sources" title={<L k="registryTitle" />} meta={<span>{Object.entries(data.registry.counts).map(([k, v]) => `${v} ${k}`).join(" · ")}</span>} className="mt-3" bodyClassName="px-4 pb-5 sm:px-5">
+      <Panel id="deep-sources" title={<L k="registryTitle" />} meta={<span><RegistryCounts counts={data.registry.counts} /></span>} className="mt-3" bodyClassName="px-4 pb-5 sm:px-5">
         <p className={small}><L k="registryNote" a={[data.meta.writtenOn]} /></p>
         <div className="mt-3 overflow-x-auto border border-line bg-raised">
           <table className="w-full min-w-[640px] border-collapse text-left text-xs">
@@ -290,7 +290,7 @@ export function DeepResearch({ data, index }: { data: DeepResearchData; index: n
         <p className={small}><L k="methodNote" a={[data.regimeConstants.adxWeakBelow, data.regimeConstants.adxStrongAtOrAbove, data.regimeConstants.volatilityWindow, data.regimeConstants.spreadToAtrFlag]} /></p>
         <details className="mt-3">
           <summary className="cursor-pointer text-xs text-fg-2"><L k="formulaSources" /></summary>
-          <div className="mt-2 space-y-4">{Object.entries(data.conventions).map(([m, list]) => <section key={m} className={box}><h3 className={h3}>{(MODULES as readonly string[]).includes(m) ? <L k={`mod.${m}` as PanelKey} /> : m}</h3><ul className="mt-2 space-y-2 text-xs text-fg-2">{list.map((x) => <li key={x.name}><span className="text-fg">{x.name}</span> <span className="text-fg-3">[{x.tag}; evidence: {x.evidence}; use: {x.use}]</span><br /><span className="text-fg-3">{x.source}</span></li>)}</ul></section>)}</div>
+          <div className="mt-2 space-y-4">{Object.entries(data.conventions).map(([m, list]) => <section key={m} className={box}><h3 className={h3}>{(MODULES as readonly string[]).includes(m) ? <L k={`mod.${m}` as PanelKey} /> : m}</h3><ul className="mt-2 space-y-2 text-xs text-fg-2">{list.map((x) => <li key={x.name}><span className="text-fg">{x.name}</span> <span className="text-fg-3">[{x.tag}; <L k="evidenceLabel" /> {x.evidence}; <L k="useLabel" /> {x.use}]</span><br /><span className="text-fg-3">{x.source}</span></li>)}</ul></section>)}</div>
         </details>
         <details className="mt-3">
           <summary className="cursor-pointer text-xs text-fg-2"><L k="standards" a={[data.quantitativeStandards.length]} /></summary>

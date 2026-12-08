@@ -9,7 +9,8 @@ import { BAR_DIMS, SURFACE_DIMS, buildBars, buildRadar, buildSurface, divergingC
 import { forceLayout } from "../lib/deep-viz-layout.ts";
 import { CORR_TFS, CORR_WINDOWS, METRICS, RADAR_MODULES, RADAR_STATUSES, VIZ_TFS, buildViz, type RawKnowledge } from "../lib/deep-viz.ts";
 import { CHARTS, TEXT, describeHit, type Tx } from "../lib/deep-terminal-text.ts";
-import { PANEL_TEXT, pt } from "../lib/deep-panel-text.ts";
+import { PANEL_TEXT, lbl, pt, val } from "../lib/deep-panel-text.ts";
+import * as dview from "../lib/deep-research-view.ts";
 import type { DeepResearchData } from "../lib/deep-research-types.ts";
 
 const url = (p: string) => new URL(`../${p}`, import.meta.url);
@@ -311,6 +312,30 @@ describe("V7b the eight-analysis panel labels are bilingual and carry no lean vo
       assert.ok(pt(l, "censusLine", 3643, 3790, 0).includes("3643") && pt(l, "censusLine", 3643, 3790, 0).includes("3790"));
       assert.ok(pt(l, "snapshotAt", "2019-12-31 19:00 UTC").includes("2019-12-31 19:00 UTC"));
     }
+  });
+  it("every row label the view builds is translated, except formula names that stay as written", () => {
+    const keep = new Set(["RSI(14)", "ADX(14)", "ROC(10), %", "Bollinger %b", "+DI(14) / −DI(14)"]);
+    const labels = new Set<string>();
+    for (const a of data.anchors) {
+      for (const tb of [dview.technicalTable(a), dview.regimeTable(a), dview.volumeTable(a), dview.microstructureTable(a)]) for (const r of tb.rows) labels.add(r.label);
+      for (const v of [dview.fundamentalView(a), dview.sentimentView(a)]) for (const r of v.rows) labels.add(r.label);
+      for (const r of dview.integrityRows(a, data.meta.cutUtc)) labels.add(r.label);
+    }
+    assert.ok(labels.size > 30);
+    for (const l of labels) {
+      assert.equal(lbl("en", l), l);
+      if (!keep.has(l)) assert.notEqual(lbl("mn", l), l, `${l} has no Mongolian label`);
+    }
+  });
+  it("value words and flags are translated, numbers and unknown text pass through unchanged", () => {
+    assert.equal(val("mn", "yes"), "тийм");
+    assert.equal(val("mn", "missing"), "дутуу");
+    assert.equal(val("mn", "n/a / 1.2 / n/a"), "байхгүй / 1.2 / байхгүй");
+    assert.equal(val("mn", "0.4521"), "0.4521");
+    assert.equal(val("mn", "HH / HL"), "HH / HL");
+    assert.equal(val("en", "yes"), "yes");
+    assert.match(val("mn", "STALE: the latest verified report is 12 days old at this time."), /12/);
+    assert.match(val("mn", "No verified report is available at this time."), /[Ѐ-ӿ]/);
   });
   it("the panel text carries no lean, score, signal or outcome vocabulary", () => {
     const body = JSON.stringify(Object.values(PANEL_TEXT.en).map((v) => (typeof v === "function" ? v("1", "2", "3", "4") : v)));

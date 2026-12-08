@@ -77,6 +77,7 @@ const en = {
   methodTitle: s("Method, conventions and standards"), reportLevel: s("report level"),
   methodNote: ((lo, hi, win, sp) => `Each formula comes from a book; most carry no tested evidence. They are used as formulas only, never as a signal. Regime constants: ADX below ${lo} is weak, ${hi} or more is strong; the volatility percentile uses the last ${win} bars; a spread above ${sp} of ATR is flagged.`) as Fn,
   formulaSources: s("Formula sources and what each is used for"),
+  evidenceLabel: s("evidence:"), useLabel: s("use:"),
   standards: ((n) => `Quantitative standards checklist (${n})`) as Fn, state: s("State:"),
   quotesEnglish: s("Quoted report text, measure names, missing-reasons and caveats are shown as written in the report (English)."),
 } as const;
@@ -151,6 +152,7 @@ const mn: Record<PanelKey, string | Fn> = {
   methodTitle: "Арга, конвенц, стандарт", reportLevel: "тайлангийн түвшин",
   methodNote: (lo, hi, win, sp) => `Томьёо бүр номоос гаралтай; ихэнх нь туршсан нотолгоогүй. Зөвхөн томьёо болгон ашигладаг, хэзээ ч дохио болгодоггүй. Дэглэмийн тогтмол: ADX ${lo}-аас доош бол сул, ${hi} ба түүнээс дээш бол хүчтэй; хэлбэлзлийн перцентил сүүлийн ${win} барыг ашиглана; ATR-ийн ${sp}-аас дээш спрэдийг тэмдэглэнэ.`,
   formulaSources: "Томьёоны эх сурвалж ба тус бүр юунд ашиглагддаг",
+  evidenceLabel: "нотолгоо:", useLabel: "хэрэглээ:",
   standards: (n) => `Тоон стандартын шалгах жагсаалт (${n})`, state: "Төлөв:",
   quotesEnglish: "Тайлангаас иш татсан текст, хэмжүүрийн нэр, дутуу байгаа шалтгаан, анхааруулгыг тайланд бичсэнээр нь (англиар) харуулна.",
 };
@@ -160,4 +162,78 @@ export const PANEL_TEXT: Record<Lang, Record<PanelKey, string | Fn>> = { en, mn 
 export function pt(lang: Lang, key: PanelKey, ...args: (string | number)[]): string {
   const v = PANEL_TEXT[lang][key];
   return typeof v === "function" ? v(...args.map(String)) : v;
+}
+
+/**
+ * The page's own row labels (built in lib/deep-research-view.ts, which stays
+ * English because its text is pinned by tests). Measure formulas such as RSI(14)
+ * are kept; descriptive words are translated. Unknown labels fall back to the
+ * original text, never to a guess.
+ */
+const LABEL_MN: Record<string, string> = {
+  "As-of time": "Тухайн цаг",
+  "Development cut (nothing later is used)": "Хөгжүүлэлтийн хязгаар (түүнээс хойших зүйлийг ашиглаагүй)",
+  "As-of time is at or before the cut": "Тухайн цаг хязгаараас өмнө эсвэл тэнцүү",
+  "Every bar was closed by the as-of time": "Бар бүр тухайн цагаар хаагдсан",
+  "Latest closed bar used (UTC)": "Ашигласан сүүлийн хаагдсан бар (UTC)",
+  "Sentiment report public by the as-of time": "Мэдрэмжийн тайлан тухайн цагаар нийтэд ил байсан",
+  "Sealed reserve read": "Битүүмжилсэн нөөцийг уншсан",
+  "Revised data vintages used": "Засварласан өгөгдлийн хувилбар ашигласан",
+  "Latest closed bar (UTC)": "Сүүлийн хаагдсан бар (UTC)",
+  "EMA20 \u2212 EMA50, in ATR": "EMA20 \u2212 EMA50, ATR-аар",
+  "Close \u2212 EMA50, in ATR": "Хаалт \u2212 EMA50, ATR-аар",
+  "Stochastic %K(14)": "Стохастик %K(14)",
+  "Bollinger bandwidth": "Боллинджерийн өргөн",
+  "+DI(14) / \u2212DI(14)": "+DI(14) / \u2212DI(14)",
+  "ATR(14), % of close": "ATR(14), хаалтын %",
+  "Return over 1 / 5 / 20 bars, %": "1 / 5 / 20 барын өгөөж, %",
+  "Swing highs / lows": "Эргэлтийн оргил / ёроол",
+  "Holes in the last 50 bars": "Сүүлийн 50 бар дахь нүх",
+  "ADX band": "ADX түвшин",
+  "DI side": "DI тал",
+  "Volatility percentile (bars in window)": "Хэлбэлзлийн перцентил (цонхны бар)",
+  "Relative to the previous 20 bars": "Өмнөх 20 бартай харьцуулахад",
+  "Session (UTC bar)": "Сесс (UTC бар)",
+  "News regime": "Мэдээний дэглэм",
+  "Clock uncertain by up to 1 h": "Цаг 1 цаг хүртэл тодорхойгүй",
+  "Tick count of the bar": "Барын tick тоо",
+  "Corr(|price change|, tick count), 100 bars (n)": "Корр(|үнийн өөрчлөлт|, tick тоо), 100 бар (n)",
+  "Up-bar share of tick count (20 bars)": "Өсөх барын tick тооны хувь (20 бар)",
+  "Signed tick sum (20 bars)": "Тэмдэгт tick нийлбэр (20 бар)",
+  "Spread recorded": "Спрэд бүртгэгдсэн",
+  "Spread recorded / above half ATR": "Спрэд бүртгэгдсэн / ATR-ийн хагасаас дээш",
+  "Spread, in ATR": "Спрэд, ATR-аар",
+  "Spread vs trailing median": "Спрэд ба өмнөх медиан",
+  "Share of recorded spreads (window)": "Бүртгэгдсэн спрэдийн хувь (цонх)",
+  "FRED terms cleared": "FRED-ийн нөхцөл зөвшөөрөгдсөн",
+  "Series shown": "Харуулсан цуваа",
+  "Report date": "Тайлангийн огноо",
+  "Public from (UTC, conservative)": "Нийтэд ил болсон (UTC, болгоомжтой)",
+  "Age at the as-of time, days": "Тухайн цаг дахь нас, өдөр",
+  "Open interest, contracts": "Нээлттэй хүсэлт, гэрээ",
+  "Managed money long / short / spreading": "Managed money урт / богино / spreading",
+  "Long / short / net, share of open interest": "Урт / богино / цэвэр, нээлттэй хүсэлтийн хувь",
+  "Verified reports available": "Баталгаажсан тайлан",
+};
+
+const VALUE_MN: Record<string, string> = {
+  yes: "тийм", no: "үгүй", missing: "дутуу", "n/a": "байхгүй", unknown: "тодорхойгүй",
+  "none (withheld)": "байхгүй (хязгаарласан)",
+  "unknown (no historical calendar)": "тодорхойгүй (түүхэн календарь байхгүй)",
+};
+
+export function lbl(lang: Lang, text: string): string {
+  return lang === "mn" ? (LABEL_MN[text] ?? text) : text;
+}
+
+/** Whole-value words (yes, no, missing, n/a) and the status flags; "a / b / c" lists are translated part by part. Everything else is shown as is. */
+export function val(lang: Lang, text: string): string {
+  if (lang !== "mn") return text;
+  if (VALUE_MN[text]) return VALUE_MN[text];
+  const stale = /^STALE: the latest verified report is (.+) days old at this time\.$/.exec(text);
+  if (stale) return `ХУГАЦААТАЙ: сүүлийн баталгаажсан тайлан энэ цагт ${stale[1]} хоногийн настай.`;
+  if (text === "No verified report is available at this time.") return "Энэ цагт баталгаажсан тайлан алга.";
+  if (text === "No value was read: the FRED terms are not cleared.") return "Утгыг уншаагүй: FRED-ийн нөхцөл зөвшөөрөгдөөгүй.";
+  if (text.includes(" / ")) return text.split(" / ").map((p) => VALUE_MN[p] ?? p).join(" / ");
+  return text;
 }
