@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { BACKOFF_SECONDS, PaFeed, cleanBars, createSseParser } from "../lib/signal/v2/pa/feed.ts";
 import { Ledger } from "../lib/signal/v2/pa/ledger.ts";
+import { explainSetup } from "../lib/signal/v2/pa/explain.ts";
 import { errorMessage, recoveredMessage, signalMessage } from "../lib/signal/v2/pa/message.ts";
 import { PaMonitor } from "../lib/signal/v2/pa/monitor.ts";
 import { OutageWatch, type OutageAction } from "../lib/signal/v2/pa/outage.ts";
@@ -85,6 +86,27 @@ describe("Forward Ledger", () => {
     assert.equal(ex.status, "EXPIRED");
     assert.equal(ex.rMultiple, Math.round((100 * 1) / b.risk) / 100);
     assert.deepEqual(l3.stats(), { published: 1, open: 0, tp: 0, sl: 0, expired: 1, netR: ex.rMultiple, avgR: ex.rMultiple });
+  });
+});
+
+describe("Signal basis (explain)", () => {
+  it("the ledger keeps the structure behind each signal, and it survives a JSON round trip", () => {
+    const sig = signalOf();
+    const l = new Ledger();
+    l.add(sig, 1000);
+    const back = Ledger.fromJson(l.toJson()).entries[0];
+    assert.deepEqual(back.basis, { keyZone: sig.keyZone, sweep: sig.sweep, bos: sig.bos, zone: sig.zone, trigger: sig.trigger });
+  });
+  it("explains the signal in Mongolian and English with the published prices, and adds no number of its own", () => {
+    const sig = signalOf();
+    for (const lang of ["mn", "en"] as const) {
+      const lines = explainSetup(sig, lang);
+      assert.equal(lines.length, 6);
+      const text = lines.join(" ");
+      for (const v of [sig.entry, sig.stopLoss, sig.takeProfit, sig.sweep.extreme, sig.bos.sweptSwing, sig.keyZone.swingPrice]) assert.ok(text.includes(v.toFixed(2)), `${lang}: ${v}`);
+      assert.ok(text.includes(sig.zone.kind));
+    }
+    assert.match(explainSetup(sig, "mn").join(" "), /BUY/);
   });
 });
 
@@ -295,7 +317,7 @@ describe("Telegram texts", () => {
       assert.ok(text.includes(`1 : ${sig.rewardToRisk.toFixed(2)}`));
       assert.ok(/W1 UP · D1 UP · H4 UP · H1 UP/.test(text));
       assert.ok(/M15: sweep/.test(text) && /M5: FVG/.test(text) && /M1:/.test(text));
-      assert.ok(text.includes("key zone") && text.includes("liquidity sweep") && text.includes("strong BOS"));
+      assert.ok(lang === "mn" ? text.includes("Түлхүүр бүс") && text.includes("Liquidity sweep") && text.includes("Хүчтэй BOS") : text.includes("Key zone") && text.includes("Liquidity sweep") && text.includes("Strong BOS"));
       assert.ok(/UNTESTED/.test(text));
       assert.ok(!/<(?!\/?(b|i)>)/.test(text), "only <b> and <i> tags (Telegram HTML)");
     }

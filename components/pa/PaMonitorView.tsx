@@ -13,7 +13,8 @@ import { createSseParser, type FeedTick } from "@/lib/signal/v2/pa/feed";
 import type { LedgerEntry } from "@/lib/signal/v2/pa/ledger";
 import type { PaState } from "@/lib/signal/v2/pa/types";
 import type { Candle } from "@/lib/types";
-import { PaChart, type PaLevels } from "./PaChart";
+import { explainSetup, type ExplainInput } from "@/lib/signal/v2/pa/explain";
+import { PA_COLORS, PaChart, type PaOverlay } from "./PaChart";
 
 interface LedgerView {
   available: boolean;
@@ -60,6 +61,12 @@ const TEXT = {
     connecting: "Connecting…",
     reconnecting: "Connection to the server lost, reconnecting…",
     updated: "updated",
+    basis: "What this trade is based on",
+    noBasis: "This ledger row was written before the structure was kept: only its levels are drawn.",
+    pick: "Click a ledger row to draw that trade on the chart.",
+    shown: "On the chart",
+    legend: "Chart legend",
+    lg: [["keyZone", "Key zone (H1/H4/D1 swing)"], ["swept", "Swept swing and sweep wick"], ["bos", "BOS level"], ["zone", "M5 FVG / order-block zone"], ["entry", "Entry"], ["bull", "TP (reward band)"], ["bear", "SL (risk band)"]],
   },
   mn: {
     title: "R003 price-action монитор",
@@ -98,6 +105,12 @@ const TEXT = {
     connecting: "Холбогдож байна…",
     reconnecting: "Серверийн холболт тасарлаа, дахин холбогдож байна…",
     updated: "шинэчлэгдсэн",
+    basis: "Энэ арилжаа юун дээр тулгуурласан бэ",
+    noBasis: "Энэ мөр бүтцийг хадгалахаас өмнө бичигдсэн тул зөвхөн түвшингүүд зурагдана.",
+    pick: "Ledger-ийн мөр дээр дарж тэр арилжааг график дээр харна.",
+    shown: "Графикт харагдаж буй",
+    legend: "Графикийн тайлбар",
+    lg: [["keyZone", "Түлхүүр бүс (H1/H4/D1 swing)"], ["swept", "Цоолсон swing ба sweep-ийн хошуу"], ["bos", "BOS түвшин"], ["zone", "M5 FVG / order-block бүс"], ["entry", "Entry"], ["bull", "TP (ашгийн хэсэг)"], ["bear", "SL (эрсдэлийн хэсэг)"]],
   },
 } as const;
 
@@ -163,17 +176,26 @@ export function PaMonitorView() {
     return () => stop.abort();
   }, [getAccessToken]);
 
-  const open = useMemo(() => ledger?.entries.find((e) => e.status === "OPEN") ?? null, [ledger]);
+  const [pick, setPick] = useState<string | null>(null);
   const sig = state?.signal ?? null;
-  const levels: PaLevels = useMemo(
-    () => ({
-      entry: sig?.entry ?? open?.entry ?? null,
-      stopLoss: sig?.stopLoss ?? open?.stopLoss ?? null,
-      takeProfit: sig?.takeProfit ?? open?.takeProfit ?? null,
-      zone: sig ? { low: Math.min(sig.zone.low, sig.zone.high), high: Math.max(sig.zone.low, sig.zone.high), kind: sig.zone.kind } : null,
-    }),
-    [sig, open],
+  const rows = ledger?.entries ?? [];
+  // What is drawn: the clicked ledger row, else the live signal, else the newest still-open trade, else the newest row.
+  const shown = useMemo(() => {
+    const clicked = pick ? rows.find((e) => e.id === pick) : undefined;
+    const e = clicked ?? (sig ? rows.find((r) => r.id === sig.id) : undefined) ?? [...rows].reverse().find((r) => r.status === "OPEN") ?? rows[rows.length - 1];
+    if (clicked || !sig) return e ? { id: e.id, side: e.side, entry: e.entry, stopLoss: e.stopLoss, takeProfit: e.takeProfit, rr: e.rewardToRisk, at: e.publishedAtSec, basis: e.basis ?? null, status: e.status as string } : null;
+    return { id: sig.id, side: sig.side, entry: sig.entry, stopLoss: sig.stopLoss, takeProfit: sig.takeProfit, rr: sig.rewardToRisk, at: Math.floor(Date.parse(sig.triggeredAt) / 1000), basis: { keyZone: sig.keyZone, sweep: sig.sweep, bos: sig.bos, zone: sig.zone, trigger: sig.trigger }, status: "LIVE" };
+  }, [pick, rows, sig]);
+  const overlay: PaOverlay | null = useMemo(
+    () => (shown ? { side: shown.side, entry: shown.entry, stopLoss: shown.stopLoss, takeProfit: shown.takeProfit, basis: shown.basis, fromSec: shown.at } : null),
+    [shown],
   );
+  const why = useMemo(() => {
+    if (!shown?.basis) return null;
+    const sweepTf = (shown.id.split(":")[1] === "M30" ? "M30" : "M15") as "M15" | "M30";
+    const x: ExplainInput = { ...shown.basis, side: shown.side, sweepTf, entry: shown.entry, stopLoss: shown.stopLoss, takeProfit: shown.takeProfit, rewardToRisk: shown.rr };
+    return explainSetup(x, lang === "mn" ? "mn" : "en");
+  }, [shown, lang]);
 
   const blocked = conn === "signin" ? l.signin : conn === "forbidden" ? l.forbidden : conn === "notconfigured" ? l.notconfigured : null;
   const card = "bg-panel p-4 sm:p-5";
@@ -223,25 +245,32 @@ export function PaMonitorView() {
 
           <section className={card} aria-labelledby="pa-setup">
             <h2 id="pa-setup" className={h2}>{l.setup}</h2>
-            {sig || open ? (
+            {shown ? (
               <div className="mt-3 space-y-3">
-                <p className={cn("text-lg font-semibold", (sig?.side ?? open?.side) === "BUY" ? "text-bull" : "text-bear")}>XAUUSD {sig?.side ?? open?.side}</p>
+                <p className={cn("text-lg font-semibold", shown.side === "BUY" ? "text-bull" : "text-bear")}>XAUUSD {shown.side} <span className="text-xs font-normal text-fg-3">· {l.shown}: {shown.status}</span></p>
                 <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  {[[l.entry, levels.entry], [l.sl, levels.stopLoss], [l.tp, levels.takeProfit]].map(([k, v]) => (
+                  {[[l.entry, shown.entry], [l.sl, shown.stopLoss], [l.tp, shown.takeProfit]].map(([k, v]) => (
                     <div key={String(k)}><dt className="text-2xs uppercase tracking-widest text-fg-3">{k}</dt><dd className="num mt-1 text-xl font-medium text-fg">{p2(v as number | null)}</dd></div>
                   ))}
-                  <div><dt className="text-2xs uppercase tracking-widest text-fg-3">{l.rr}</dt><dd className="num mt-1 text-xl font-medium text-fg">1 : {p2(sig?.rewardToRisk ?? open?.rewardToRisk)}</dd></div>
+                  <div><dt className="text-2xs uppercase tracking-widest text-fg-3">{l.rr}</dt><dd className="num mt-1 text-xl font-medium text-fg">1 : {p2(shown.rr)}</dd></div>
                 </dl>
-                {sig && (
-                  <ul className="list-disc space-y-1 pl-5 text-xs text-fg-2">
-                    {sig.reasons.map((r) => <li key={r}>{r}</li>)}
-                  </ul>
+                <h3 className="text-xs font-semibold text-fg">{l.basis}</h3>
+                {why ? (
+                  <ol className="space-y-1 text-xs leading-relaxed text-fg-2">{why.map((r) => <li key={r}>{r}</li>)}</ol>
+                ) : (
+                  <p className="text-xs text-fg-3">{l.noBasis}</p>
                 )}
               </div>
             ) : (
               <p className="mt-2 text-sm text-fg-2">{l.none}</p>
             )}
-            <PaChart candles={candles} levels={levels} className="mt-4 h-72 w-full" />
+            <PaChart candles={candles} overlay={overlay} className="mt-4 h-96 w-full" />
+            <div className="mt-2">
+              <p className="sr-only">{l.legend}</p>
+              <ul className="flex flex-wrap gap-x-4 gap-y-1 text-2xs text-fg-2">
+                {l.lg.map(([k, t]) => <li key={k} className="flex items-center gap-1.5"><span aria-hidden className="inline-block h-2 w-3 rounded-sm" style={{ background: PA_COLORS[k as keyof typeof PA_COLORS] }} />{t}</li>)}
+              </ul>
+            </div>
           </section>
 
           <section className={card} aria-labelledby="pa-why">
@@ -263,14 +292,15 @@ export function PaMonitorView() {
               <p className="mt-2 text-sm text-fg-2">{l.ledgerEmpty}</p>
             ) : (
               <>
+                <p className="mt-1 text-2xs text-fg-3">{l.pick}</p>
                 {ledger.stats && <p className="num mt-2 text-xs text-fg-2">{ledger.stats.published} {l.published} · TP {ledger.stats.tp} · SL {ledger.stats.sl} · expired {ledger.stats.expired} · open {ledger.stats.open} · net {ledger.stats.netR} R</p>}
                 <div className="mt-3 overflow-x-auto">
                   <table className="w-full min-w-[34rem] text-left text-xs">
                     <thead><tr className="text-2xs uppercase tracking-widest text-fg-3"><th className="py-1 pr-3 font-medium">{l.when}</th><th className="py-1 pr-3 font-medium">Side</th><th className="py-1 pr-3 text-right font-medium">{l.entry}</th><th className="py-1 pr-3 text-right font-medium">SL</th><th className="py-1 pr-3 text-right font-medium">TP</th><th className="py-1 pr-3 text-right font-medium">{l.rr}</th><th className="py-1 font-medium">{l.status}</th></tr></thead>
                     <tbody>
                       {ledger.entries.map((e) => (
-                        <tr key={e.id} className="border-t border-line text-fg-2">
-                          <td className="num py-1.5 pr-3">{utc(e.publishedAtSec)}</td>
+                        <tr key={e.id} onClick={() => setPick(e.id)} aria-selected={shown?.id === e.id} className={cn("cursor-pointer border-t border-line text-fg-2 hover:bg-raised", shown?.id === e.id && "bg-raised")}>
+                          <td className="num py-1.5 pr-3"><button type="button" onClick={() => setPick(e.id)} className="underline-offset-2 hover:underline">{utc(e.publishedAtSec)}</button></td>
                           <td className={cn("py-1.5 pr-3 font-medium", e.side === "BUY" ? "text-bull" : "text-bear")}>{e.side}</td>
                           <td className="num py-1.5 pr-3 text-right">{p2(e.entry)}</td>
                           <td className="num py-1.5 pr-3 text-right">{p2(e.stopLoss)}</td>

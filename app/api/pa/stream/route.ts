@@ -57,7 +57,7 @@ export async function GET(request: Request) {
         }
         if (Date.now() - lastAux >= 3000) {
           lastAux = Date.now();
-          send("chart", { tf: "M5", candles: f.bars.M5.slice(-160) });
+          send("chart", { tf: "M5", candles: f.bars.M5.slice(-300) });
           send("ledger", readPaLedger());
         }
         if (Date.now() >= endAt) {

@@ -1,4 +1,5 @@
 /** Telegram texts of the R003 monitor (HTML parse mode). Pure. Prices come from the signal, never recomputed. */
+import { explainSetup } from "./explain";
 import { PA_SYSTEM } from "./params";
 import type { PaSignal, PaState } from "./types";
 
@@ -74,7 +75,7 @@ export function signalMessage(s: PaSignal, st: PaState, lang: PaLang = "mn"): st
     ...timeframeLines(s, st, lang).map(esc),
     "",
     `<b>${t.where}</b>`,
-    ...s.reasons.map((r) => esc(`• ${r}`)),
+    ...explainSetup(s, lang).map(esc),
     "",
     `<i>${t.untested}</i>`,
   ].join("\n");

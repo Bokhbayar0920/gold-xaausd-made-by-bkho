@@ -7,6 +7,7 @@
  */
 import type { Candle } from "../../../types";
 import { PA, PA_REGISTRY_ID, PA_SYSTEM } from "./params";
+import type { PaBasis } from "./explain";
 import type { PaSignal, Side } from "./types";
 
 export type LedgerStatus = "OPEN" | "TP" | "SL" | "EXPIRED";
@@ -25,6 +26,8 @@ export interface LedgerEntry {
   /** Spread at publication: SELL exits on M1 bars (bid) are shifted by it to read the ask. */
   spread: number;
   keyZone: string;
+  /** The structure behind the signal (absent in ledgers written before it was kept). */
+  basis?: PaBasis;
   status: LedgerStatus;
   closedAtSec?: number;
   closePrice?: number;
@@ -86,6 +89,7 @@ export class Ledger {
       risk: s.risk,
       spread: s.spread,
       keyZone: `${s.keyZone.tf} ${s.keyZone.low.toFixed(2)}-${s.keyZone.high.toFixed(2)}`,
+      basis: { keyZone: s.keyZone, sweep: s.sweep, bos: s.bos, zone: s.zone, trigger: s.trigger },
       status: "OPEN",
     });
     return true;
