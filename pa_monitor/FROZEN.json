@@ -1,0 +1,134 @@
+{
+  "system_name": "XAUUSD_HIGH_PROB_PA_FROZEN",
+  "registry_id": "R003",
+  "status": "FROZEN on the owner's approval of 2026-12-09 (with the owner's amendments A1-A4 below). Any change = a new system, a new registration and a new variant count. The file's sha256 (LF-normalised) is in the research log, entry R003.",
+  "mode": "telegram_monitor_only",
+  "orders": "NEVER. No code may import or call any trade request (order_send / order_check / ...). tests/pa-r003.test.mts scans the code for it.",
+  "backtesting_enabled": false,
+  "evidence_status": "UNTESTED. No edge is claimed. The first engine's liquidity-sweep rule measured no edge (docs/STRATEGY_RULES.md, live-rules evaluation). `log.mts may-trade --subject R003` stays BLOCKED until forward evidence exists. The only evidence this system can ever produce is its own Forward Ledger.",
+  "owner_amendments_2026_12_09": {
+    "A1": "Key zones come from H1, H4 and D1 swings (not only H4).",
+    "A2": "The discount/premium filter (the middle 20 percent is skipped) is measured on the H4 swing range, not D1.",
+    "A3": "M30 must not disagree with the big-timeframe direction (not sideways, no opposite BOS); the sweep + strong BOS may then come from EITHER M15 or M30.",
+    "A4": "M5 finds the FVG / order-block zone; the M1 retest-and-close triggers the signal."
+  },
+  "operational_definitions_added_by_the_implementer": {
+    "note": "The owner did not specify these; the implementer fixed them before any code ran. They are part of the frozen rules.",
+    "D1_zone_width": "each key zone is sized by the ATR(14) of the timeframe the swing belongs to (H1 swing by ATR(H1), H4 by ATR(H4), D1 by ATR(D1))",
+    "D2_m30_not_sideways": "M30 is sideways if (highest high - lowest low) of its last 20 closed bars < 3.0 x ATR(M30)",
+    "D3_m30_opposite_bos": "an opposite BOS on M30 = a closed M30 bar that closes beyond the last confirmed M30 swing in the direction against the trade (BUY: below the last swing low; SELL: above the last swing high), looked for in the 12 closed M30 bars that closed before the sweep bar",
+    "D4_setup_invalidation": "a setup dies if any closed M1 bar closes beyond the sweep extreme (BUY: below the sweep low; SELL: above the sweep high) before the signal",
+    "D5_signal_freshness": "a trigger counts only if its M1 bar closed within the last 180 seconds; an older retest is not signalled (no late alerts after a restart or outage)",
+    "D6_unswept_swing": "a swing is unswept while no closed bar after its confirmation has traded beyond it (high above a swing high, low below a swing low)",
+    "D7_zone_mitigated": "an M5 zone is mitigated once an M5 close goes through its far edge (BUY: close < zone bottom; SELL: close > zone top)"
+  },
+  "data_source": {
+    "platform": "MT5_LOCAL_VPS (MetaTrader5 Python package through mt5_bridge/main.py, Windows)",
+    "env": "MT5_SYMBOL (e.g. XAUUSD, XAUUSDm), TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID: in a git-ignored .env, never in code or logs",
+    "refresh_interval_ms": 100,
+    "each_cycle": "one symbol_info_tick plus copy_rates_from_pos(count=2) for each of the 8 timeframes (bridge /api/stream, Server-Sent Events); a full history load happens once at start and again after a reconnect",
+    "closed_bars_only": "every structure / sweep / BOS / zone / trigger decision uses CLOSED bars only. The 100 ms tick is used for the entry price, the spread gate, expiry / SL / TP resolution and the connection watchdog",
+    "reconnect": { "backoff_seconds": [1, 2, 5, 10, 30], "alert_after_seconds": 10, "error_message_rate_limit_seconds": 300, "recovery_message": true },
+    "latency_note": "100 ms is the refresh interval, not a measured latency guarantee (the bridge's own candle cache is 1 s)"
+  },
+  "timeframes": { "M1": "1min", "M5": "5min", "M15": "15min", "M30": "30min", "H1": "1h", "H4": "4h", "D1": "1day", "W1": "1week" },
+  "definitions": {
+    "swing": "fractal pivot, k = 2 closed bars on each side (a swing is known only after its 2nd right-hand bar has closed)",
+    "atr": "ATR(14), Wilder, of the named timeframe; a size unit for buffers and strength only, never a signal",
+    "trend_of_a_timeframe": "UP if the last confirmed swing high > the one before it AND the last confirmed swing low > the one before it; DOWN if both are lower; otherwise RANGE. Needs at least 2 swing highs and 2 swing lows, else RANGE"
+  },
+  "market_filter": {
+    "ignore_sideways_ranging_neutral": true,
+    "require_htf_alignment": { "timeframes": ["W1", "D1", "H4", "H1"], "rule": "all four trend values UP (BUY only) or all four DOWN (SELL only); any RANGE or any disagreement = no signal" },
+    "m30_agreement": "M30 must not be sideways (D2) and must show no opposite BOS (D3)",
+    "reject_mid_range_chop": {
+      "rule": "H4 range = [last confirmed H4 swing low, last confirmed H4 swing high] (must be low < high, else no signal). BUY only if entry <= low + 0.40 x range (discount). SELL only if entry >= high - 0.40 x range (premium). The middle 20 percent = no signal",
+      "discount_fraction": 0.4
+    }
+  },
+  "key_zone": {
+    "timeframes": ["H1", "H4", "D1"],
+    "buy": "for each of H1, H4, D1: its last confirmed swing low S; zone = [S - 0.25 x ATR(tf), S + 0.50 x ATR(tf)]",
+    "sell": "mirror: its last confirmed swing high S; zone = [S - 0.50 x ATR(tf), S + 0.25 x ATR(tf)]",
+    "requirement": "the sweep extreme (low for BUY, high for SELL) lies inside at least one of the three zones"
+  },
+  "fixed_setup": {
+    "pattern": "HTF_KeyLevel_LiquiditySweep_BOS_FVG_OB_Retest",
+    "allow_dynamic_rule_changes": false,
+    "confirmation_timeframes": ["M30", "M15"],
+    "entry_timeframes": { "zone_timeframe": "M5", "trigger_timeframe": "M1" },
+    "step_1_liquidity_sweep": {
+      "buy": "a closed bar s on M15 or M30 whose low < P and whose close > P, where P = the most recent confirmed swing low on that timeframe within the 50 bars before s",
+      "sell": "mirror: high > P and close < P, P = most recent confirmed swing high",
+      "sweep_extreme": "s.low (BUY) / s.high (SELL)"
+    },
+    "step_2_strong_BOS": {
+      "buy": "within 12 closed bars after s on the same timeframe: a bar closes above Hs = the last confirmed swing high before s, with body >= 0.60 x its range and range >= 1.0 x ATR(that timeframe)",
+      "sell": "mirror: closes below the last confirmed swing low before s, same strength test",
+      "leg": "from the sweep extreme to the BOS bar's extreme (high for BUY, low for SELL)"
+    },
+    "step_3_entry_zone_on_M5": {
+      "fvg": "three consecutive closed M5 bars inside the leg's time window with high[i-2] < low[i] (BUY); zone = [high[i-2], low[i]]. SELL mirror: low[i-2] > high[i]; zone = [high[i], low[i-2]]",
+      "order_block": "the last bearish closed M5 bar (close < open) before the first M5 bar that closes above its high inside the leg (BUY); zone = [its low, its high]. SELL mirror with a bullish bar",
+      "priority": "FVG first; if none, order block; among several, the most recent that is unmitigated (D7)",
+      "must_lie_in": "the cheaper half of the leg (BUY: zone top <= sweep extreme + 0.5 x leg; SELL mirror)"
+    },
+    "step_4_retest_trigger_on_M1": {
+      "buy": "the first CLOSED M1 bar after the BOS bar's close whose low <= zone top and whose close > zone top and > its own open (touch and rejection)",
+      "sell": "mirror",
+      "signal_moment": "at that M1 bar's close (fresh within 180 s, D5)",
+      "validity_hours": 6,
+      "validity": "the retest must come within 6 hours (24 M15 bars) after the BOS bar's close, else the setup expires",
+      "one_signal_per_setup": true,
+      "cooldown_hours": 4
+    }
+  },
+  "risk_management": {
+    "fixed_sl_tp": true,
+    "entry": "BUY at the ask, SELL at the bid, read from the tick when the signal fires. Whole cents",
+    "sl_placement": "BUY SL = sweep low - (0.20 x ATR(M15) + spread). SELL SL = sweep high + 0.20 x ATR(M15) + spread. Rounded away from entry to the cent",
+    "tp_placement": "the nearest unswept (D6) confirmed swing high (BUY) / swing low (SELL) beyond the entry among the H1, H4 and D1 swings; the structure level itself rounded to the cent",
+    "min_risk_reward_ratio": 2.0,
+    "skip_if_rr_below_min": true,
+    "risk_bounds_atr_m15": { "min": 0.5, "max": 4.0, "rule": "else skip" },
+    "spread_gate": "spread <= 10 percent of the risk, else skip",
+    "after_publication": "SL and TP never change. The signal closes as TP (price reached TP), SL (price reached SL; a tie counts as SL) or EXPIRED after 24 hours"
+  },
+  "constants": {
+    "SWING_K": 2,
+    "ATR_PERIOD": 14,
+    "MIN_SWINGS_PER_SIDE": 2,
+    "SWEEP_LOOKBACK_BARS": 50,
+    "BOS_WINDOW_BARS": 12,
+    "BOS_BODY_FRACTION": 0.6,
+    "BOS_RANGE_ATR": 1.0,
+    "ZONE_BELOW_ATR": 0.25,
+    "ZONE_ABOVE_ATR": 0.5,
+    "DISCOUNT_FRACTION": 0.4,
+    "LEG_HALF": 0.5,
+    "SL_BUFFER_ATR_M15": 0.2,
+    "MIN_RR": 2.0,
+    "RISK_MIN_ATR_M15": 0.5,
+    "RISK_MAX_ATR_M15": 4.0,
+    "SPREAD_MAX_FRACTION_OF_RISK": 0.1,
+    "M30_SIDEWAYS_BARS": 20,
+    "M30_SIDEWAYS_ATR": 3.0,
+    "M30_OPPOSITE_BOS_BARS": 12,
+    "FRESH_SECONDS": 180,
+    "VALIDITY_HOURS": 6,
+    "COOLDOWN_HOURS": 4,
+    "EXPIRY_HOURS": 24,
+    "REFRESH_MS": 100,
+    "ALERT_AFTER_SECONDS": 10,
+    "ERROR_RATE_LIMIT_SECONDS": 300
+  },
+  "not_included_on_purpose": ["indicators as signals (EMA, RSI, MACD, ADX)", "session and news filters", "any parameter optimisation", "volume (the feed has none)"],
+  "notifications": {
+    "channel": "telegram (the owner's chat, TELEGRAM_CHAT_ID)",
+    "include_fields": ["direction", "entry_price", "fixed_sl", "fixed_tp", "risk_reward", "all_8_timeframes_status", "setup_location_reason"],
+    "all_8_timeframes_status": "W1, D1, H4, H1: UP / DOWN / RANGE; M30 and M15: sweep and BOS state; M5: zone type and edges; M1: trigger bar time",
+    "setup_location_reason": "which key zone (H1 / H4 / D1), which swing was swept (price and time), which BOS bar, which FVG / OB zone",
+    "dedupe": "setup ids (pa:<sweep timeframe>:<side>:<sweep bar open time>) are stored in the Forward Ledger on disk so a restart never re-sends",
+    "secrets": "the token is never logged or printed"
+  }
+}

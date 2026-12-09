@@ -1,5 +1,6 @@
 """Synthetic MT5 contract/cache regressions; never read local credentials or history."""
 import importlib.util
+import json
 import os
 import sys
 import types
@@ -255,6 +256,82 @@ class BridgeTests(unittest.TestCase):
         with self.client:
             self.assertEqual(self.client.get("/health").status_code, 200)
         self.mt5.shutdown.assert_called_once()
+
+    # --- /api/stream: the price-action monitor's feed (tick + the last two bars of each timeframe) ---
+
+    @staticmethod
+    def events(messages):
+        out = []
+        for m in messages:
+            head, data = m.strip().split(chr(10), 1)
+            out.append((head[len("event: "):], json.loads(data[len("data: "):])))
+        return out
+
+    def test_stream_sends_tick_and_all_eight_timeframes_then_only_changes(self):
+        state = {}
+        first = self.events(self.module.stream_cycle(state))
+        self.assertEqual([e for e, _ in first].count("tick"), 1)
+        self.assertEqual(sorted(d["tf"] for e, d in first if e == "bars"), sorted(LEGACY))
+        self.assertEqual(first[0][1]["bid"], 2000.12)
+        self.assertEqual(len([b for e, d in first if e == "bars" for b in d["candles"]]), 16)  # 2 bars x 8
+        self.advance(0.2)
+        self.assertEqual(self.module.stream_cycle(state), [], "nothing changed: nothing sent")
+        self.price.bid, self.price.ask = 2000.2, 2000.45
+        self.price.time_msc += 100
+        self.advance(0.2)
+        again = self.events(self.module.stream_cycle(state))
+        self.assertEqual([e for e, _ in again], ["tick"])
+        self.assertEqual(again[0][1]["ask"], 2000.45)
+
+    def test_stream_resends_only_the_timeframe_whose_bar_changed(self):
+        state = {}
+        self.module.stream_cycle(state)
+        original = self.rates
+        self.mt5.copy_rates_from_pos.side_effect = lambda sym, tf, start, count: [
+            {**r, "close": 2003.0} if tf == self.module.TIMEFRAMES["M5"] else r for r in original(sym, tf, start, count)
+        ]
+        self.advance(0.2)
+        changed = self.events(self.module.stream_cycle(state))
+        self.assertEqual([(e, d["tf"]) for e, d in changed if e == "bars"], [("bars", "M5")])
+        self.assertEqual(changed[-1][1]["candles"][-1]["close"], 2003.0)
+
+    def test_stream_heartbeat_repeats_an_unchanged_tick(self):
+        state = {}
+        self.module.stream_cycle(state)
+        self.advance(1.2)
+        beat = self.events(self.module.stream_cycle(state))
+        self.assertEqual([e for e, _ in beat], ["tick"])
+
+    def test_stream_reports_an_outage_once_and_resends_everything_after_recovery(self):
+        state = {}
+        self.module.stream_cycle(state)
+        self.mt5.terminal_info.return_value = types.SimpleNamespace(connected=False)
+        self.advance(0.2)
+        down = self.events(self.module.stream_cycle(state))
+        self.assertEqual([e for e, _ in down], ["down"])
+        self.assertEqual(down[0][1]["code"], "TERMINAL_DISCONNECTED")
+        self.advance(0.2)
+        self.assertEqual(self.module.stream_cycle(state), [], "the same outage is not repeated every 100 ms")
+        self.advance(5.5)
+        self.assertEqual([e for e, _ in self.events(self.module.stream_cycle(state))], ["down"], "but is repeated every 5 s")
+        self.mt5.terminal_info.return_value = types.SimpleNamespace(connected=True)
+        self.advance(2.0)
+        back = self.events(self.module.stream_cycle(state))
+        self.assertEqual(sorted(d["tf"] for e, d in back if e == "bars"), sorted(LEGACY))
+
+    def test_stream_endpoint_needs_the_token_and_the_generator_paces_itself(self):
+        self.assertEqual(self.client.get("/api/stream").status_code, 401)
+        self.assertEqual(self.client.get("/stream", headers={"Authorization": "Bearer nope"}).status_code, 401)
+        naps = []
+        messages = list(self.module.stream_events(max_cycles=3, sleep=naps.append))
+        self.assertTrue(messages and all(m.startswith("event: ") for m in messages))
+        self.assertEqual(len(naps), 3)
+        self.assertTrue(all(0 <= n <= 0.1 for n in naps))
+
+    def test_stream_never_exposes_trading(self):
+        source = BRIDGE.read_text(encoding="utf-8")
+        for word in ("order" + "_send", "order" + "_check", "trade" + "_request"):
+            self.assertNotIn(word, source)
 
 
 if __name__ == "__main__":

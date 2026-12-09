@@ -46,3 +46,6 @@ docs/.obsidian/
 # Forward test: raw MT5 bars (reproducible via evaluation/forward/fetch.py); the ledger itself is committed
 evaluation/forward/data/
 evaluation/cross-market/data/
+
+# R003 price-action monitor: its Forward Ledger (local state)
+pa_monitor/data/

@@ -12,6 +12,7 @@ Start with the [five-step Windows recovery checklist](RECOVERY.md).
 | `/api/status` | Yes | Connection, broker, symbol, precision and broker UTC offset |
 | `/tick?tf=1m` (`/api/tick`) | Yes | Bid, ask, price-unit spread and UTC quote time. Optional `tf` defaults to M1; quotes are shared across timeframes. |
 | `/candles?tf=1m&count=500` (`/api/candles`) | Yes | Oldest-first OHLC, UTC seconds, requested `tf`; final bar still forming. Count: 1?5000. |
+| `/stream` (`/api/stream`) | Yes | Server-Sent Events for the R003 price-action monitor (data only): `tick` (bid, ask, spread; repeated at least every second), `bars` (`tf` plus the last two bars of that timeframe, sent only when they change; all eight at connect and after an outage) and `down` (MT5/quote unavailable: sent once per outage, repeated every 5 s). One cycle every 100 ms. 100 ms is a refresh interval, not a latency guarantee (the quote snapshot lasts 100 ms, MT5 is read under the same lock as every other route). |
 
 Send `Authorization: Bearer <BRIDGE_TOKEN>` on protected routes. Both route spellings accept `1m, 5m, 15m, 30m, 1h, 4h, 1D, 1W` and legacy `M1, M5, M15, M30, H1, H4, D1, W1`. Invalid timeframe/count returns 422; missing or wrong token returns 401.
 

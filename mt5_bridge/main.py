@@ -29,6 +29,7 @@ Run:  python mt5_bridge/main.py     (see mt5_bridge/README.md)
 from __future__ import annotations
 
 import hmac
+import json
 import math
 import os
 import sys
@@ -41,6 +42,7 @@ from typing import Optional
 
 import MetaTrader5 as mt5
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi.responses import StreamingResponse
 
 # ---------------------------------------------------------------------------
 # Configuration: environment variables, or mt5_bridge/.env (KEY=value lines)
@@ -315,25 +317,44 @@ def status():
         }
 
 
+def tick_payload(snapshot: dict) -> dict:
+    """The /tick answer for a good quote snapshot (shared with the /api/stream feed). Caller holds _lock."""
+    info, t, offset = snapshot["info"], snapshot["tick"], snapshot["offset"]
+    utc = None if offset is None else t.time_msc / 1000 - offset
+    return {
+        "symbol": snapshot["symbol"],
+        "bid": round(float(t.bid), info.digits),
+        "ask": round(float(t.ask), info.digits),
+        "spread": round(float(t.ask) - float(t.bid), info.digits),
+        "digits": info.digits,
+        "time": iso(utc) if utc is not None else None,
+        # Seconds the price has been unchanged as seen by the bridge; large = market closed.
+        "quiet_seconds": quiet_seconds(),
+        "server_utc_offset_hours": None if offset is None else offset / 3600,
+    }
+
+
 @app.get("/tick", dependencies=[Depends(require_token)])
 @app.get("/api/tick", dependencies=[Depends(require_token)])
 def tick(tf: str = Query(default="M1", pattern=TF_PATTERN)):
     # A quote is independent of timeframe; accept all eight names without duplicating the cache.
     with _lock:
-        snapshot = checked_quote()
-        info, t, offset = snapshot["info"], snapshot["tick"], snapshot["offset"]
-        utc = None if offset is None else t.time_msc / 1000 - offset
-        return {
-            "symbol": snapshot["symbol"],
-            "bid": round(float(t.bid), info.digits),
-            "ask": round(float(t.ask), info.digits),
-            "spread": round(float(t.ask) - float(t.bid), info.digits),
-            "digits": info.digits,
-            "time": iso(utc) if utc is not None else None,
-            # Seconds the price has been unchanged as seen by the bridge; large = market closed.
-            "quiet_seconds": quiet_seconds(),
-            "server_utc_offset_hours": None if offset is None else offset / 3600,
+        return tick_payload(checked_quote())
+
+
+def rates_to_bars(rates, offset: int, digits: int) -> list:
+    """MT5 rates -> oldest-first bars stamped at their UTC open. The current offset is applied to all
+    (bars from before the last daylight-saving switch are an hour off, weeks back)."""
+    return [
+        {
+            "time": int(r["time"]) - offset,
+            "open": round(float(r["open"]), digits),
+            "high": round(float(r["high"]), digits),
+            "low": round(float(r["low"]), digits),
+            "close": round(float(r["close"]), digits),
         }
+        for r in rates
+    ]
 
 
 @app.get("/candles", dependencies=[Depends(require_token)])
@@ -371,22 +392,87 @@ def candles(
             _candle_cache[canonical] = {"symbol": info.name, "offset": offset, "count": fetch_count,
                                        "expires": time.monotonic() + ERROR_CACHE_SECONDS, "error": error}
             raise error
-        d = info.digits
-        bars = [
-            {
-                # Bars are stamped at their open in server time; the current offset is applied to all
-                # (bars from before the last daylight-saving switch are an hour off, weeks back).
-                "time": int(r["time"]) - offset,
-                "open": round(float(r["open"]), d),
-                "high": round(float(r["high"]), d),
-                "low": round(float(r["low"]), d),
-                "close": round(float(r["close"]), d),
-            }
-            for r in rates
-        ]
+        bars = rates_to_bars(rates, offset, info.digits)
         _candle_cache[canonical] = {"symbol": info.name, "offset": offset, "count": fetch_count,
                                    "expires": time.monotonic() + CANDLE_CACHE_SECONDS, "bars": bars}
         return {"symbol": info.name, "tf": tf, "server_utc_offset_hours": offset / 3600, "candles": bars[-count:]}
+
+
+# ---------------------------------------------------------------------------
+# Live stream (Server-Sent Events): the price-action monitor's feed. Data only, like every route here.
+# ---------------------------------------------------------------------------
+STREAM_INTERVAL = 0.1  # seconds between cycles: one tick read and the last two bars of each timeframe
+STREAM_HEARTBEAT = 1.0  # an unchanged tick is repeated at least this often, so silence means a dead link
+
+
+def sse(event: str, data: dict) -> str:
+    return f"event: {event}\ndata: {json.dumps(data, separators=(',', ':'))}\n\n"
+
+
+def stream_cycle(state: dict) -> list:
+    """One poll: returns the SSE messages to send. `state` carries what was last sent (starts as {})."""
+    out: list = []
+    now = time.monotonic()
+    with _lock:
+        snapshot = quote_snapshot()
+        error = snapshot["error"]
+        if error is not None and error.detail.get("code") != "NO_PRICE":
+            detail = error.detail
+            key = ("down", detail["code"])
+            if state.get("down") != key or now - state.get("down_at", 0.0) >= 5.0:
+                out.append(sse("down", {"code": detail["code"], "message": detail["message"], "serverTimestamp": iso(time.time())}))
+                state["down"], state["down_at"] = key, now
+            state["bars"] = {}  # after an outage every timeframe is sent again
+            return out
+        state["down"] = None
+        t = snapshot["tick"]
+        if t is not None:
+            sig = (t.bid, t.ask, t.time_msc)
+            if sig != state.get("tick") or now - state.get("tick_at", 0.0) >= STREAM_HEARTBEAT:
+                out.append(sse("tick", tick_payload(snapshot)))
+                state["tick"], state["tick_at"] = sig, now
+        offset, info = snapshot["offset"], snapshot["info"]
+        if offset is None or info is None:
+            return out  # bar times are unknown until the broker's UTC offset is learned (like /candles)
+        sent = state.setdefault("bars", {})
+        for tf, code in TIMEFRAMES.items():
+            try:
+                rates = mt5.copy_rates_from_pos(info.name, code, 0, 2)
+            except Exception:
+                rates = None
+            if rates is None or len(rates) == 0:
+                continue
+            bars = rates_to_bars(rates, offset, info.digits)
+            sig = (offset, tuple((b["time"], b["open"], b["high"], b["low"], b["close"]) for b in bars))
+            if sent.get(tf) != sig:
+                sent[tf] = sig
+                out.append(sse("bars", {"tf": tf, "candles": bars, "serverTimestamp": iso(time.time())}))
+    return out
+
+
+def stream_events(max_cycles: Optional[int] = None, sleep=time.sleep):
+    """The endless event generator (max_cycles only for tests): ~100 ms per cycle, never faster."""
+    state: dict = {}
+    cycles = 0
+    while max_cycles is None or cycles < max_cycles:
+        started = time.monotonic()
+        try:
+            for message in stream_cycle(state):
+                yield message
+        except Exception:  # never let one bad poll end the stream; the client's watchdog covers silence
+            yield sse("down", {"code": "STREAM_ERROR", "message": "The stream hit an error and is retrying."})
+        cycles += 1
+        sleep(max(0.0, STREAM_INTERVAL - (time.monotonic() - started)))
+
+
+@app.get("/stream", dependencies=[Depends(require_token)])
+@app.get("/api/stream", dependencies=[Depends(require_token)])
+def stream():
+    return StreamingResponse(
+        stream_events(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+    )
 
 
 if __name__ == "__main__":

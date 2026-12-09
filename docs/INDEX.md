@@ -8,6 +8,8 @@ Start here. Scope: XAUUSD offline historical research and educational paper simu
 - [[NEXT_TASK]] - what to do next
 - [[AI_HANDOFF]] - Claude Code / Codex handoff
 - [[STRATEGY_RULES]] - live setup engine rules, sources and evidence status
+- `pa_monitor/README.md` - R003 price-action monitor (monitor only, UNTESTED): frozen rules `FROZEN.json`, how to run it on the VPS, what is deliberately not wired
+- `evaluation/research-log/README.md` - append-only XAUUSD research log: register every idea (rules, dates, success criterion, variant count) BEFORE testing, count every variant, never edit; `log.mts status` gives the running total (74 at creation, a lower bound)
 
 ## Research reports (read only when relevant)
 - [[phase-01-report]] - production signal engine review
